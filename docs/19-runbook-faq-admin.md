@@ -184,7 +184,8 @@ Selalu mulai dari **lapis bawah**. Laporan lengkap sekali jalan:
 | `powershell` *is not recognized* saat menjalankan `powershell -ExecutionPolicy Bypass -File scripts\…` | jalankan langsung di jendela PowerShell: `Set-ExecutionPolicy -Scope Process Bypass -Force; .\scripts\atur-password.ps1` (berlaku untuk skrip mana pun) |
 | Pasang gagal di *Membuat akun admin*: *Got unexpected extra argument* | versi ≤ 2026.11.14.2 dengan nama Superadmin berspasi: perbarui ke 2026.11.14.3+ (`git pull`), jalankan `PASANG.cmd` lagi |
 | Pasang gagal: *Bind for 127.0.0.1:8089 failed: port is already allocated* | versi ≤ 2026.11.14.3 memilih port web 8089 saat 8088 dipakai: perbarui (`git pull`), jalankan `PASANG.cmd` lagi; atau isi `SUPERSET_PORT=8090` di `.env` lalu `docker compose up -d` |
-| Lupa password Superadmin | `.\scripts\atur-password.ps1` (email = `ADMIN_USERNAME` di `.env`); skrip diblokir: `docker compose exec superset superset fab reset-password --username <email> --password <baru>` lalu ganti lagi dari profil |
+| Lupa/ganti password **layanan** (ClickHouse, PostgreSQL, Redis, SMTP) | `scripts\ganti-password-layanan.cmd` (`-Lihat` untuk melihat); semua tempat yang memakainya ikut disamakan ([cara](../scripts/CARA-ATUR-PASSWORD.md)) |
+| Lupa password Superadmin / akun terkunci | klik dua kali `scripts\atur-password.cmd`, atau `.\scripts\atur-password.ps1` (email = `ADMIN_USERNAME` di `.env`); skrip diblokir: `docker compose exec superset superset fab reset-password --username <email> --password <baru>` lalu ganti lagi dari profil |
 | Memastikan installer asli & utuh | `Get-FileHash ALDx-Setup.exe` = baris di `ALDx-SHA256.txt` rilis `v<VERSI>` ([29](29-versi-pembaruan-hapus-total.md#versi-yang-bisa-dicocokkan-dengan-rilis-github)) |
 | Masuk ke dalam container | `docker compose exec superset bash` (keluar: `exit`) |
 | Query metadb langsung | `docker compose exec metadb psql -U superset -d sps_superset` (keluar: `\q`) |
