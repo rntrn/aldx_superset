@@ -154,7 +154,10 @@ docker compose exec gateway nginx -t              # cek konfigurasi
 
 ## 4. Tugas akun yang sering ditanyakan
 
-### 4.1 Lupa password admin aplikasi
+### 4.1 Lupa password admin aplikasi / akun terkunci
+Klik dua kali **`scripts\atur-password.cmd`** (atau Start › ALDx › *Atur ulang password*): isi email & password baru;
+kunci akun ikut dibuka. Langkah lengkap & semua akun lain: [`scripts/CARA-ATUR-PASSWORD.md`](../scripts/CARA-ATUR-PASSWORD.md).
+Darurat tanpa skrip:
 ```powershell
 docker compose exec superset superset fab reset-password --username <email-superadmin> --password <PasswordBaru>
 ```
@@ -168,14 +171,19 @@ lalu `scripts\start.ps1` (`docker compose up -d`); berlaku saat login berikutnya
 ### 4.3 Mengganti password sumber data
 **Settings → Database Connections** → edit koneksi → isi password baru → **Test connection** → **Finish**.
 
-### 4.4 Mengganti password container (metadb, engine, redis)
-Password ini dipakai saat volume pertama kali dibuat. Menggantinya perlu dua langkah:
+### 4.4 Mengganti / melihat password layanan (engine, metadb, redis, smtp)
+Pakai **`scripts\ganti-password-layanan.cmd`** (klik dua kali) atau
+`.\scripts\ganti-password-layanan.ps1 -Layanan engine|metadb|redis|smtp` (`-Lihat` = tampilkan user & password).
+Skrip mengurus semua tempat yang memakai password itu, mencadangkan `.env`, dan mengembalikan semuanya bila ada yang gagal:
 
-| Komponen | Langkah |
-|---|---|
-| redis | ubah `REDIS_PASSWORD` di `.env` → `docker compose up -d` (Redis tidak menyimpan data) |
-| engine | `docker compose exec engine clickhouse-client --user sps --password -q "ALTER USER sps IDENTIFIED BY '<baru>'"` → ubah `ENGINE_PASSWORD` di `.env` → `docker compose up -d` |
-| metadb | `docker compose exec metadb psql -U superset -d sps_superset -c "ALTER USER superset PASSWORD '<baru>'"` → ubah `METADB_PASSWORD` di `.env` → `scripts\start.ps1` |
+| Komponen | Disimpan di | Yang dilakukan skrip |
+|---|---|---|
+| engine (ClickHouse) | `.env`; user **dibuat ulang dari `.env` setiap container menyala** (`ALTER USER` tidak berlaku) + koneksi *ALDx Engine* di aplikasi | ubah `.env` → buat ulang `engine` → uji login → perbarui koneksi ALDx Engine → mulai ulang Superset |
+| metadb (PostgreSQL) | di dalam volume database (`.env` hanya dipakai saat pertama dibuat) | `ALTER USER` lewat socket lokal → ubah `.env` → mulai ulang Superset |
+| redis | `.env` (dibaca saat container menyala) | ubah `.env` → buat ulang Redis & Superset |
+| smtp | penyedia email + `.env` | ubah `.env` → mulai ulang Superset |
+
+Langkah lengkap: [`scripts/CARA-ATUR-PASSWORD.md`](../scripts/CARA-ATUR-PASSWORD.md).
 
 Hindari tanda `$ " ' \` # spasi` di password (merusak `.env`).
 

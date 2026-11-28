@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.11.20.5 | skrip klik-dua-kali untuk lupa/ganti password: akun login ALDx & layanan (ClickHouse, PostgreSQL, Redis, SMTP) |
 | 2026.11.20.4 | **Orchestrator** Asisten AI: mode Otomatis memilih peran ahli (agent) yang tepat untuk setiap pertanyaan |
 | 2026.11.20.3 | Asisten AI tidak lagi mengaku sudah membuat chart tanpa benar-benar membuatnya; saran & instruksi mengikuti kemampuan peran; bahasa jawaban ditegaskan |
 | 2026.11.20.2 | AI lokal lebih tangguh untuk model kecil/lambat: kolom filter ditebak dari kalimat, jawaban langsung setelah rencana, chat didahulukan dari ringkasan otomatis, batas waktu lokal 420 dtk |
@@ -36,6 +37,30 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.11.20.5 · Lupa / ganti username & password
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Akun | **`scripts\atur-password.cmd`**: klik dua kali untuk mengatur ulang password akun login ALDx sekaligus membuka kunci akun | [scripts/CARA-ATUR-PASSWORD.md](../scripts/CARA-ATUR-PASSWORD.md) |
+| Layanan | **`scripts\ganti-password-layanan.cmd`** (`.ps1`): lihat (`-Lihat`) atau ganti user/password ClickHouse (ALDx Engine), PostgreSQL metadata, Redis, SMTP. Semua tempat yang memakainya ikut disamakan (`.env`, layanan itu sendiri, koneksi ALDx Engine di aplikasi), `.env` dicadangkan, dan semuanya dikembalikan otomatis bila ada langkah yang gagal | [14 §4.4](14-akun-dan-akses.md) |
+
+### Diperbaiki
+
+| Masalah | Penyebab & perbaikan |
+|---|---|
+| Petunjuk mengganti password ClickHouse dengan `ALTER USER` (docs/14) tidak berfungsi | user ClickHouse dibuat ulang dari `.env` setiap container menyala; petunjuk diganti dengan skrip di atas |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull` (skrip langsung bisa dipakai; tidak perlu restart) |
 
 ---
 
