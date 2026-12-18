@@ -661,6 +661,7 @@ def jalankan_semua() -> None:
         from pathlib import Path as _P
         from types import SimpleNamespace
         from unittest.mock import patch
+        from flask import current_app          # nama luar baru terisi di bagian 6 (Halaman)
         from sps_ai import agen, latar, peran as P, tampilan
         k = {"alamat": "/superset/dashboard/1/?native_filters=RAHASIA", "judul": "Latihan", "lain": "dibuang",
              "objek": {"jenis": "Dashboard", "nama": "Latihan Penjualan"},
