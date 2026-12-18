@@ -359,7 +359,7 @@ def _filter(t, lembar: Lembar) -> list[dict]:
 
 
 def jalankan(t, lembar: Lembar) -> dict:
-    from sps_studio import prediksi
+    from sps_studio import prediksi, wawasan
 
     metrics = [_metrik(p) for p in lembar.ukuran_semua]
     orderby = [[metrics[0], lembar.urut == "naik"]] if metrics else []    # bawaan: terbesar dulu
@@ -380,7 +380,13 @@ def jalankan(t, lembar: Lembar) -> dict:
     elif lembar.pakai_analitik:
         analitik = prediksi.analisis(hasil["baris"], lembar.dimensi[0].label,
                                      [p.label for p in lembar.ukuran_semua], lembar.analitik)
+    waktu = [p.label for p in lembar.dimensi if _kolom_waktu(t, p.field)]
+    u0 = lembar.ukuran_semua[0] if lembar.ukuran_semua else None
+    wawasan_ = wawasan.hitung({"baris": hasil["baris"], "dimensi": [p.label for p in lembar.dimensi], "waktu": waktu},
+                              ukuran=u0.label if u0 else None, agg=u0.agg if u0 else "SUM", metrik=bool(u0 and u0.metrik),
+                              kalkulasi=kalkulasi, batas=lembar.batas)
     return {"analitik": analitik, "kolom": hasil["kolom"], "baris": hasil["baris"], "tren_mini": tren_mini(t, lembar, hasil),
+            "wawasan": wawasan_,
             "dimensi": [p.label for p in lembar.dimensi], "ukuran": [p.label for p in lembar.ukuran_semua],
             "dim_baris": [p.label for p in lembar.dim_baris], "diabaikan": lembar.diabaikan,
             "kalkulasi": kalkulasi,
