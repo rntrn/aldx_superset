@@ -278,6 +278,15 @@
       const T = (id, en, ja) => (BHS === "en" ? en : BHS === "ja" ? ja : id);
       // Satu tombol "⋯" menampung aksi tambahan ALDx (kepala dashboard tetap ringkas, maks. 3 tombol).
       const aksi = [
+        // PK 2.3: semua aksi dashboard dikumpulkan di sini (dulu tersebar di bilah atas & menu samping).
+        {kls: "sps-pptx", teks: T("Ekspor ke PowerPoint", "Export to PowerPoint", "PowerPointに書き出し"),
+         bantu: T("Chart pada tab yang tampil", "Charts on the visible tab", ""),
+         jalan: () => { const p = induk.document.getElementById("eksporPptx"); if (p) p.click(); }},
+        {kls: "sps-aldx", teks: T("Ekspor berkas .aldx", "Export .aldx file", ".aldxに書き出し"),
+         jalan: () => induk.SPS.buka(`/berkas/?jenis=dashboard&id=${j.result.id}`)},
+        {kls: "sps-langganan", teks: T("Langganan laporan", "Report subscriptions", "レポート購読"), jalan: () => induk.SPS.buka("/report/list/")},
+        {kls: "sps-peringatan", teks: T("Peringatan data", "Data alerts", "データアラート"), jalan: () => induk.SPS.buka("/alert/list/")},
+        ...(saya.admin ? [{kls: "sps-sematkan", teks: T("Sematkan ke web lain", "Embed elsewhere", "埋め込み"), jalan: () => induk.SPS.buka("/sematkan/")}] : []),
         {kls: "sps-versi", teks: T("Riwayat versi", "Version history", "バージョン履歴"), jalan: () => induk.SPS.buka(`/versi-dashboard/?id=${j.result.id}`)},
         ...(saya.admin || pemilik ? [                // F7 & D5: pemilik/Admin
           {kls: "sps-ponsel-atur", teks: T("Tata ponsel", "Phone layout", "スマホ表示"), jalan: () => induk.SPS.buka(`/ponsel-dashboard/?id=${j.result.id}`)},
@@ -288,7 +297,7 @@
       const b = document.createElement("button");
       b.type = "button"; b.className = "ant-btn superset-button superset-button-secondary sps-versi sps-menu-aldx";
       b.style.marginRight = "8px"; b.textContent = "⋯"; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false");
-      b.title = T("Aksi lain: riwayat versi, tata ponsel, tambah filter", "More: version history, phone layout, add filter", "その他");
+      b.title = T("Aksi dashboard ini: PowerPoint, .aldx, langganan, peringatan, sematkan, riwayat versi, tata ponsel, tambah filter", "Dashboard actions", "その他");
       b.onclick = e => {
         e.stopPropagation();
         const ada = document.getElementById("spsMenuAldx");

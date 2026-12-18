@@ -377,7 +377,15 @@
       ...Object.entries(BAHASA).map(([k, v]) => ({kelompok: t("Perintah"), ikon: "bahasa", label: t("Bahasa") + ": " + v, ket: "", jalan: () => gantiBahasa(k)})),
       {kelompok: t("Perintah"), ikon: "keluar", label: t("Keluar"), ket: "", jalan: () => { location.href = "/logout/"; }},
     ];
-    return [...tujuan, ...halaman, ...aksi];
+    // PK 2.3: aksi dashboard yang sedang dibuka (sama dengan menu ⋯ di kepala dashboard)
+    const dm = (SPS.halaman().alamat || "").match(/^\/superset\/dashboard\/([^/?#]+)/);
+    const objek = !dm ? [] : [
+      ["presentasi", "Ekspor dashboard ke PowerPoint", () => $("#eksporPptx").click()],
+      ...(/^\d+$/.test(dm[1]) ? [["simpan", "Ekspor dashboard ke berkas .aldx", () => buka(`/berkas/?jenis=dashboard&id=${dm[1]}`)]] : []),
+      ["riwayat", "Langganan laporan dashboard", () => buka("/report/list/")],
+      ["riwayat", "Peringatan data dashboard", () => buka("/alert/list/")],
+    ].map(([ikon, label, jalan]) => ({kelompok: t("Dashboard ini"), ikon, label: t(label), ket: "⋯", cari: "aksi objek menu", jalan}));
+    return [...objek, ...tujuan, ...halaman, ...aksi];
   }
   function cocokTeks(item, q) { return !q || (item.label + " " + item.ket + " " + (item.cari || "")).toLowerCase().includes(q); }
   async function isiPalet() {

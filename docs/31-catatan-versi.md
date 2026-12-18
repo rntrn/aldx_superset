@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.21 | **aksi objek di satu menu ⋯**: menu ⋯ di kepala dashboard kini memuat PowerPoint, ekspor .aldx, Langganan, Peringatan, Sematkan (admin), Riwayat versi, Tata ponsel, Tambah filter; tombol PowerPoint di bilah atas dipindah ke sana; Ctrl K menampilkan aksi dashboard yang sedang dibuka. Dataset & chart belum (menyusul) |
 | 2026.12.18.20 | **Ctrl K mengenal 6 tujuan**: nama menu lama & sinonim (mis. 'alur', 'sumber') menemukan tempat barunya, hasil bertanda 'Tujuan › Halaman' |
 | 2026.12.18.19 | **pemilih jenis chart Studio jadi popover**: ikon + nama jenis yang cocok dengan kolom di rak, bisa dengan keyboard (panah/Enter/Esc), terang & gelap, id/en/ja |
 | 2026.12.18.18 | **perintah cepat Studio dengan AI**: kalimat bebas yang tidak dikenali diteruskan ke AI lokal, ditandai 'disarankan AI' + alasan |
@@ -56,6 +57,25 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.21 · Aksi objek di satu menu ⋯ (Fase 2, PK 2.3)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Dashboard | Menu **⋯** di kepala dashboard menampung semua aksi: Ekspor ke PowerPoint, Ekspor berkas .aldx, Langganan laporan, Peringatan data, Sematkan (Admin), Riwayat versi, Tata ponsel, Tambah filter. Tombol PowerPoint di bilah atas dipindah ke sini | |
+| Navigasi | Ctrl K menampilkan aksi dashboard yang sedang dibuka (kelompok *Dashboard ini*) | |
+| Catatan | Aksi dataset (Ekstrak, Jejak, RLS, Buat alur) dan chart (Lihat data, Mode lanjutan, Tambah ke dashboard) belum dipindah; menunya tetap di tempat lama | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
