@@ -62,3 +62,7 @@ lulus=$(grep -oE '^[0-9]+/[0-9]+' tests/e2e/uji-otomatis.txt | tail -1)
 echo "==> Uji tampilan (Playwright)"
 ALDX_URL="http://localhost:$(grep -E '^SUPERSET_PORT=' .env | cut -d= -f2 | tr -d '\r')" ALDX_USER=admin ALDX_PASSWORD="$SANDI" \
   python3 tests/e2e/uji_tampilan.py
+
+echo "==> Pengukur kinerja (Playwright): hasil ke tests/e2e/hasil/kinerja.json"
+ALDX_URL="http://localhost:$(grep -E '^SUPERSET_PORT=' .env | cut -d= -f2 | tr -d '\r')" ALDX_USER=admin ALDX_PASSWORD="$SANDI" \
+  python3 tests/e2e/uji_kinerja.py
