@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.7 | halaman Superset (daftar, modal, menu, Explore, SQL Lab) bergaya Lumen; uji visual 6 halaman × terang/gelap di CI |
 | 2026.12.18.6 | dashboard dengan **filter global** terbuka sekali muat (filter dipasang sebelum halaman dimuat, bukan muat dua kali) |
 | 2026.12.18.5 | **panel Asisten AI melayang** (tidak lagi menyempitkan isi), baris Konteks, dan asisten tahu objek & filter global yang sedang dibuka |
 | 2026.12.18.4 | **pengukur kinerja** otomatis di CI (Beranda & dashboard dingin/hangat, lebar kanvas Studio) |
@@ -43,6 +44,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.7 · Halaman Superset bergaya Lumen + uji visual (Fase 1, bagian 7)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Tampilan | Tabel daftar, modal, menu, tombol/isian, garis Explore dan SQL Lab mengikuti gaya Lumen (sudut halus, garis tipis, bayangan lembut). Hanya kulit; tata letak tidak berubah | |
+| Pengujian | `uji_tampilan.py` memotret 6 halaman × tema terang/gelap ke artefak CI (`hasil/visual-*.png`) dan memeriksa tema berganti serta tidak ada luapan ke samping | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

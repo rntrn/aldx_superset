@@ -110,7 +110,33 @@ def uji_pusat_kendali(hal: Page) -> str:
     return "Pusat Kendali terbuka"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali]
+HALAMAN_VISUAL = {"beranda": "/app/", "studio": "/app/?p=%2Fstudio%2F", "dashboard": "/app/?p=%2Fsuperset%2Fdashboard%2Flatihan-wilayah%2F",
+                  "daftar-dashboard": "/app/?p=%2Fsuperset%2Fdashboard%2Flist%2F", "panduan": "/panduan/32-peta-fitur", "pusat-kendali": "/pusat-kendali/"}
+
+
+def uji_visual(hal: Page) -> str:
+    """PK 1.14: 6 halaman x terang/gelap. Tangkapan layar masuk artefak (hasil/visual-*.png) untuk ditinjau mata;
+    yang diperiksa otomatis: tema cangkang benar-benar berganti dan tidak ada halaman yang meluap ke samping."""
+    ringkas = []
+    for nama, alamat in HALAMAN_VISUAL.items():
+        hal.goto(f"{URL}{alamat}")
+        hal.wait_for_timeout(2500)
+        warna = {}
+        for tema in ("terang", "gelap"):
+            hal.evaluate("t => { try { localStorage.setItem('sps_tema', t); } catch (e) {} document.documentElement.dataset.tema = t; }", tema)
+            hal.wait_for_timeout(400)
+            warna[tema] = hal.evaluate("getComputedStyle(document.body).backgroundColor")
+            meluap = hal.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            periksa(meluap <= 2, f"{nama} ({tema}) meluap ke samping {meluap}px")
+            hal.screenshot(path=str(HASIL / f"visual-{nama}-{tema}.png"))
+        if alamat.startswith("/app/"):                                   # halaman di luar cangkang punya tema sendiri
+            periksa(warna["terang"] != warna["gelap"], f"{nama}: tema gelap tidak mengubah latar ({warna['terang']})")
+        ringkas.append(nama)
+    hal.evaluate("() => { try { localStorage.removeItem('sps_tema'); } catch (e) {} document.documentElement.dataset.tema = 'terang'; }")
+    return f"{len(ringkas)} halaman x 2 tema, tanpa luapan; tangkapan di hasil/visual-*.png"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual]
 
 
 def main() -> int:
