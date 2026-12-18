@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.12 | label rel menu (mis. "Dashboard") tidak lagi terpotong |
 | 2026.12.18.11 | **rel menu 6 tujuan**: menu samping jadi satu ikon per tujuan, item lama menjadi tab di atas halaman (bisa kembali ke menu klasik) |
 | 2026.12.18.10 | **Fase 2 dimulai**: fondasi model navigasi 6 tujuan (Beranda, Data, Analisis, Dashboard, Asisten, Kelola); menu belum berubah tampilan |
 | 2026.12.18.9 | terjemahan baris Konteks; panduan panel AI melayang & filter global satu kali muat diperbarui |
@@ -48,6 +49,23 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.12 · Label rel tidak terpotong
+
+### Diperbaiki
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Cangkang | Label di rel menu (mis. "Dashboard") muat penuh: huruf 10 px dan ruang sisi rel dipersempit | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

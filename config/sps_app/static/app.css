@@ -123,13 +123,13 @@ body.ringkas .kepala-sidebar { flex-direction: column; align-items: center; padd
 
 /* ---------- Rel tujuan (Fase 2, PK 2.2-2.3): satu ikon per tujuan + tab halaman di atas isi ---------- */
 body.rel { --lebar-sidebar: 68px; }
-body.rel .sidebar { padding: 14px 8px; align-items: stretch; }
+body.rel .sidebar { padding: 14px 4px; align-items: stretch; }
 body.rel .kepala-sidebar { flex-direction: column; align-items: center; padding: 2px 0 10px; gap: 8px; }
 body.rel .merek img { max-width: 40px; object-fit: cover; object-position: left; }
 body.rel #tombolRingkas { display: none; }
-body.rel .nav a.tujuan { flex-direction: column; justify-content: center; gap: 3px; padding: 9px 0 7px; text-align: center; }
-body.rel .nav a.tujuan .label { font-size: 10.5px; line-height: 1.2; font-weight: 600; }
-body.rel .nav a.aktif::before { left: -8px; }
+body.rel .nav a.tujuan { flex-direction: column; justify-content: center; align-items: center; gap: 3px; padding: 9px 0 7px; text-align: center; min-width: 0; }
+body.rel .nav a.tujuan .label { font-size: 10px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+body.rel .nav a.aktif::before { left: -4px; }
 body.rel .nav a.tujuan[data-tujuan="kelola"] { margin-top: auto; }
 .tab-tujuan { position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: flex-end; gap: 4px; padding: 0 16px;
   background: var(--kertas); border-bottom: 1px solid var(--garis); z-index: 5; overflow-x: auto; scrollbar-width: none; }
