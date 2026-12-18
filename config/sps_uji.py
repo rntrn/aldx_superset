@@ -633,6 +633,29 @@ def jalankan_semua() -> None:
             raise RuntimeError(f"preset bawaan menyentuh {sorted(lebih)}")
         return f"{len(skema.PRESET)} preset; hanya warna, huruf, sudut, hiasan, animasi"
 
+    @uji("Studio", "Preset Lumen: kontras terbaca, huruf Inter lokal, token Superset terbangun")
+    def _():
+        from pathlib import Path as _P
+        from sps_identitas import skema, tema
+        n = {**skema.bawaan(), **skema.nilai_preset("lumen")}
+        p = tema.palet(n)
+        if tema.kontras("#FFFFFF", p["utama"]) < 7 or tema.kontras(p["teks_aksen"], p["aksen"]) < 4.5:
+            raise RuntimeError("kontras Lumen kurang dari AA")
+        if tema.kontras("#FFFFFF", "#6E6E73") < 4.5:
+            raise RuntimeError("teks kedua Lumen kurang dari 4,5:1")
+        t = tema.token_superset(n, "uji", {})
+        if t["borderRadius"] != 12 or "Inter" not in t["fontFamily"]:
+            raise RuntimeError(f"token Lumen salah: {t['borderRadius']} {t['fontFamily']}")
+        if "fonts/fonts.css?v=uji" not in tema.css(n, "uji") or "Inter" not in skema.FONT["Inter (Lumen)"]:
+            raise RuntimeError("impor huruf tidak berversi (cache 1 tahun menahan huruf baru)")
+        fonts = next(f for f in (_P("/app/superset/static/assets/images/sps/fonts"),
+                                 _P(__file__).resolve().parents[1] / "branding" / "fonts") if (f / "fonts.css").exists())
+        css_font = (fonts / "fonts.css").read_text(encoding="utf-8")
+        for berkas in ("inter-latin-400-normal.woff2", "inter-latin-700-normal.woff2"):
+            if berkas not in css_font or not (fonts / berkas).exists():
+                raise RuntimeError(f"huruf lokal hilang: {berkas}")
+        return "Lumen: kontras AA, sudut 12, Inter lokal (400/700)"
+
     @uji("Studio", "Objek dashboard: teks aman, huruf lokal, gambar hanya raster")
     def _():
         from pathlib import Path as _P

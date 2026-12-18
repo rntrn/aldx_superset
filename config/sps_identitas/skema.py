@@ -38,9 +38,10 @@ class Isian:
 
 GRUP = {"nama": "Nama & teks", "warna": "Warna", "tampilan": "Tampilan & animasi", "berkas": "Logo & ikon"}
 FONT = {"Plus Jakarta Sans": "'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif",
+        "Inter (Lumen)": "'Inter', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif",
         "Sistem (Segoe UI)": "'Segoe UI', Roboto, Arial, sans-serif",
         "Klasik (Georgia)": "Georgia, 'Times New Roman', serif"}
-SUDUT = {"lembut": 8, "tegas": 2, "bulat": 14}
+SUDUT = {"lembut": 8, "halus": 12, "tegas": 2, "bulat": 14}
 HIASAN = ("tinta", "gelombang", "titik", "garis", "polos")
 
 ISIAN: tuple[Isian, ...] = (
@@ -91,6 +92,10 @@ PRESET: dict[str, dict[str, Any]] = {
     "netral": {"label": "Tinta & Sakura / bawaan (hitam, abu, putih + pink)",
                **{i.kunci: i.bawaan for i in ISIAN if i.kunci in KUNCI_TAMPILAN}},
     # Neon: ±70% gelap, ±15% cyan, ±10% pink, sisanya putih. Dua aksen punya wilayah sendiri, tidak dicampur.
+    # Lumen: tampilan baru (Fase 1): kanvas abu sangat terang, tinta hampir hitam, satu aksen pink, sudut 12 px.
+    "lumen": {"label": "Lumen (terang, bersih, satu aksen pink)", "warna_utama": "#1D1D1F", "warna_aksen": "#E11D74",
+              "warna_aksen2": "#6E6E73", "warna_latar": "#F5F5F7", "font": "Inter (Lumen)", "sudut": "halus",
+              "hiasan": "polos", "animasi": True},
     "neon": {"label": "Neon malam (gelap, pink + cyan)", "warna_utama": "#11161D", "warna_aksen": "#FF2E8A",
              "warna_aksen2": "#22D3EE", "warna_latar": "#EEF3F6", "hiasan": "polos"},
     "navy": {"label": "Navy & biru (klasik)", "warna_utama": "#1E2A44", "warna_aksen": "#4F7CF7", "warna_aksen2": "#38BDF8",
