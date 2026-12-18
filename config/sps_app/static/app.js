@@ -73,6 +73,16 @@
     dashboard: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
     asisten: "ai", panduan: "ai"};
   NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
+  // Sinonim / nama lama per item (Ctrl K, PK 2.4): mis. "alur" menemukan Persiapan data, "sumber" menemukan Hubungkan data.
+  const ALIAS_NAV = {hubungkan: "sumber koneksi database source connect", dataset: "tabel data set", jejak: "lineage silsilah asal data",
+    prep: "alur flow pipeline etl bersihkan", ekstrak: "cache engine clickhouse", kueri: "query builder penyusun kueri",
+    sqllab: "sql editor", tersimpan: "saved query simpanan", studio: "visual chart grafik bagan explore analisis",
+    dashboard: "papan dasbor", story: "cerita presentasi", langganan: "laporan email jadwal report",
+    peringatan: "alert alarm notifikasi", berkas: "ald aldx impor ekspor import export", sematkan: "embed iframe",
+    asisten: "ai auto otomatis", panduan: "bantuan help tutorial", sambungai: "llm model koneksi ai",
+    pusat: "admin server kendali control", pengguna: "user akun", role: "peran izin permission", lihatsebagai: "impersonate sebagai",
+    rls: "row level security keamanan baris hak akses", kesehatan: "health lambat performa", riwayat: "history query log kueri",
+    moderasi: "ulasan review komentar", log: "audit action log aktivitas"};
   const TAB_BAWAH = ["beranda", "dataset", "studio", "dashboard"];
   const LABEL_PENDEK = {studio: "Studio", dashboard: "Dashboard"};
   let boleh = new Set(["beranda"]), urlMenu = {}, ruteAktif = null, bantuan = null;
@@ -348,7 +358,17 @@
     masukan.value = teks; isiPalet(); setTimeout(() => masukan.focus(), 20);
   }
   function perintahDasar() {
-    const halaman = terlihat().map(n => ({kelompok: t("Halaman"), ikon: n.ikon, label: t(n.label), ket: n.grup ? t(n.grup) : "", jalan: () => buka(n.alamat)}));
+    // PK 2.4: palet mengindeks 6 tujuan + semua halaman (ket = "Tujuan › Halaman" agar nama lama menemukan tempat barunya)
+    // dan menandai nama lama/sinonim (ALIAS_NAV) serta nama Indonesia asli saat bahasa antarmuka bukan Indonesia.
+    const namaT = id => { const d = TUJUAN.find(x => x.id === id); return d ? t(d.label) : ""; };
+    const tujuan = SPS.tujuan.terlihat().map(d => {
+      const n = itemAwal(d);
+      return {kelompok: t("Tujuan"), ikon: d.ikon, label: t(d.label), ket: "", cari: d.label, jalan: () => buka(n.alamat)};
+    });
+    const halaman = terlihat().map(n => ({kelompok: t("Halaman"), ikon: n.ikon, label: t(n.label),
+      ket: n.tujuan ? (n.tujuan === n.id ? namaT(n.tujuan) : namaT(n.tujuan) + " › " + t(n.label)) : (n.grup ? t(n.grup) : ""),
+      cari: [n.label, n.grup, n.tujuan && TUJUAN.find(x => x.id === n.tujuan).label, ALIAS_NAV[n.id]].filter(Boolean).join(" "),
+      jalan: () => buka(n.alamat)}));
     const aksi = [
       {kelompok: t("Perintah"), ikon: "bantuan", label: t("Cara pakai halaman ini"), ket: "?", jalan: () => bukaBantuan()},
       {kelompok: t("Perintah"), ikon: "pintasan", label: t("Pintasan keyboard"), ket: "", jalan: () => bukaBantuan("pintasan")},
@@ -357,9 +377,9 @@
       ...Object.entries(BAHASA).map(([k, v]) => ({kelompok: t("Perintah"), ikon: "bahasa", label: t("Bahasa") + ": " + v, ket: "", jalan: () => gantiBahasa(k)})),
       {kelompok: t("Perintah"), ikon: "keluar", label: t("Keluar"), ket: "", jalan: () => { location.href = "/logout/"; }},
     ];
-    return [...halaman, ...aksi];
+    return [...tujuan, ...halaman, ...aksi];
   }
-  function cocokTeks(item, q) { return !q || (item.label + " " + item.ket).toLowerCase().includes(q); }
+  function cocokTeks(item, q) { return !q || (item.label + " " + item.ket + " " + (item.cari || "")).toLowerCase().includes(q); }
   async function isiPalet() {
     const q = masukan.value.trim().toLowerCase(), nomor = ++nomorCari;
     pilihan = perintahDasar().filter(i => cocokTeks(i, q));

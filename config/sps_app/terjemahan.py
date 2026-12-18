@@ -62,6 +62,7 @@ CANGKANG = [
     ('Cari halaman, dashboard, chart, dataset, atau perintah…', 'Search pages, dashboards, charts, datasets, or commands…', 'ページ、ダッシュボード、チャート、データセット、コマンドを検索…'),
     ('Cari & perintah', 'Search & commands', '検索とコマンド'),
     ('Halaman', 'Pages', 'ページ'),
+    ('Tujuan', 'Destinations', '移動先'),
     ('Perintah', 'Commands', 'コマンド'),
     ('Cara pakai halaman ini', 'How to use this page', 'このページの使い方'),
     ('Cara pakai halaman ini (?)', 'How to use this page (?)', 'このページの使い方 (?)'),
