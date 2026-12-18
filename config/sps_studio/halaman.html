@@ -216,6 +216,12 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 .tabInsp{display:flex;gap:2px;margin:-4px -4px 10px;border-bottom:1px solid var(--garis);position:sticky;top:-12px;background:var(--panel);z-index:2;padding-top:4px}
 .tabInsp button{flex:1;border:0;background:none;padding:8px 4px;font:inherit;font-weight:600;color:var(--redup);cursor:pointer;border-bottom:2px solid transparent}
 .tabInsp button.aktif{color:var(--teks);border-bottom-color:var(--aksen,var(--merah))}
+.wawasan .kartuW{border:1px solid var(--garis);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--panel)}
+.wawasan .kartuW h4{margin:0 0 4px;font-size:11px;font-weight:600;color:var(--redup);text-transform:uppercase;letter-spacing:.04em}
+.wawasan .kartuW p{margin:0 0 6px;font-size:12.5px;line-height:1.45}
+.wawasan .kartuW button{font-size:11px;padding:2px 8px}
+.keteranganPasang{padding:6px 12px;font-size:12px;border-top:1px solid var(--garis2);color:var(--teks)}
+.keteranganPasang span{display:inline-block;margin-right:14px}
 .paneInsp{display:none}.paneInsp.aktif{display:block}
 .perintahAi{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .perintahAi input{flex:1;min-width:180px}
@@ -279,11 +285,12 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
       <button class="utama" id="simpanLembar">Simpan</button>
     </div>
     <div class="lukis" data-ekspor="Studio Visual"><div id="grafik"></div><div class="kosongBesar" id="pesanKanvas">Pilih sumber data, lalu seret <b>&nbsp;Dimensi&nbsp;</b> ke rak Kolom dan <b>&nbsp;Ukuran&nbsp;</b> ke rak Baris.</div></div>
+    <div class="keteranganPasang" id="keteranganPasang" hidden></div>
     <div class="tabelData" id="tabelData" data-ekspor="Data lembar kerja"></div>
     <div class="status" id="statusLembar"></div>
   </div>
   <div class="panel marks inspektur" id="inspektur" style="width:244px;flex:none;border-right:0;border-left:1px solid var(--garis)">
-    <div class="tabInsp" role="tablist"><button type="button" data-insp="tampilan" class="aktif">Tampilan</button><button type="button" data-insp="filter">Filter</button><button type="button" data-insp="analitik">Analitik</button></div>
+    <div class="tabInsp" role="tablist"><button type="button" data-insp="tampilan" class="aktif">Tampilan</button><button type="button" data-insp="filter">Filter</button><button type="button" data-insp="analitik">Analitik</button><button type="button" data-insp="wawasan">Wawasan</button></div>
     <div class="paneInsp aktif" data-pane="tampilan">
     <div class="judulPanel">Marks</div>
     <div class="jenisWrap"><button type="button" id="tombolJenis" class="tombolJenis" aria-haspopup="listbox" aria-expanded="false" aria-controls="popJenis" title="Ganti jenis chart"><span class="ikJ"></span><span class="nmJ">Otomatis</span><span class="panah" aria-hidden="true">▾</span></button>
@@ -327,6 +334,10 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
       <p class="ket" id="anKet">Untuk Garis, Area, atau Batang dengan satu dimensi berurutan (mis. bulan).</p>
       <button class="kedua kecil" id="anSiapkan" hidden>Siapkan agar analitik aktif</button>
     </div>
+    </div>
+    <div class="paneInsp" data-pane="wawasan">
+    <div class="judulPanel">Wawasan</div>
+    <div id="panelWawasan" class="wawasan" aria-live="polite"><p class="ket">Susun lembar kerja untuk melihat temuan dari datanya.</p></div>
     </div>
   </div>
 </section>

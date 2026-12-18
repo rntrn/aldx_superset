@@ -19,6 +19,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | Versi | Isi utama |
 |---|---|
 | 2026.12.19 | **perbaikan konteks Asisten AI**: objek & filter global yang sedang dibuka kini benar-benar sampai ke asisten; filter rentang tampil benar; nilai filter tidak dikirim ke model tanpa izin data |
+| 2026.12.18.25 | **tab Wawasan di inspektur Studio**: temuan data (porsi terbesar, puncak, lonjakan, kategori tumbuh tercepat) dihitung server dari baris yang sama dengan Lihat data |
 | 2026.12.18.23 | **tinggi kotak chart di Studio Dashboard berfungsi**: pilihan Pendek…Sangat tinggi kini mengubah tinggi pratinjau |
 | 2026.12.18.21 | **aksi objek di satu menu ⋯**: menu ⋯ di kepala dashboard kini memuat PowerPoint, ekspor .aldx, Langganan, Peringatan, Sematkan (admin), Riwayat versi, Tata ponsel, Tambah filter; tombol PowerPoint di bilah atas dipindah ke sana; Ctrl K menampilkan aksi dashboard yang sedang dibuka. Dataset & chart belum (menyusul) |
 | 2026.12.18.20 | **Ctrl K mengenal 6 tujuan**: nama menu lama & sinonim (mis. 'alur', 'sumber') menemukan tempat barunya, hasil bertanda 'Tujuan › Halaman' |
@@ -78,6 +79,26 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 |---|---|
 | ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
 | git | `git pull`, lalu `docker compose restart superset superset-worker` |
+
+---
+
+## 2026.12.18.25 · Kartu Wawasan di inspektur Studio (Fase 2, PK 2.9)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Studio | Tab **Wawasan** di inspektur (di samping Tampilan, Filter, Analitik): temuan otomatis dari data lembar kerja yang sedang tampil. Satu dimensi kategori: **porsi terbesar** (nilai, % dari total, porsi tiga teratas). Satu dimensi waktu (min. 3 periode): **puncak**, **perubahan terakhir**, dan **lonjakan terbesar** antar periode. Waktu + kategori: kategori **tumbuh tercepat** dan porsi terbesar pada periode terakhir | |
+| Studio | Angka dihitung di server dari baris hasil yang sama dengan tabel **Lihat data** (tanpa kueri tambahan; hak akses dan RLS ikut). Kalimat disusun dari angka itu lewat templat, bukan ditulis model bahasa | |
+| Studio | Jujur bila data kurang: satu baris, kurang dari 3 periode, ukuran bukan SUM/COUNT (porsi tidak dihitung), atau **Hitung** bukan Nilai asli (wawasan dimatikan) akan tampil sebagai keterangan, bukan kartu | |
+| Studio | Tombol **Pasang ke lembar** menaruh kalimat temuan sebagai keterangan di bawah grafik (hanya di Studio; belum ikut tersimpan ke chart) | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

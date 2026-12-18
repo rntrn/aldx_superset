@@ -13,7 +13,7 @@
 
   const L = {ds: null, bidang: null, hierarki: [], kolom: [], baris: [], warna: null, ukuran: null, filter: [],
              tanda: "otomatis", label: false, urut: "", chartId: null, hasil: null, nomorKueri: 0,
-             analitik: {}};
+             analitik: {}, pasang: []};
   const TANDA_ANALITIK = ["garis", "area", "batang"];
   const TANDA_AMBANG = ["angka", "angka_tren", "tabel"];            // = lembar.py TANDA_AMBANG
 
@@ -544,6 +544,30 @@
     simulasi: L.simSimpan && simulasiAktif() ? {ukuran: L.simulasi.ukuran, persen: L.simulasi.persen} : null});
   const horizontal = () => L.baris.some(p => p.peran === "dimensi") && !L.kolom.some(p => p.peran === "dimensi");
 
+  /* ---------- Wawasan (PK 2.9) ----------
+     Temuan dihitung server dari baris hasil yang sama dengan tabel "Lihat data" (sps_studio/wawasan.py);
+     kalimat disusun dari angka itu, tanpa LLM. "Pasang" menaruh kalimat sebagai keterangan di bawah grafik. */
+  function renderWawasan() {
+    const el = $("#panelWawasan"), w = L.hasil?.wawasan;
+    if (!el) return;
+    if (!w) { el.innerHTML = '<p class="ket">Susun lembar kerja untuk melihat temuan dari datanya.</p>'; return; }
+    const sim = simulasiAktif() ? '<p class="ket">Simulasi aktif: wawasan memakai data asli, bukan angka simulasi.</p>' : "";
+    el.innerHTML = sim + (w.kartu.length ? w.kartu.map((k, i) => `<div class="kartuW" data-i="${i}"><h4>${esc(k.judul)}</h4>
+        <p>${esc(k.kalimat)}</p><button type="button" class="kedua kecil" data-pasang="${i}">${L.pasang.includes(k.kalimat) ? "Lepas dari lembar" : "Pasang ke lembar"}</button></div>`).join("") : "") +
+      (w.pesan ? `<p class="ket">${esc(w.pesan)}</p>` : "") + (w.catatan || []).map(c => `<p class="ket">${esc(c)}</p>`).join("") +
+      (w.kartu.length ? '<p class="ket">Dihitung dari baris yang sama dengan tabel Lihat data.</p>' : "");
+    $$("#panelWawasan [data-pasang]").forEach(b => b.onclick = () => {
+      const kal = w.kartu[Number(b.dataset.pasang)].kalimat, n = L.pasang.indexOf(kal);
+      if (n >= 0) L.pasang.splice(n, 1); else L.pasang.push(kal);
+      renderWawasan(); renderPasang();
+    });
+  }
+  function renderPasang() {
+    const el = $("#keteranganPasang"); if (!el) return;
+    el.hidden = !L.pasang.length;
+    el.innerHTML = L.pasang.map(k => `<span>${esc(k)}</span>`).join("");
+  }
+
   const kueri = Studio.tunda(async () => {
     const nd = dimensi().length, nu = ukuran().length, t = tandaEfektif();
     const pesan = $("#pesanKanvas");
@@ -572,7 +596,7 @@
         ${hasil.diabaikan?.length ? `<span class="peringatan" title="Jenis ini memakai lebih sedikit kolom. Pilih jenis lain di Tampilkan saya untuk memakai semuanya.">Tidak dipakai ${esc(Studio.awal.aturan[t].label)}: ${esc(hasil.diabaikan.join(", "))}</span>` : ""}`;
       const abaikan = new Set(hasil.diabaikan || []);
       $$(".rak:not([data-rak=filter]) .pil").forEach(el => el.classList.toggle("diabaikan", abaikan.has(el.dataset.kunci)));
-      renderAnalitik();
+      renderAnalitik(); renderWawasan();
       if ($("#tabelData").classList.contains("tampil")) $("#tabelData").innerHTML = Studio.tabelHtml(L.hasil.kolom, L.hasil.baris);
     } catch (e) { if (nomor === L.nomorKueri) tampilPesan(`<span style="color:var(--merah)">${esc(e.message)}</span>`); }
   }, 300);
@@ -582,6 +606,7 @@
     $("#grafik").innerHTML = "";
     $("#pesanKanvas").innerHTML = html; $("#pesanKanvas").style.display = "flex";
     $("#statusLembar").innerHTML = "";
+    if ($("#panelWawasan")) $("#panelWawasan").innerHTML = '<p class="ket">Susun lembar kerja untuk melihat temuan dari datanya.</p>';
   }
 
   /* ---------- Panel Analitik (ramalan, tren, anomali) ---------- */
@@ -752,9 +777,9 @@
   /* ---------- Tombol ---------- */
   function bersihkan(render = true) {
     Object.assign(L, {kolom: [], baris: [], warna: null, ukuran: null, filter: [], tanda: "otomatis", label: false, urut: "",
-                      chartId: null, analitik: {}, topN: 0, kalkulasi: "", skala: false, ambang: {}, simulasi: null, simSimpan: false});
+                      chartId: null, analitik: {}, topN: 0, kalkulasi: "", skala: false, ambang: {}, simulasi: null, simSimpan: false, pasang: []});
     $("#topN").value = ""; $("#pilihKalkulasi").value = ""; $("#pakaiSkala").checked = false;
-    $("#judulLembar").value = ""; $("#pakaiLabel").checked = false; $("#pilihTanda").value = "otomatis";
+    renderPasang(); $("#judulLembar").value = ""; $("#pakaiLabel").checked = false; $("#pilihTanda").value = "otomatis";
     if (render) perbarui(); else { renderRak(); renderShowMe(); renderAnalitik(); tampilPesan("Seret <b>&nbsp;Dimensi&nbsp;</b> ke rak Kolom dan <b>&nbsp;Ukuran&nbsp;</b> ke rak Baris."); }
   }
 

@@ -353,6 +353,47 @@ def jalankan_semua() -> None:
                 return (f"{j['rincian'][0]['dimensi']} paling menjelaskan ({round(j['rincian'][0]['pusat'])}%); "
                         f"analitik per warna: {', '.join(seri)}")
 
+            @uji("Studio", "Wawasan Studio: angka dihitung server, sama dengan tabel Lihat data, jujur bila data kurang")
+            def _():
+                from sps_studio import wawasan as wa
+                # Murni: porsi, pertumbuhan, dan penolakan jujur
+                h = {"baris": [{"c": "A", "v": 60}, {"c": "B", "v": 30}, {"c": "C", "v": 10}], "dimensi": ["c"], "waktu": []}
+                k = wa.hitung(h, ukuran="v", agg="SUM")["kartu"]
+                if not k or k[0]["jenis"] != "porsi_terbesar" or k[0]["angka"]["porsi"] != 60 or "A" not in k[0]["kalimat"]:
+                    raise RuntimeError(f"porsi salah: {k}")
+                if wa.hitung(h, ukuran="v", agg="AVG")["kartu"][0]["jenis"] != "terbesar":
+                    raise RuntimeError("AVG tidak boleh diberi porsi")
+                if wa.hitung(h, ukuran="v", kalkulasi="kumulatif")["kartu"] or not wa.hitung({"baris": h["baris"][:1], "dimensi": ["c"], "waktu": []}, ukuran="v")["pesan"]:
+                    raise RuntimeError("kalkulasi/satu baris harus ditolak dengan pesan")
+                wk = {"baris": [{"b": "2026-01", "v": 100}, {"b": "2026-02", "v": 150}, {"b": "2026-03", "v": 135}], "dimensi": ["b"], "waktu": ["b"]}
+                r = {x["jenis"]: x for x in wa.hitung(wk, ukuran="v")["kartu"]}
+                if round(r["pertumbuhan_tercepat"]["angka"]["persen"]) != 50 or round(r["perubahan_terakhir"]["angka"]["persen"]) != -10 \
+                        or r["puncak"]["angka"]["periode"] != "2026-02":
+                    raise RuntimeError(f"tren salah: {r}")
+                if wa.hitung({**wk, "baris": wk["baris"][:2]}, ukuran="v")["kartu"]:
+                    raise RuntimeError("2 periode tidak cukup untuk tren")
+                if wa.angka(1234567) != "1,2 juta" or wa.persen(12.34) != "12,3%":
+                    raise RuntimeError("format angka Indonesia salah")
+                # Integrasi: angka kartu = angka baris hasil kueri yang sama (tabel Lihat data)
+                t, lb = lembar.dari_dict({"dataset_id": P, "tanda": "batang", "kolom": [D("saluran")], "baris": [U("total")]})
+                hs = lembar.jalankan(t, lb)
+                kar = hs["wawasan"]["kartu"]
+                nilai = {b["saluran"]: b["SUM(total)"] for b in hs["baris"]}
+                tot = sum(nilai.values())
+                if not kar or kar[0]["jenis"] != "porsi_terbesar" or abs(kar[0]["angka"]["total"] - tot) > 1e-6 \
+                        or abs(kar[0]["angka"]["nilai"] - max(nilai.values())) > 1e-6 or kar[0]["angka"]["nama"] != max(nilai, key=nilai.get):
+                    raise RuntimeError(f"angka wawasan tidak sama dengan tabel: {kar[:1]} vs {nilai}")
+                t, lb = lembar.dari_dict({"dataset_id": P, "tanda": "garis", "kolom": [D("periode")], "baris": [U("total")]})
+                hw = lembar.jalankan(t, lb)
+                jenis = {x["jenis"] for x in hw["wawasan"]["kartu"]}
+                if not {"puncak", "perubahan_terakhir"} <= jenis:
+                    raise RuntimeError(f"kartu deret waktu kurang: {jenis} {hw['wawasan']['pesan']}")
+                t, lb = lembar.dari_dict({"dataset_id": P, "tanda": "garis", "kolom": [D("periode")], "baris": [U("total")], "warna": D("saluran")})
+                h2 = lembar.jalankan(t, lb)["wawasan"]
+                if not h2["kartu"] and not h2["pesan"]:
+                    raise RuntimeError("waktu + kategori tanpa kartu maupun pesan")
+                return f"{len(kar)} kartu kategori, {len(hw['wawasan']['kartu'])} kartu waktu, {len(h2['kartu'])} kartu waktu+kategori"
+
             @uji("Studio", "Dashboard bertab & tinggi kotak: simpan -> buka sama")
             def _():
                 from sps_studio import dasbor
