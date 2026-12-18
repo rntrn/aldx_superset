@@ -734,6 +734,24 @@ def jalankan_semua() -> None:
             raise RuntimeError("tata.js tidak ada")
         return "rak 220 + kanvas + inspektur 244 (3 tab); id lembar utuh"
 
+    @uji("Studio", "Popover jenis chart: tombol + listbox ARIA, panah/Enter/Esc, saringan sah(), terang+gelap, terjemahan id/en/ja")
+    def _():
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_studio"), _P(__file__).resolve().parent / "sps_studio") if c.exists())
+        h = (d / "halaman.html").read_text(encoding="utf-8")
+        js = (d / "static/lembar.js").read_text(encoding="utf-8")
+        for k in ('id="tombolJenis"', 'aria-haspopup="listbox"', 'aria-expanded', 'id="popJenis"', 'role="listbox"', 'id="pilihTanda"', 'data-tema="gelap"'):
+            if k not in h:
+                raise RuntimeError(f"halaman Studio tanpa {k}")
+        for k in ('role="option"', "aria-selected", "aria-activedescendant", '"ArrowDown"', '"ArrowUp"', '"Enter"', '"Escape"', "sah(t, nd, nu)"):
+            if k not in js:
+                raise RuntimeError(f"lembar.js tanpa {k}")
+        tj = (d.parent / "sps_app/terjemahan.py").read_text(encoding="utf-8")
+        for k in ("('Jenis chart'", "('Ganti jenis chart'"):
+            if k not in tj:
+                raise RuntimeError(f"terjemahan tanpa {k}")
+        return "tombol + popover listbox; jenis disaring sah(); keyboard & aria; gelap; id/en/ja"
+
     @uji("Studio", "Bilah perintah cepat: urut, N teratas, jenis chart, tahun lalu, filter bernilai dicek; tak dikenali = tanpa ubah")
     def _():
         from sps_studio import perintah as pr
