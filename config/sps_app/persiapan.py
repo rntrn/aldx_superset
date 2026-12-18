@@ -7,8 +7,9 @@ Setiap pemeriksaan berdiri sendiri: bila satu gagal dibaca, langkah itu dianggap
 from __future__ import annotations
 
 import logging
+import time
 
-from flask import jsonify
+from flask import jsonify, request
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +50,10 @@ def _ada_cadangan() -> bool:
     return bool(c.get("waktu")) and c.get("umur_jam", 999) < 72
 
 
+_tembolok: dict = {"waktu": 0.0, "data": None}
+SIMPAN_DETIK = 300                # hasil pemeriksaan dipakai ulang 5 menit (per proses)
+
+
 def api_persiapan():
     from flask_login import current_user
     from superset import security_manager as sm
@@ -56,6 +61,8 @@ def api_persiapan():
         return jsonify(error="Belum login"), 401
     if not sm.is_admin():
         return jsonify(langkah=[], selesai=0, total=0)
+    if _tembolok["data"] and time.monotonic() - _tembolok["waktu"] < SIMPAN_DETIK and not request.args.get("segar"):
+        return _jawab(_tembolok["data"])
     langkah = [
         {"id": "ai", "selesai": _aman(_ada_ai)},
         {"id": "data", "selesai": _aman(_ada_data)},
@@ -63,4 +70,12 @@ def api_persiapan():
         {"id": "identitas", "selesai": _aman(_ada_identitas)},
         {"id": "cadangan", "selesai": _aman(_ada_cadangan)},
     ]
-    return jsonify(langkah=langkah, selesai=sum(x["selesai"] for x in langkah), total=len(langkah))
+    data = {"langkah": langkah, "selesai": sum(x["selesai"] for x in langkah), "total": len(langkah)}
+    _tembolok.update(waktu=time.monotonic(), data=data)
+    return _jawab(data)
+
+
+def _jawab(data: dict):
+    resp = jsonify(data)
+    resp.headers["Cache-Control"] = "private, max-age=60"
+    return resp

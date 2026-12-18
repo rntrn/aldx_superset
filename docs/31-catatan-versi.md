@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.2 | kepala dashboard ringkas (aksi tambahan dalam satu menu ⋯), Beranda lebih cepat dibuka (cek versi & persiapan tidak menunggu internet) |
 | 2026.12.18 | **Lumen** (Fase 1 tampilan baru): preset tema Lumen, huruf Inter lokal, warna netral & mode gelap dirapikan |
 | 2026.11.20.5 | skrip klik-dua-kali untuk lupa/ganti password: akun login ALDx & layanan (ClickHouse, PostgreSQL, Redis, SMTP) |
 | 2026.11.20.4 | **Orchestrator** Asisten AI: mode Otomatis memilih peran ahli (agent) yang tepat untuk setiap pertanyaan |
@@ -38,6 +39,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.2 · Kepala dashboard ringkas & Beranda lebih cepat (Fase 1, bagian 2)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Dashboard | **Riwayat versi, Tata ponsel, Tambah filter** pindah ke satu menu **⋯** di kepala dashboard (papan ketik: Enter membuka, Esc menutup). Fungsinya sama | [26](26-langganan-versi-ponsel-lihat-sebagai.md) |
+| Kinerja | Pemeriksaan "versi terbaru" tidak lagi menahan Beranda: dijawab segera dan diperiksa di latar belakang (dulu bisa menunggu hingga 3 detik tanpa internet). Hasil "Siapkan ALDx" disimpan 5 menit | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

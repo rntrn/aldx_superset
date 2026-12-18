@@ -729,7 +729,13 @@ def jalankan_semua() -> None:
             raise RuntimeError(f"format VERSI salah: {va.VERSI}")
         if f"v{va.VERSI}" not in klien.get("/login/").get_data(as_text=True):
             raise RuntimeError("versi tidak tampil di halaman login")
-        t = va.terbaru()
+        import time as _t
+        va._tembolok.update(waktu=0.0, data=None)
+        mulai = _t.monotonic()
+        va.terbaru()
+        if _t.monotonic() - mulai > 0.5:
+            raise RuntimeError("terbaru() menunggu internet; harus segera menjawab dan memeriksa di latar belakang")
+        t = va.terbaru(True)
         return f"v{va.VERSI}; terbaru di GitHub: {t.get('versi') or t.get('pesan')}"
 
     @uji("Halaman", "/health")

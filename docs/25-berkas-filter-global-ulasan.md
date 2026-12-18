@@ -119,7 +119,7 @@ Catatan:
 Filter global hanya berlaku pada kolom yang **sudah punya filter** di dashboard itu. Pemilik dashboard (atau Admin)
 bisa menambahkannya langsung dari dashboard, tanpa editor maupun Asisten AI:
 
-1. Buka dashboard → tombol **Tambah filter** di kepala dashboard (di samping *Riwayat versi*, layar lebar).
+1. Buka dashboard → menu **⋯** di kepala dashboard › **Tambah filter** (layar lebar).
 2. Pilih kolom. Daftar diurutkan dari yang paling cocok, dengan keterangan *N dari M chart* (berapa chart yang datasetnya
    punya kolom itu). Kolom yang sudah punya filter ditandai *sudah ada*. **Jenis**: Otomatis, Pilihan nilai, Rentang
    angka, atau Rentang waktu.

@@ -56,7 +56,9 @@ def api_versi():
     import sps_versi_aplikasi as versi_app
     if not current_user.is_authenticated:
         return jsonify(error="Belum login"), 401
-    return jsonify({**versi_app.info(), "terbaru": versi_app.terbaru(request.args.get("segar") == "1")})
+    resp = jsonify({**versi_app.info(), "terbaru": versi_app.terbaru(request.args.get("segar") == "1")})
+    resp.headers["Cache-Control"] = "no-store" if request.args.get("segar") == "1" else "private, max-age=60"
+    return resp
 
 
 @bp.route("/")
@@ -79,6 +81,8 @@ def cangkang():
 
 def daftarkan(app) -> None:
     from sps_app import ekspor, persiapan
+    import sps_versi_aplikasi as versi_app
+    versi_app._segarkan_latar()          # hasil "versi terbaru" sudah siap sebelum pengguna pertama membuka Beranda
     bp.add_url_rule("/api/ekspor", "ekspor", ekspor.api_ekspor, methods=["POST"])
     bp.add_url_rule("/api/persiapan", "persiapan", persiapan.api_persiapan)
     app.register_blueprint(bp)
