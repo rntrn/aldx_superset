@@ -204,6 +204,10 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 .tabInsp button{flex:1;border:0;background:none;padding:8px 4px;font:inherit;font-weight:600;color:var(--redup);cursor:pointer;border-bottom:2px solid transparent}
 .tabInsp button.aktif{color:var(--teks);border-bottom-color:var(--aksen,var(--merah))}
 .paneInsp{display:none}.paneInsp.aktif{display:block}
+.perintahAi{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.perintahAi input{flex:1;min-width:180px}
+.hasilPerintah{font-size:12px;color:var(--redup);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hasilPerintah b{color:var(--teks)}.hasilPerintah .chipRagu{border:1px solid var(--garis);border-radius:999px;padding:2px 9px;background:var(--panel);cursor:pointer}
 /* ---------- Layar kecil (tablet tegak & ponsel): panel ditumpuk, halaman bergulir ---------- */
 @media (max-width:900px){
   section.aktif{flex-direction:column;overflow-y:auto}
@@ -245,6 +249,10 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
   <div class="kanvas">
     <div class="barisRak"><label>Kolom</label><div class="rak" data-rak="kolom" data-petunjuk="Seret kolom ke sini (sumbu mendatar)"></div></div>
     <div class="barisRak"><label>Baris</label><div class="rak" data-rak="baris" data-petunjuk="Seret kolom ke sini (sumbu tegak)"></div></div>
+    <form class="perintahAi" id="formPerintah" autocomplete="off">
+      <input type="text" id="perintahAi" placeholder="Perintah cepat: &quot;urutkan dari terbesar&quot;, &quot;5 teratas&quot;, &quot;jadikan garis&quot;, &quot;hanya Jawa Barat&quot;…" aria-label="Perintah cepat untuk lembar ini">
+      <button class="kedua kecil" type="submit">Terapkan</button><span class="hasilPerintah" id="hasilPerintah" aria-live="polite"></span>
+    </form>
     <div class="alat">
       <input type="text" class="judul" id="judulLembar" placeholder="Lembar kerja tanpa judul">
       <button class="teks" id="tukar" title="Tukar isi rak Kolom dan Baris">Tukar</button>
@@ -370,6 +378,7 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 <script nonce="{{ csp_nonce() }}" src="/studio/static/grafik.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/lembar.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/tata.js"></script>
+<script nonce="{{ csp_nonce() }}" src="/studio/static/perintah.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/dasbor.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/prep.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/app/static/ekspor.js"></script>

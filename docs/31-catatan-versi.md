@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.16 | **bilah perintah cepat Studio**: ketik 'urutkan dari terbesar', '5 teratas', 'jadikan garis', 'hanya Jawa Barat' |
 | 2026.12.18.15 | **Studio tiga bagian**: rak data (bisa dilipat), kanvas lebih lebar, inspektur bertab Tampilan / Filter / Analitik |
 | 2026.12.18.14 | uji tampilan CI disesuaikan dengan rel menu (tanpa perubahan perilaku aplikasi) |
 | 2026.12.18.13 | **Beranda baru**: kalimat status isi ALDx, 4 contoh pertanyaan AI menurut peran, 3 terakhir dibuka, ruang Wawasan |
@@ -52,6 +53,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.16 · Bilah perintah cepat Studio (Fase 2, bagian 5)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Studio | Kotak **Perintah cepat** di atas kanvas mengubah lembar dari kalimat pendek (Indonesia/Inggris): *urutkan dari terbesar/terkecil*, *5 teratas*, *jadikan garis/batang/pie/tabel…*, *bandingkan dengan tahun lalu*, *hanya Jawa Barat* (nilai dicek ke data), *tampilkan/sembunyikan label*, *hapus filter*. Hasil tampil sebagai "Dilakukan: …" dengan tombol **Urungkan**. Kalimat tidak dikenali tidak mengubah apa pun dan menampilkan contoh; jenis chart yang tidak cocok dengan isi rak ditolak beserta alasannya. Nilai ganda (ada di beberapa kolom) ditanyakan lewat chip pilihan | |
+| API | `POST /studio/api/perintah` (tidak menyimpan apa pun; kueri tetap lewat jalur biasa sebagai pengguna yang login). Belum memakai model AI untuk kalimat bebas | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
