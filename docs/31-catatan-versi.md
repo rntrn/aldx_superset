@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.2 | **Studio Bebas (paket 2)**: *variabel hidup* (klik kartu, peta, atau batang: judul, angka, grafik garis, dan narasi ikut berubah; token {nama} {porsi} {total} {tumbuh} {tempo}; data variabel bisa diedit) dan *AI Direktur Kreatif* (tulis suasana/cerita: AI mengusulkan palet, huruf, judul, dan varian Gelap/Terang/Kontras; hanya kolom dataset nyata, kontras teks >= 4,5:1 dijamin server, satu klik bisa diurungkan; tanpa model AI jatuh ke mode kata kunci dengan keterangan jujur) |
 | 2026.12.19.1 | **Studio Bebas (paket 1)**: kanvas objek bebas seret & ubah ukuran (teks, angka, chart, peta, filter, gambar), 4 template, 6 tema x 3 varian, simpan/muat di /studio-bebas/ |
 | 2026.12.19 | **perbaikan konteks Asisten AI**: objek & filter global yang sedang dibuka kini benar-benar sampai ke asisten; filter rentang tampil benar; nilai filter tidak dikirim ke model tanpa izin data |
 | 2026.12.18.25 | **tab Wawasan di inspektur Studio**: temuan data (porsi terbesar, puncak, lonjakan, kategori tumbuh tercepat) dihitung server dari baris yang sama dengan Lihat data |

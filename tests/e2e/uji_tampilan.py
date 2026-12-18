@@ -203,7 +203,49 @@ def uji_studio_bebas(hal: Page) -> str:
     return f"template, tambah, seret, ubah ukuran, tema, simpan & muat (id {id_}), hapus"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas]
+def uji_studio_bebas_variabel_ai(hal: Page) -> str:
+    """Studio Bebas paket 2: klik kartu/batang mengubah judul, KPI & narasi (variabel hidup); AI Direktur Kreatif
+    mengusulkan tema (model bila ada, kata kunci bila tidak), diterapkan sekali klik & bisa diurungkan."""
+    catatan: list[str] = []
+    hal.on("pageerror", lambda e: catatan.append(f"pageerror: {str(e)[:200]}"))
+    hal.on("dialog", lambda d: d.accept())                         # konfirmasi "ganti isi kanvas" saat ganti template
+    hal.goto(f"{URL}/studio-bebas/")
+    g = bingkai(hal, "/studio-bebas/")
+    g.wait_for_selector("#panggung .ob", timeout=TUNGGU_MS)
+    g.click('#daftarTemplat [data-k="poster"]')
+    g.wait_for_selector("#panggung .kartu-var", timeout=TUNGGU_MS)
+    periksa(g.locator("#panggung .kartu-var").count() == 5, "kartu wilayah (filter terikat) tidak tampil di template Poster")
+    judul = lambda: g.locator("#panggung .ob >> nth=0").inner_text().upper()  # noqa: E731
+    periksa("JAWA" in judul(), f"judul awal tidak memuat wilayah aktif: {judul()}")
+    g.locator("#panggung .kartu-var >> nth=4").click()
+    periksa("TIMUR" in judul(), f"klik kartu tidak mengubah judul: {judul()}")
+    teks = g.locator("#panggung").inner_text()
+    periksa("Rp 0,8 M" in teks and "tumbuh 21%" in teks, "KPI/narasi tidak ikut berubah ke Timur")
+    g.locator("#panggung .baris-var >> nth=1").click()               # klik batang Sumatera
+    periksa("SUMATERA" in judul() and "Rp 2,2 M" in g.locator("#panggung").inner_text(), "klik batang tidak mengubah variabel")
+    g.click('#daftarTemplat [data-k="peta"]')
+    g.wait_for_selector("#panggung .petak-wilayah", timeout=TUNGGU_MS)
+    g.locator("#panggung .petak-wilayah >> nth=2").click()
+    periksa("KALIMANTAN" in judul(), f"klik peta tidak mengubah judul: {judul()}")
+    # AI Direktur Kreatif
+    awal = g.evaluate("() => JSON.stringify(window.StudioBebas.S.k.tema)")
+    g.fill("#cerita", "Penjualan hasil laut: tenang seperti laut dari pantai Jawa sampai Timur")
+    g.click("#minta")
+    g.wait_for_selector("#usulan [data-varian]", timeout=TUNGGU_MS)
+    periksa(g.locator("#usulan [data-varian]").count() == 3, "usulan harus punya 3 varian (Gelap/Terang/Kontras)")
+    periksa(g.locator("#infoDirektur").inner_text().strip() != "", "mode usulan (AI/kata kunci) tidak diberitahukan")
+    kontras = g.evaluate("() => Object.values(window.StudioBebas.S.usul.varian).map(v => v.kontras_min)")
+    periksa(all(k >= 4.5 for k in kontras), f"kontras usulan < 4,5:1: {kontras}")
+    g.locator('#usulan [data-varian="gelap"] button').click()
+    sesudah = g.evaluate("() => JSON.stringify(window.StudioBebas.S.k.tema)")
+    periksa(sesudah != awal, "usulan tidak diterapkan")
+    g.click("#urungTema")
+    periksa(g.evaluate("() => JSON.stringify(window.StudioBebas.S.k.tema)") == awal, "urungkan tidak mengembalikan tema")
+    periksa(not catatan, "galat JS: " + "; ".join(catatan[:3]))
+    return "kartu/batang/peta mengubah judul-KPI-narasi; Direktur Kreatif: 3 varian, kontras >= 4,5, terapkan & urungkan"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai]
 
 
 def main() -> int:

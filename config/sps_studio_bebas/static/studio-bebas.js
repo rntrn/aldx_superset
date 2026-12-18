@@ -5,7 +5,7 @@
   const LEBAR = 900, TINGGI = 600;
   const $ = (s, el = document) => el.querySelector(s);
   const CSRF = document.body.dataset.csrf;
-  const S = {awal: null, k: null, id: null, sel: null, kotor: false, urung: [], skala: 1};
+  const S = {awal: null, k: null, id: null, sel: null, kotor: false, urung: [], skala: 1, hitung: {}, usul: null};
 
   const api = async (url, data) => {
     const opsi = data === undefined ? {} : {method: "POST", body: JSON.stringify(data),
@@ -29,7 +29,35 @@
     clearTimeout(notifT); notifT = setTimeout(() => { n.style.display = "none"; }, galat ? 7000 : 3500);
   };
 
-  const tema = () => S.awal.tema[S.k.tema.suasana][S.k.tema.varian];
+  const kunciKustom = k => JSON.stringify(k || null);
+  const tema = () => {
+    const t = S.k.tema;
+    if (t.suasana === "kustom") { const h = S.hitung[kunciKustom(t.kustom)]; if (h && h[t.varian]) return h[t.varian]; }
+    return S.awal.tema[t.suasana in S.awal.tema ? t.suasana : "biru"][t.varian];
+  };
+  const simpanHitung = (kustom, hitung) => { if (kustom && hitung) S.hitung[kunciKustom(kustom)] = hitung; };
+
+  /* ---------- Variabel hidup: token {nama} {porsi} {total} {tumbuh} {tempo} dari pilihan aktif ---------- */
+  const vAktif = () => S.k.variabel.data[S.k.variabel.aktif] || null;
+  const koma = n => String(n).replace(".", ",");
+  function token(txt) {
+    if (!txt || txt.indexOf("{") < 0) return txt || "";
+    const d = vAktif(), semua = S.k.variabel.data, tertinggi = Math.max(...semua.map(x => x.tumbuh));
+    const nilai = d ? {nama: d.n, porsi: koma(d.porsi), total: koma(d.total.toFixed(1)), tumbuh: koma(d.tumbuh),
+      tempo: semua.length > 1 && d.tumbuh === tertinggi ? "Ini yang melaju paling cepat." : "Pertumbuhannya stabil."}
+      : {nama: "—", porsi: "—", total: "—", tumbuh: "—", tempo: ""};
+    return txt.replace(/\{(nama|porsi|total|tumbuh|tempo)\}/g, (_, k) => nilai[k]);
+  }
+  /* Klik kartu/peta/batang: ubah variabel. Ini tampilan (bukan suntingan): tanpa urungkan & tanpa tanda "belum disimpan". */
+  function pilihVariabel(i) {
+    if (!S.k.variabel.data[i] || S.k.variabel.aktif === i) return;
+    S.k.variabel.aktif = i; gambar();
+  }
+  const tahan = e => { e.addEventListener("pointerdown", ev => ev.stopPropagation()); return e; };
+  const tombolVar = (kelas, teks, i, attr) => {
+    const b = el("button", kelas, teks, {type: "button", "aria-pressed": String(i === S.k.variabel.aktif), ...(attr || {})});
+    b.addEventListener("click", ev => { ev.stopPropagation(); pilihVariabel(i); }); return tahan(b);
+  };
   const objek = id => S.k.objek.find(o => o.id === id);
   const maksZ = () => S.k.objek.reduce((m, o) => Math.max(m, o.z), 0);
   const kunciId = () => { let i; do { i = "o" + Math.random().toString(36).slice(2, 8); } while (objek(i)); return i; };
@@ -64,29 +92,43 @@
   function isi(o, t) {
     const e = o.elemen, sk = S.skala, mata = (txt) => { const m = el("div", "mata", txt); m.style.color = t.a1; m.style.fontSize = 11 * sk + "px"; return m; };
     const redup = txt => { const m = el("div", "redup", txt); m.style.color = t.redup; m.style.fontSize = 12 * sk + "px"; return m; };
-    const sig = JSON.stringify([o.jenis, o.judul, o.nilai, o.ket, o.teks, o.peran, o.bentuk, o.chart_id, o.pilihan, o.aktif, o.gambar, o.alt, (o.jenis === "kpi" || o.jenis === "teks") ? o.h : 0, sk, t.nama]);
+    const J = token(o.judul), N = token(o.nilai), K = token(o.ket), TX = token(o.teks), V = S.k.variabel, ikat = !!o.ikat && V.data.length > 0;
+    const sig = JSON.stringify([o.jenis, J, N, K, TX, o.peran, o.bentuk, o.chart_id, o.pilihan, o.aktif, o.gambar, o.alt, (o.jenis === "kpi" || o.jenis === "teks") ? o.h : 0, sk, t.nama, t.a1, t.bg,
+      ikat ? [V.aktif, V.data] : 0]);
+    const endIsi = () => penanda(o, t);
     e.querySelectorAll(".label,.pegangan").forEach(x => x.remove());
     if (e._sig !== sig) {
     e._sig = sig;
     e.replaceChildren();
     if (o.jenis === "teks") {
       const judul = o.peran === "judul";
-      const d = el("div", "teks", o.teks || "(teks kosong)");
+      const d = el("div", "teks", TX || "(teks kosong)");
       d.style.fontSize = (judul ? Math.max(18, Math.min(46, o.h * 0.5)) : 16) * sk + "px";
       d.style.fontWeight = judul ? "700" : "400";
       d.style.letterSpacing = judul ? "-.01em" : "0";
       if (t.piksel && judul) d.style.textTransform = "uppercase";
       d.style.color = t.teks; e.append(d);
     } else if (o.jenis === "kpi") {
-      e.append(mata(o.judul || "Judul"));
-      const b = el("div", "besar", o.nilai || "—"); b.style.fontSize = Math.min(HURUF_DASAR.kpi, Math.max(16, o.h * 0.38)) * sk + "px"; b.style.margin = 4 * sk + "px 0 2px"; e.append(b);
-      e.append(redup(o.ket));
+      e.append(mata(J || "Judul"));
+      const b = el("div", "besar", N || "—"); b.style.fontSize = Math.min(HURUF_DASAR.kpi, Math.max(16, o.h * 0.38)) * sk + "px"; b.style.margin = 4 * sk + "px 0 2px"; e.append(b);
+      e.append(redup(K));
     } else if (o.jenis === "chart" || o.jenis === "peta") {
-      e.append(mata(o.judul || (o.jenis === "peta" ? "Peta" : "Chart")));
+      e.append(mata(J || (o.jenis === "peta" ? "Peta" : "Chart")));
       if (o.chart_id) {
-        const f = el("iframe", "", null, {title: o.judul || "Chart", loading: "lazy", sandbox: "allow-scripts allow-same-origin",
+        const f = el("iframe", "", null, {title: J || "Chart", loading: "lazy", sandbox: "allow-scripts allow-same-origin",
           src: `/explore/?slice_id=${encodeURIComponent(o.chart_id)}&standalone=1`});
         f.style.marginTop = 6 * sk + "px"; e.append(f);
+      } else if (o.jenis === "peta" && ikat) {
+        const w = el("div", "petak"), n = V.data.length, kol = Math.ceil(Math.sqrt(n));
+        const pos = n <= 5 ? [[4, 8, 30, 46], [28, 62, 38, 22], [38, 6, 28, 46], [70, 14, 26, 44], [72, 66, 24, 26]]
+          : V.data.map((_, i) => [(i % kol) * 100 / kol + 1, Math.floor(i / kol) * 100 / Math.ceil(n / kol) + 1, 100 / kol - 2, 100 / Math.ceil(n / kol) - 2]);
+        V.data.forEach((d, i) => { const on = i === V.aktif;
+          const b = tombolVar("petak-wilayah", `${d.n} ${koma(d.porsi)}%`, i, {title: `Pilih ${d.n}`});
+          Object.assign(b.style, {left: pos[i][0] + "%", top: pos[i][1] + "%", width: pos[i][2] + "%", height: pos[i][3] + "%",
+            borderRadius: ["60% 30% 55% 40%", "40% 60% 30% 70%", "50% 40% 60% 30%", "30% 60% 40% 55%", "55% 45% 60% 35%"][i % 5],
+            border: `2px solid ${on ? t.teks : "transparent"}`, background: on ? t.a1 : t.a2, opacity: on ? 1 : 0.55, color: on ? t.di1 : t.di2, fontSize: 12 * sk + "px"}); w.append(b); });
+        e.append(w);
+        e.append(redup("Klik wilayah untuk mengubah variabel. Data contoh."));
       } else if (o.jenis === "peta") {
         const w = el("div", "petak"), pos = [[4, 8, 30, 46], [28, 62, 38, 22], [38, 6, 28, 46], [70, 14, 26, 44], [72, 66, 24, 26]];
         pos.forEach((p, i) => { const s = el("span", "", ["Jawa", "Sumatera", "Kalimantan", "Sulawesi", "Timur"][i]);
@@ -95,24 +137,44 @@
         e.append(w);
         e.append(redup("Contoh. Pilih chart peta di inspektur."));
       } else {
+        if (ikat && o.bentuk === "batang") {
+          const w = el("div", "batangvar"), mak = Math.max(...V.data.map(d => d.porsi), 1);
+          V.data.forEach((d, i) => { const on = i === V.aktif;
+            const b = tombolVar("baris-var", null, i, {title: `Pilih ${d.n}`}); b.style.fontSize = 11 * sk + "px"; b.style.color = on ? t.teks : t.redup;
+            const nm = el("span", "", d.n); nm.style.fontWeight = on ? "700" : "500";
+            const bar = el("span", "bar"); const isi2 = el("i"); Object.assign(isi2.style, {width: d.porsi / mak * 100 + "%", background: on ? t.a1 : t.a2, opacity: on ? 1 : 0.55}); bar.append(isi2);
+            b.append(nm, bar, el("span", "", koma(d.porsi) + "%")); w.append(b); });
+          e.append(w); e.append(redup("Klik batang untuk mengubah variabel. Data contoh.")); return endIsi();
+        }
         const sv = svg("svg", {viewBox: "0 0 300 120", preserveAspectRatio: "none", role: "img", "aria-label": o.judul || "Chart contoh"});
         sv.style.cssText = `flex:1;width:100%;min-height:0;margin-top:${6 * sk}px`;
         if (o.bentuk === "batang") {
           [90, 60, 75, 40, 55, 30].forEach((v, i) => sv.append(svg("rect", {x: 8 + i * 48, y: 118 - v, width: 34, height: v, rx: 4, fill: i % 2 ? t.a2 : t.a1, "fill-opacity": 0.9})));
         } else {
-          const pts = [30, 34, 33, 40, 44, 48].map((v, i) => `${i * 60},${112 - v / 48 * 96}`).join(" ");
+          const seri = ikat && vAktif() && vAktif().seri.length > 1 ? vAktif().seri : [30, 34, 33, 40, 44, 48], mk = Math.max(...seri, 1);
+          const pts = seri.map((v, i) => `${(i * 300 / (seri.length - 1)).toFixed(0)},${(112 - v / mk * 96).toFixed(0)}`).join(" ");
           sv.append(svg("polygon", {points: `0,120 ${pts} 300,120`, fill: t.a1, "fill-opacity": 0.18}));
           sv.append(svg("polyline", {points: pts, fill: "none", stroke: t.a1, "stroke-width": 3, "vector-effect": "non-scaling-stroke"}));
         }
         e.append(sv); e.append(redup("Contoh. Pilih chart di inspektur."));
       }
     } else if (o.jenis === "filter") {
-      e.append(mata(o.judul || "Filter"));
+      e.append(mata(J || "Filter"));
+      if (ikat) {
+        const w = el("div", "kartuvar"), ring = Math.max(34, Math.min(68, o.h * 0.5)) * sk;
+        V.data.forEach((d, i) => { const on = i === V.aktif;
+          const b = tombolVar("kartu-var", null, i, {title: `Pilih ${d.n}`}); b.style.fontSize = 11 * sk + "px"; b.style.color = t.teks;
+          const r = el("span", "ring"); Object.assign(r.style, {width: ring + "px", height: ring + "px", opacity: on ? 1 : 0.65,
+            background: `conic-gradient(${on ? t.a1 : t.a2} ${Math.min(100, d.porsi * 2)}%, ${t.garis} 0)`});
+          const dalam = el("span", "dalam", koma(d.porsi) + "%"); Object.assign(dalam.style, {width: ring * 0.8 + "px", height: ring * 0.8 + "px", background: t.kartu, color: t.teks, fontSize: 12 * sk + "px"}); r.append(dalam);
+          const nm = el("span", "", d.n); nm.style.fontWeight = on ? "700" : "500"; b.append(r, nm); w.append(b); });
+        e.append(w); return endIsi();
+      }
       const w = el("div", "tabel");
       (o.pilihan.length ? o.pilihan : ["(belum ada pilihan)"]).forEach((p, i) => {
         const c = el("button", "chip", p, {type: "button", "aria-pressed": String(i === o.aktif)});
         const on = i === o.aktif;
-        Object.assign(c.style, {borderColor: on ? t.a1 : t.garis, background: on ? t.a1 : "transparent", color: on ? "#101521" : t.teks, fontFamily: "inherit", fontSize: 12 * sk + "px", fontWeight: on ? "700" : "500"});
+        Object.assign(c.style, {borderColor: on ? t.a1 : t.garis, background: on ? t.a1 : "transparent", color: on ? t.di1 : t.teks, fontFamily: "inherit", fontSize: 12 * sk + "px", fontWeight: on ? "700" : "500"});
         c.addEventListener("click", ev => { ev.stopPropagation(); if (o.pilihan.length) ubah(() => { o.aktif = i; S.sel = o.id; }); });
         c.addEventListener("pointerdown", ev => ev.stopPropagation());
         w.append(c);
@@ -123,11 +185,12 @@
       else { const k = el("div", "kosong", "Gambar: pilih berkas di inspektur"); k.style.borderColor = t.a1; k.style.color = t.redup; e.append(k); }
     }
     }
-    if (S.sel === o.id) {
-      const nama = S.awal.jenis[o.jenis].toUpperCase();
-      const lb = el("span", "label", nama); lb.style.background = t.a1; lb.style.color = "#101521"; e.append(lb);
-      const pg = el("span", "pegangan"); pg.style.background = t.a1; pg.dataset.ubah = "1"; e.append(pg);
-    }
+    penanda(o, t);
+  }
+  function penanda(o, t) {
+    if (S.sel !== o.id) return;
+    const e = o.elemen, lb = el("span", "label", S.awal.jenis[o.jenis].toUpperCase()); lb.style.background = t.a1; lb.style.color = t.di1; e.append(lb);
+    const pg = el("span", "pegangan"); pg.style.background = t.a1; pg.style.boxShadow = `0 0 0 1px ${t.di1}`; pg.dataset.ubah = "1"; e.append(pg);
   }
 
   function gambar() {
@@ -137,13 +200,14 @@
     const ada = new Map([...p.children].map(c => [c.dataset.id, c]));
     S.k.objek.forEach(o => { o.elemen = ada.get(o.id) || el("div", "ob", null, {"data-id": o.id, tabindex: "0", role: "group"}); ada.delete(o.id);
       o.elemen.classList.toggle("pilihan", S.sel === o.id); o.elemen.style.setProperty("--a1", t.a1);
-      o.elemen.setAttribute("aria-label", `${S.awal.jenis[o.jenis]}${o.judul ? ": " + o.judul : ""}`);
+      o.elemen.setAttribute("aria-label", `${S.awal.jenis[o.jenis]}${o.judul ? ": " + token(o.judul) : ""}`);
       gaya(o, t); isi(o, t); if (o.elemen.parentNode !== p) p.append(o.elemen); });
     ada.forEach(c => c.remove());
     $("#nama").value = S.k.nama;
     $("#infoTema").textContent = `${t.nama} · huruf ${t.huruf}`;
     ["#daftarTemplat", "#daftarSuasana", "#daftarVarian"].forEach(() => {});
     document.querySelectorAll("#daftarTemplat .pilih").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === S.k.templat)));
+    tulisVar();
     document.querySelectorAll("#daftarSuasana .pilih").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === S.k.tema.suasana)));
     document.querySelectorAll("#daftarVarian .pilih").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === S.k.tema.varian)));
     inspektur();
@@ -194,9 +258,12 @@
       const sel = el("select", "", null, {id: "f-peran"}); [["judul", "Judul (besar)"], ["isi", "Isi (biasa)"]].forEach(([v, n]) => sel.append(new Option(n, v, false, o.peran === v)));
       sel.addEventListener("change", () => ubah(() => { o.peran = sel.value; })); w.append(...kolom("Gaya", sel, "f-peran"));
     }
+    const ikatField = () => { const l = el("label", "", null, {for: "f-ikat"}); const cb = el("input", "", null, {type: "checkbox", id: "f-ikat"}); cb.checked = !!o.ikat;
+      cb.addEventListener("change", () => ubah(() => { o.ikat = cb.checked; })); l.append(cb, " Ikat ke variabel hidup (klik mengubah variabel)"); w.append(l); };
     if (o.jenis === "kpi") { teksField("Judul", "judul", 80); teksField("Angka", "nilai", 40); teksField("Keterangan", "ket", 120); }
     if (o.jenis === "chart" || o.jenis === "peta") {
       teksField("Judul", "judul", 80);
+      ikatField();
       if (o.jenis === "chart") {
         const b = el("select", "", null, {id: "f-bentuk"}); [["garis", "Garis (contoh)"], ["batang", "Batang (contoh)"]].forEach(([v, n]) => b.append(new Option(n, v, false, o.bentuk === v)));
         b.addEventListener("change", () => ubah(() => { o.bentuk = b.value; })); w.append(...kolom("Bentuk contoh", b, "f-bentuk"));
@@ -207,6 +274,7 @@
     }
     if (o.jenis === "filter") {
       teksField("Judul", "judul", 80);
+      ikatField();
       const ta = el("textarea", "", null, {id: "f-pilihan", rows: "5"}); ta.value = o.pilihan.join("\n");
       ta.addEventListener("change", () => ubah(() => { o.pilihan = ta.value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 12); o.aktif = Math.min(o.aktif, Math.max(o.pilihan.length - 1, 0)); }));
       w.append(...kolom("Pilihan (satu per baris)", ta, "f-pilihan"));
@@ -240,11 +308,69 @@
     r.readAsDataURL(berkas);
   }
 
+  /* ---------- Variabel hidup: panel data ---------- */
+  function tulisVar() {
+    const V = S.k.variabel, d = vAktif();
+    $("#infoVar").textContent = V.data.length ? `${V.label} aktif: ${d ? d.n : "—"} (data contoh; ganti dengan data Anda).` : "Belum ada data variabel. Isi di bawah, atau pilih template.";
+    const ta = $("#dataVar");
+    if (document.activeElement !== ta) ta.value = V.data.map(x => `${x.n}; ${koma(x.porsi)}; ${koma(x.total)}; ${koma(x.tumbuh)}; ${x.seri.map(koma).join(" ")}`).join("\n");
+  }
+  function terapkanVar() {
+    const angka = t => { const n = Number(String(t).trim().replace(",", ".")); return Number.isFinite(n) ? n : null; };
+    const baris = $("#dataVar").value.split("\n").map(b => b.trim()).filter(Boolean);
+    if (baris.length > 12) return notif("Maksimal 12 pilihan.", true);
+    const data = [];
+    for (const [i, b] of baris.entries()) {
+      const p = b.split(";").map(x => x.trim());
+      const seri = (p[4] || "").split(/\s+/).filter(Boolean).map(angka);
+      const v = [p[1], p[2], p[3]].map(angka);
+      if (!p[0] || v.includes(null) || seri.includes(null)) return notif(`Baris ${i + 1} tidak terbaca. Format: nama; porsi; total; tumbuh; seri.`, true);
+      data.push({n: p[0].slice(0, 40), porsi: v[0], total: v[1], tumbuh: v[2], seri});
+    }
+    ubah(() => { S.k.variabel.data = data; S.k.variabel.aktif = Math.min(S.k.variabel.aktif, Math.max(data.length - 1, 0)); });
+    notif(`${data.length} pilihan variabel dipasang.`);
+  }
+
+  /* ---------- AI Direktur Kreatif ---------- */
+  const warnaKecil = (t) => { const w = el("div", "sw"); [t.bg, t.kartu, t.a1, t.a2, t.teks].forEach(c => { const i = el("i"); i.style.background = c; i.title = c; w.append(i); }); return w; };
+  async function mintaUsulan() {
+    const cerita = $("#cerita").value.trim();
+    if (!cerita) return notif("Tulis dulu suasana atau cerita yang diinginkan.", true);
+    const ids = [...new Set(S.k.objek.filter(o => o.chart_id).map(o => o.chart_id))];
+    $("#minta").disabled = true; $("#infoDirektur").textContent = "Menyusun usulan…";
+    try { S.usul = await api("/studio-bebas/api/direktur", {cerita, chart_ids: ids}); tampilUsulan(); }
+    catch (e) { S.usul = null; $("#usulan").replaceChildren(); $("#infoDirektur").textContent = ""; notif(e.message, true); }
+    finally { $("#minta").disabled = false; }
+  }
+  function tampilUsulan() {
+    const u = S.usul, w = $("#usulan"); w.replaceChildren();
+    if (!u) return;
+    $("#infoDirektur").textContent = (u.mode === "ai" ? `Usulan AI (${u.model}). ` : "") + u.catatan;
+    const kepala = el("div", "usul"); kepala.append(el("b", "", `${u.nama} · huruf ${u.huruf}`), el("p", "ket", `Judul: “${u.headline}”`));
+    if (u.alasan) kepala.append(el("p", "ket", u.alasan));
+    if (u.kolom.length) kepala.append(el("p", "ket", `Kolom dataset yang cocok: ${u.kolom.join(", ")}`));
+    if (u.kolom_ditolak.length) kepala.append(el("p", "ket", `Dibuang karena tidak ada di dataset: ${u.kolom_ditolak.join(", ")}`));
+    w.append(kepala);
+    ["gelap", "terang", "kontras"].forEach(v => { const t = u.varian[v], k = el("div", "usul", null, {"data-varian": v});
+      k.append(el("b", "", v[0].toUpperCase() + v.slice(1) + (u.disarankan === v ? " (disarankan)" : "")), warnaKecil(t), el("p", "ket", `Kontras teks terendah ${String(t.kontras_min).replace(".", ",")}:1 (batas 4,5:1)`));
+      const b = el("button", "mini", "Pakai varian ini", {type: "button"}); b.addEventListener("click", () => pakaiUsulan(v)); k.append(b); w.append(k); });
+  }
+  function pakaiUsulan(v) {
+    const u = S.usul; if (!u) return;
+    const judul = S.k.objek.find(o => o.jenis === "teks" && o.peran === "judul");
+    ubah(() => {
+      simpanHitung(u.kustom, u.varian);
+      S.k.tema = u.kustom ? {suasana: "kustom", varian: v, kustom: u.kustom} : {suasana: u.suasana, varian: v};
+      if (judul) judul.teks = u.headline + (judul.teks.includes("{nama}") ? " · {nama}" : "");
+    });
+    notif(judul ? "Tema & judul dipasang. Urungkan bila kurang pas." : "Tema dipasang (kanvas tanpa objek Judul, jadi judul tidak diganti).");
+  }
+
   /* ---------- Tindakan ---------- */
-  function muat(k, id) { S.k = k; S.id = id || null; S.sel = null; S.urung = []; S.kotor = false; $("#status").textContent = id ? "Tersimpan" : ""; gambar(); }
+  function muat(k, id, hitung) { simpanHitung(k.tema.kustom, hitung); S.usul = null; S.k = k; S.id = id || null; S.sel = null; S.urung = []; S.kotor = false; $("#status").textContent = id ? "Tersimpan" : ""; gambar(); }
   async function pakaiTemplat(kunci) {
     if (S.kotor && S.k.objek.length && !confirm("Ganti isi kanvas dengan template ini? Perubahan yang belum disimpan akan hilang.")) return;
-    try { const j = await api(`/studio-bebas/api/templat/${kunci}`); const nama = S.k.nama; muat(j.kanvas, S.id); if (S.id || nama !== "Kanvas tanpa judul") S.k.nama = nama; tandaiKotor(); gambar(); }
+    try { const j = await api(`/studio-bebas/api/templat/${kunci}`); const nama = S.k.nama; muat(j.kanvas, S.id, j.hitung); if (S.id || nama !== "Kanvas tanpa judul") S.k.nama = nama; tandaiKotor(); gambar(); }
     catch (e) { notif(e.message, true); }
   }
   function tambah(jenis) {
@@ -268,7 +394,7 @@
     d.forEach(k => s.append(new Option(k.nama + (k.pemilik !== S.awal.user ? ` (${k.pemilik})` : ""), String(k.id))));
   }
   async function bukaId(id) {
-    try { const j = await api(`/studio-bebas/api/kanvas/${id}`); muat(j.kanvas, j.id); $("#buka").value = String(j.id); }
+    try { const j = await api(`/studio-bebas/api/kanvas/${id}`); muat(j.kanvas, j.id, j.hitung); $("#buka").value = String(j.id); }
     catch (e) { notif(e.message, true); }
   }
 
@@ -280,7 +406,7 @@
       const i = el("i"); i.style.background = warna[v.suasana]; b.append(i, el("span", "", v.nama)); b.addEventListener("click", () => pakaiTemplat(k)); $("#daftarTemplat").append(b); });
     Object.keys(S.awal.tema).forEach(k => { const b = el("button", "pilih", null, {type: "button", "data-k": k, "aria-pressed": "false"});
       const i = el("i"); i.style.background = S.awal.tema[k].terang.a1; b.append(i, el("span", "", S.awal.tema[k].terang.nama.split(" · ")[0]));
-      b.addEventListener("click", () => ubah(() => { S.k.tema.suasana = k; })); $("#daftarSuasana").append(b); });
+      b.addEventListener("click", () => ubah(() => { S.k.tema = {suasana: k, varian: S.k.tema.varian}; })); $("#daftarSuasana").append(b); });
     ["terang", "gelap", "kontras"].forEach(v => { const b = el("button", "pilih", v[0].toUpperCase() + v.slice(1), {type: "button", "data-k": v, "aria-pressed": "false"});
       b.addEventListener("click", () => ubah(() => { S.k.tema.varian = v; })); $("#daftarVarian").append(b); });
     Object.entries(S.awal.jenis).forEach(([k, n]) => { const b = el("button", "mini", "+ " + n, {type: "button", "data-jenis": k}); b.addEventListener("click", () => tambah(k)); $("#daftarTambah").append(b); });
@@ -299,6 +425,10 @@
     });
     p.addEventListener("focusin", ev => { const eo = ev.target.closest(".ob"); if (eo && S.sel !== eo.dataset.id) { S.sel = eo.dataset.id; gambar(); objek(S.sel).elemen.focus(); } });
     document.addEventListener("keydown", ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z" && !/INPUT|TEXTAREA/.test(ev.target.tagName)) { ev.preventDefault(); urungkan(); } });
+    $("#minta").addEventListener("click", mintaUsulan); $("#urungTema").addEventListener("click", urungkan);
+    $("#terapkanVar").addEventListener("click", terapkanVar);
+    [["Laut yang tenang", "Penjualan hasil laut: tenang seperti laut, dari pantai Jawa sampai Timur."], ["Kopi hangat", "Cerita kopi nusantara: dari Jawa yang hangat sampai Timur."], ["Laporan resmi", "Laporan keuangan resmi triwulan: stabil di Jawa, naik di Timur."]]
+      .forEach(([n, t]) => { const b = el("button", "mini", n, {type: "button"}); b.addEventListener("click", () => { $("#cerita").value = t; }); $("#contohCerita").append(b); });
     $("#simpan").addEventListener("click", simpan); $("#batal").addEventListener("click", urungkan);
     $("#nama").addEventListener("change", () => ubah(() => { S.k.nama = $("#nama").value.trim() || "Kanvas tanpa judul"; }));
     $("#buka").addEventListener("change", ev => { if (ev.target.value) { if (S.kotor && !confirm("Buka kanvas lain? Perubahan yang belum disimpan akan hilang.")) { ev.target.value = S.id || ""; return; } bukaId(ev.target.value); } });
@@ -307,7 +437,7 @@
     window.addEventListener("beforeunload", ev => { if (S.kotor) { ev.preventDefault(); ev.returnValue = ""; } });
     const dari = new URLSearchParams(location.search).get("kanvas");
     if (dari && /^\d+$/.test(dari)) await bukaId(dari);
-    else { const j = await api("/studio-bebas/api/templat/laporan"); muat(j.kanvas, null); }
+    else { const j = await api("/studio-bebas/api/templat/laporan"); muat(j.kanvas, null, j.hitung); }
     window.StudioBebas = {S, objek};     // untuk uji otomatis
   }
   mulai().catch(e => notif(e.message, true));
