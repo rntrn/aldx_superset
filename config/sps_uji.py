@@ -1997,6 +1997,52 @@ def jalankan_semua() -> None:
             pass
         return "token terpisah dari key cloud; permintaan kedua ke server yang sama menunggu giliran"
 
+    @uji("Terjemahan", "Teks baru Fase 2 punya id/en/ja: rel & palet, Beranda, Studio, perintah cepat, Wawasan; berkas bahasa mutakhir")
+    def _():
+        import importlib.util as _iu
+        import json as _json
+        import re as _re
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_app"), _P(__file__).resolve().parent / "sps_app") if c.exists())
+        spek = _iu.spec_from_file_location("sps_terjemahan_uji", d / "terjemahan.py")
+        tj = _iu.module_from_spec(spek)
+        spek.loader.exec_module(tj)
+        kunci = {tj.rapat(b[0]) for b in tj.DAFTAR}
+        hilang = []
+        # (1) teks yang ditulis langsung di kode Fase 2 harus ada di kamus (t("..."), label/grup/judul/ket)
+        for berkas in ("static/app.js", "static/beranda.js"):
+            js = (d / berkas).read_text(encoding="utf-8")
+            teks = set(_re.findall(r'\bt\("([^"$]+)"\)', js)) | set(_re.findall(r'\b(?:label|grup|judul|ket): "([^"$]+)"', js))
+            teks = {x.replace("\\\\", "\\") for x in teks}      # \\ di sumber JS = satu garis miring
+            hilang += [f"{berkas}: {x}" for x in sorted(teks) if _re.search("[A-Za-z]{3}", x) and tj.rapat(x) not in kunci
+                       and not _re.fullmatch(r"[A-Za-z0-9 /.\\-]*Ctrl[^\n]*", x)]
+        # (2) atribut Studio yang tampil di bilah perintah, rak data, popover, aksi chart
+        h = (d.parent / "sps_studio/halaman.html").read_text(encoding="utf-8")
+        for idel in ("perintahAi", "cariLembar", "lipatRak", "tombolJenis", "hapusChart", "modeLanjutan"):
+            m = _re.search(r'<[a-z]+ [^>]*id="%s"[^>]*>' % idel, h)
+            if not m:
+                raise RuntimeError(f"halaman Studio tanpa #{idel}")
+            for _, x in _re.findall(r'(placeholder|aria-label|title)="([^"]+)"', m.group(0)):
+                x = x.replace("&quot;", '"')
+                if tj.rapat(x) not in kunci:
+                    hilang.append(f"#{idel}: {x}")
+        for x in ("Dilakukan", "Disarankan AI", "Pilih sumber data dulu.", "Dikembalikan seperti semula.", "Pasang ke lembar", "Lepas dari lembar"):
+            if x not in kunci:
+                hilang.append(x)
+        if hilang:
+            raise RuntimeError(f"{len(hilang)} teks Fase 2 tanpa terjemahan: {hilang[:6]}")
+        # (3) kalimat dinamis (Wawasan, perintah cepat) diterjemahkan oleh pola
+        tanpa = [c for c in tj.CONTOH_POLA for kol in (1, 2) if not tj.terjemah(c, kol)]
+        if tanpa:
+            raise RuntimeError(f"pola kalimat tidak lagi cocok: {tanpa[:3]}")
+        # (4) en.json / ja.json harus hasil terjemahan.py terbaru (jalankan: python config/sps_app/terjemahan.py)
+        for nama, kol in (("en", 1), ("ja", 2)):
+            kamus = _json.loads((d / f"static/bahasa/{nama}.json").read_text(encoding="utf-8"))
+            salah = [b[0] for b in tj.FASE2 if kamus.get(tj.rapat(b[0])) is None]
+            if salah or len(kamus.get("_pola", [])) != len(tj.POLA) + len(tj.POLA_FASE2):
+                raise RuntimeError(f"{nama}.json usang (belum dibangun ulang dari terjemahan.py): {salah[:3]}")
+        return f"{len(tj.FASE2)} teks tetap + {len(tj.POLA_FASE2)} pola, {len(tj.CONTOH_POLA)} kalimat contoh lulus id>en/ja"
+
     @uji("Dokumentasi", "Catatan versi untuk VERSI ini ada (dipakai rilis v<VERSI>); tanpa perbandingan merek produk lain")
     def _():
         import re as _re

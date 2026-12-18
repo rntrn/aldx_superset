@@ -280,7 +280,7 @@
       const aksi = [
         // PK 2.3: semua aksi dashboard dikumpulkan di sini (dulu tersebar di bilah atas & menu samping).
         {kls: "sps-pptx", teks: T("Ekspor ke PowerPoint", "Export to PowerPoint", "PowerPointに書き出し"),
-         bantu: T("Chart pada tab yang tampil", "Charts on the visible tab", ""),
+         bantu: T("Chart pada tab yang tampil", "Charts on the visible tab", "表示中のタブのチャート"),
          jalan: () => { const p = induk.document.getElementById("eksporPptx"); if (p) p.click(); }},
         {kls: "sps-aldx", teks: T("Ekspor berkas .aldx", "Export .aldx file", ".aldxに書き出し"),
          jalan: () => induk.SPS.buka(`/berkas/?jenis=dashboard&id=${j.result.id}`)},
@@ -291,13 +291,13 @@
         ...(saya.admin || pemilik ? [                // F7 & D5: pemilik/Admin
           {kls: "sps-ponsel-atur", teks: T("Tata ponsel", "Phone layout", "スマホ表示"), jalan: () => induk.SPS.buka(`/ponsel-dashboard/?id=${j.result.id}`)},
           {kls: "sps-filter-tambah", teks: T("Tambah filter", "Add filter", "フィルター追加"),
-           bantu: T("Filter dashboard yang berlaku di semua chart yang punya kolomnya", "Add a dashboard filter that applies to every chart with that column", ""),
+           bantu: T("Filter dashboard yang berlaku di semua chart yang punya kolomnya", "Add a dashboard filter that applies to every chart with that column", "その列を持つすべてのチャートに適用されるダッシュボードフィルターを追加"),
            jalan: () => dialogFilter(j.result.id)}] : []),
       ];
       const b = document.createElement("button");
       b.type = "button"; b.className = "ant-btn superset-button superset-button-secondary sps-versi sps-menu-aldx";
       b.style.marginRight = "8px"; b.textContent = "⋯"; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false");
-      b.title = T("Aksi dashboard ini: PowerPoint, .aldx, langganan, peringatan, sematkan, riwayat versi, tata ponsel, tambah filter", "Dashboard actions", "その他");
+      b.title = T("Aksi dashboard ini: PowerPoint, .aldx, langganan, peringatan, sematkan, riwayat versi, tata ponsel, tambah filter", "Dashboard actions", "ダッシュボードの操作");
       b.onclick = e => {
         e.stopPropagation();
         const ada = document.getElementById("spsMenuAldx");
