@@ -717,6 +717,23 @@ def jalankan_semua() -> None:
             raise RuntimeError(f"contoh tanpa terjemahan: {hilang}")
         return "Beranda: status + contoh per peran + wawasan; contoh pertanyaan diterjemahkan"
 
+    @uji("Studio", "Studio tiga bagian: rak data 220 px, inspektur bertab 244 px; semua id lembar tetap ada")
+    def _():
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_studio"), _P(__file__).resolve().parent / "sps_studio") if c.exists())
+        h = (d / "halaman.html").read_text(encoding="utf-8")
+        for k in ('id="inspektur"', 'data-insp="tampilan"', 'data-insp="filter"', 'data-insp="analitik"', 'id="lipatRak"', "width:220px", "width:244px", "tata.js"):
+            if k not in h:
+                raise RuntimeError(f"halaman Studio tanpa {k}")
+        if 'class="panel marks" style="width:200px' in h or "width:236px" in h.split('<section id="lembar"')[1].split("</section>")[0]:
+            raise RuntimeError("panel lama (200/236 px) masih ada di tab Lembar kerja")
+        for i in ("pilihTanda", "rakFilter", "panelAnalitik", "showme", "saranData", "cariLembar", "daftarLembar", "anRamalan", "barisAmbang", "panelData"):
+            if f'id="{i}"' not in h:
+                raise RuntimeError(f"id {i} hilang dari halaman Studio")
+        if not (d / "static/tata.js").exists():
+            raise RuntimeError("tata.js tidak ada")
+        return "rak 220 + kanvas + inspektur 244 (3 tab); id lembar utuh"
+
     @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
     def _():
         from pathlib import Path as _P

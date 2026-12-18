@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.15 | **Studio tiga bagian**: rak data (bisa dilipat), kanvas lebih lebar, inspektur bertab Tampilan / Filter / Analitik |
 | 2026.12.18.14 | uji tampilan CI disesuaikan dengan rel menu (tanpa perubahan perilaku aplikasi) |
 | 2026.12.18.13 | **Beranda baru**: kalimat status isi ALDx, 4 contoh pertanyaan AI menurut peran, 3 terakhir dibuka, ruang Wawasan |
 | 2026.12.18.12 | label rel menu (mis. "Dashboard") tidak lagi terpotong |
@@ -51,6 +52,23 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.15 · Studio tiga bagian (Fase 2, bagian 4)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Studio | Tab **Lembar kerja** kini tiga bagian: **rak data** di kiri (220 px, bisa dilipat jadi 48 px; memuat sumber data, hierarki, dimensi, ukuran, dan chart tersimpan), **kanvas** di tengah, dan **inspektur** di kanan (244 px) dengan tab **Tampilan** (Marks, Tampilkan saya, Saran), **Filter**, dan **Analitik**. Kanvas jauh lebih lebar di layar 1280 px. Cara kerja seret-lepas dan spesifikasi lembar tidak berubah | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
