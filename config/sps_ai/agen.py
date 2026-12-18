@@ -34,12 +34,31 @@ log = logging.getLogger(__name__)
 BAHASA = {"id": "Bahasa Indonesia", "en": "English", "ja": "日本語 (Japanese)"}
 
 
+def bersihkan_konteks(k) -> dict | None:
+    """Konteks halaman dari browser -> bentuk pasti yang dipakai _sistem(): alamat, judul, teks, objek {jenis, nama},
+    filter [{kolom, nilai}]. Satu-satunya saringan (dipakai /api/chat dan /api/chat/mulai); field lain dibuang."""
+    if not isinstance(k, dict) or not k:
+        return None
+    rapi = lambda v, n: " ".join(str(v if v is not None else "").split())[:n]
+    bersih: dict = {n: str(k.get(n) or "")[:lim] for n, lim in (("alamat", 400), ("judul", 120), ("teks", 4000))}
+    objek = k.get("objek")
+    if isinstance(objek, dict) and objek.get("jenis"):
+        bersih["objek"] = {"jenis": rapi(objek["jenis"], 30), "nama": rapi(objek.get("nama"), 80)}
+    daftar = k.get("filter")
+    if isinstance(daftar, list):
+        filter_ = [{"kolom": rapi(f["kolom"], 80), "nilai": rapi(f.get("nilai"), 120)}
+                   for f in daftar[:6] if isinstance(f, dict) and f.get("kolom")]
+        if filter_:
+            bersih["filter"] = filter_
+    return bersih
+
+
 def _sistem(peran: P.Peran | None = None, konteks: dict | None = None, bahasa: str = "id",
             model: ModelAI | None = None, peta: bool = False) -> str:
     """Instruksi sistem: umum (nama aplikasi, bahasa, privasi) + peta pengetahuan + halaman aktif + instruksi peran.
 
     peta=True: sisipkan ringkasan dataset/dashboard/chart yang boleh diakses (wawasan.py).
-    Teks yang tampil di layar hanya diteruskan bila model boleh menerima data (kirim_data).
+    Teks layar, nilai filter global, dan parameter alamat hanya diteruskan bila model boleh menerima data (kirim_data).
     """
     try:
         from flask import current_app
@@ -58,19 +77,25 @@ def _sistem(peran: P.Peran | None = None, konteks: dict | None = None, bahasa: s
                      "cari_dataset/cari_dashboard bila sudah cocok):\n" + katalog)
     if konteks and konteks.get("alamat"):
         alamat = str(konteks["alamat"])[:400]
-        teks += (f"\n\nHALAMAN YANG SEDANG DIBUKA: {str(konteks.get('judul') or '')[:80]} ({alamat[:200]}). "
+        boleh_data = bool(model and model.kirim_data)
+        # Parameter alamat bisa memuat nilai filter (native_filters), jadi dibuang untuk model tanpa izin data.
+        tampil = alamat if boleh_data else re.split(r"[?#]", alamat)[0]
+        teks += (f"\n\nHALAMAN YANG SEDANG DIBUKA: {str(konteks.get('judul') or '')[:80]} ({tampil[:200]}). "
                  "Pertanyaan seperti \"ini\", \"halaman ini\", \"dashboard ini\" merujuk ke halaman tersebut.")
         objek = konteks.get("objek") if isinstance(konteks.get("objek"), dict) else {}
         if objek.get("jenis"):
             teks += f"\nObjek aktif di layar: {str(objek['jenis'])[:30]} \"{str(objek.get('nama') or '')[:80]}\"."
         if konteks.get("filter"):
-            teks += (f"\nFilter global yang sedang dipasang pengguna (berlaku di semua dashboard): "
-                     f"{str(konteks['filter'])[:300]}. Sebut filter ini bila jawabannya bergantung padanya.")
-        rinci = wawasan.konteks_halaman(alamat, dengan_data=bool(model and model.kirim_data)) if peta else ""
+            isi = "; ".join(f"{f['kolom']} = {f['nilai']}" if boleh_data else f["kolom"] for f in konteks["filter"])[:300]
+            teks += (f"\nFilter global yang sedang dipasang pengguna (berlaku di dashboard yang punya filter kolom itu): {isi}. "
+                     "Sebut filter ini bila jawabannya bergantung padanya.")
+            if not boleh_data:
+                teks += " Nilainya tidak dikirim demi privasi; jangan menebaknya."
+        rinci = wawasan.konteks_halaman(alamat, dengan_data=boleh_data) if peta else ""
         if rinci:
             teks += "\n" + rinci
         layar = str(konteks.get("teks") or "").strip()
-        if layar and model is not None and model.kirim_data:
+        if layar and boleh_data:
             # Halaman dashboard/chart sudah dijelaskan lengkap di atas; teks layar cukup sedikit.
             teks += ("\nTeks yang tampil di layar pengguna (potongan):\n\"\"\"\n"
                      + layar[:800 if rinci else 2000] + "\n\"\"\"")

@@ -700,19 +700,47 @@ def jalankan_semua() -> None:
     @uji("Asisten AI", "Konteks bersama: objek aktif & filter global masuk instruksi; panel AI melayang (tanpa kolom ketiga)")
     def _():
         from pathlib import Path as _P
-        from sps_ai import agen, peran as P
-        k = {"alamat": "/superset/dashboard/1/", "judul": "Latihan", "objek": {"jenis": "Dashboard", "nama": "Latihan Penjualan"},
-             "filter": "wilayah = Jawa Barat; tahun = 2025"}
-        s = agen._sistem(P.PETA_PERAN["analis"], k, "id", None, False)
-        if 'Dashboard "Latihan Penjualan"' not in s or "wilayah = Jawa Barat" not in s:
-            raise RuntimeError("objek aktif / filter global tidak masuk instruksi")
-        s2 = agen._sistem(P.PETA_PERAN["analis"], {"alamat": "/app/", "judul": "x", "filter": "a" * 900}, "id", None, False)
-        if "a" * 301 in s2:
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from flask import current_app          # nama luar baru terisi di bagian 6 (Halaman)
+        from sps_ai import agen, latar, pengaturan, peran as P, tampilan
+        k = {"alamat": "/superset/dashboard/1/?native_filters=RAHASIA", "judul": "Latihan", "lain": "dibuang",
+             "objek": {"jenis": "Dashboard", "nama": "Latihan Penjualan"},
+             "filter": [{"kolom": "wilayah", "nilai": "Jawa Barat"}, {"kolom": "tahun", "nilai": "2023 – 2025"}]}
+        # Lewat kedua jalur API (bukan langsung _sistem), supaya field yang dibuang saringan server ketahuan.
+        tangkap = []
+        def jawab(riwayat, model, atur, username, peran, konteks, *a, **kw):
+            tangkap.append(konteks)
+            return {"jawaban": "ok"}
+        isi = {"riwayat": [{"role": "user", "content": "jelaskan ini"}], "peran": "analis", "konteks": k}
+        # Pengaturan tiruan: jalur API harus teruji juga di server tanpa model AI (mis. CI).
+        atur = SimpleNamespace(batas_per_jam=1, batas_latar=1, cari_model=lambda m=None: None)
+        with patch.object(agen, "jawab", jawab), patch.object(latar, "kuota", lambda *a: True), \
+                patch.object(pengaturan, "muat", lambda *a, **kw: atur), \
+                patch.object(latar, "tersedia", lambda: True), \
+                patch.object(latar, "mulai", lambda app, uid, nama, kerja: kerja(lambda *a: None, lambda: False) and "x"):
+            for jalur, fungsi in (("/asisten/api/chat", tampilan.api_chat), ("/asisten/api/chat/mulai", tampilan.api_chat_mulai)):
+                with current_app.test_request_context(jalur, method="POST", json=isi), override_user(admin):
+                    fungsi.__wrapped__()
+        if len(tangkap) != 2:
+            raise RuntimeError(f"konteks tertangkap {len(tangkap)} dari 2 jalur API")
+        for c in tangkap:
+            s = agen._sistem(P.PETA_PERAN["analis"], c, "id", SimpleNamespace(kirim_data=True), False)
+            if 'Dashboard "Latihan Penjualan"' not in s or "wilayah = Jawa Barat; tahun = 2023 – 2025" not in s or "lain" in c:
+                raise RuntimeError("objek aktif / filter global tidak sampai ke instruksi lewat API")
+            s = agen._sistem(P.PETA_PERAN["analis"], c, "id", SimpleNamespace(kirim_data=False), False)
+            if "wilayah; tahun" not in s or any(x in s for x in ("Jawa Barat", "2023 – 2025", "RAHASIA")):
+                raise RuntimeError("nilai filter bocor ke model tanpa kirim_data (atau nama kolomnya hilang)")
+        panjang = agen.bersihkan_konteks({"alamat": "/app/", "filter": [{"kolom": "a" * 900, "nilai": "a" * 900}] * 50})
+        s2 = agen._sistem(P.PETA_PERAN["analis"], panjang, "id", SimpleNamespace(kirim_data=True), False)
+        if len(panjang["filter"]) != 6 or len(s2.split("filter kolom itu): ")[1].split(". Sebut")[0]) > 300:
             raise RuntimeError("filter global tidak dibatasi panjangnya")
+        if agen.bersihkan_konteks({"alamat": "/app/", "objek": "x", "filter": "teks lama"}).keys() != {"alamat", "judul", "teks"}:
+            raise RuntimeError("bentuk konteks yang salah tidak dibuang")
         css = next(c for c in (_P("/app/pythonpath/sps_app/static/app.css"), _P(__file__).resolve().parent / "sps_app/static/app.css") if c.exists()).read_text(encoding="utf-8")
         if "grid-column: 3" in css or "body.ai-buka { grid-template-columns" in css:
             raise RuntimeError("panel AI masih kolom ketiga (mengubah lebar isi)")
-        return "objek+filter masuk instruksi (maks 300 huruf); panel melayang"
+        return "objek+filter lewat 2 jalur API (maks 300 huruf); nilai filter tidak ke model tanpa izin data; panel melayang"
 
     @uji("Cangkang", "Model navigasi: setiap item NAV punya tujuan (6 tujuan), id & alamat lama utuh")
     def _():

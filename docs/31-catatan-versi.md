@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19 | **perbaikan konteks Asisten AI**: objek & filter global yang sedang dibuka kini benar-benar sampai ke asisten; filter rentang tampil benar; nilai filter tidak dikirim ke model tanpa izin data |
 | 2026.12.18.25 | **tab Wawasan di inspektur Studio**: temuan data (porsi terbesar, puncak, lonjakan, kategori tumbuh tercepat) dihitung server dari baris yang sama dengan Lihat data |
 | 2026.12.18.23 | **tinggi kotak chart di Studio Dashboard berfungsi**: pilihan Pendek…Sangat tinggi kini mengubah tinggi pratinjau |
 | 2026.12.18.21 | **aksi objek di satu menu ⋯**: menu ⋯ di kepala dashboard kini memuat PowerPoint, ekspor .aldx, Langganan, Peringatan, Sematkan (admin), Riwayat versi, Tata ponsel, Tambah filter; tombol PowerPoint di bilah atas dipindah ke sana; Ctrl K menampilkan aksi dashboard yang sedang dibuka. Dataset & chart belum (menyusul) |
@@ -59,6 +60,25 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.19 · Perbaikan konteks Asisten AI
+
+### Diperbaiki
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Asisten AI | Objek aktif dan **filter global** di baris Konteks kini benar-benar diterima asisten. Sejak 2026.12.18.5 keduanya tampil di panel tetapi dibuang server | [10](10-asisten-ai.md) |
+| Asisten AI | Filter rentang angka tampil benar (mis. *tahun = 2023 – 2025*, sebelumnya *[object Object]*); dashboard yang dikecualikan tidak lagi menampilkan filter global di baris Konteks | [10](10-asisten-ai.md) |
+| Privasi | Model tanpa izin data (`kirim_data: false`) hanya menerima **nama kolom** filter. Nilai filter dan parameter alamat halaman tidak dikirim | [10](10-asisten-ai.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset superset-worker` |
 
 ---
 
