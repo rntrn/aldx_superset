@@ -651,10 +651,38 @@ def jalankan_semua() -> None:
         fonts = next(f for f in (_P("/app/superset/static/assets/images/sps/fonts"),
                                  _P(__file__).resolve().parents[1] / "branding" / "fonts") if (f / "fonts.css").exists())
         css_font = (fonts / "fonts.css").read_text(encoding="utf-8")
-        for berkas in ("inter-latin-400-normal.woff2", "inter-latin-700-normal.woff2"):
+        for berkas in ("inter-latin-wght-normal.woff2",):
             if berkas not in css_font or not (fonts / berkas).exists():
                 raise RuntimeError(f"huruf lokal hilang: {berkas}")
         return "Lumen: kontras AA, sudut 12, Inter lokal (400/700)"
+
+    @uji("Asisten AI", "Konteks bersama: objek aktif & filter global masuk instruksi; panel AI melayang (tanpa kolom ketiga)")
+    def _():
+        from pathlib import Path as _P
+        from sps_ai import agen, peran as P
+        k = {"alamat": "/superset/dashboard/1/", "judul": "Latihan", "objek": {"jenis": "Dashboard", "nama": "Latihan Penjualan"},
+             "filter": "wilayah = Jawa Barat; tahun = 2025"}
+        s = agen._sistem(P.PETA_PERAN["analis"], k, "id", None, False)
+        if 'Dashboard "Latihan Penjualan"' not in s or "wilayah = Jawa Barat" not in s:
+            raise RuntimeError("objek aktif / filter global tidak masuk instruksi")
+        s2 = agen._sistem(P.PETA_PERAN["analis"], {"alamat": "/app/", "judul": "x", "filter": "a" * 900}, "id", None, False)
+        if "a" * 301 in s2:
+            raise RuntimeError("filter global tidak dibatasi panjangnya")
+        css = next(c for c in (_P("/app/pythonpath/sps_app/static/app.css"), _P(__file__).resolve().parent / "sps_app/static/app.css") if c.exists()).read_text(encoding="utf-8")
+        if "grid-column: 3" in css or "body.ai-buka { grid-template-columns" in css:
+            raise RuntimeError("panel AI masih kolom ketiga (mengubah lebar isi)")
+        return "objek+filter masuk instruksi (maks 300 huruf); panel melayang"
+
+    @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
+    def _():
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_app/static"), _P(__file__).resolve().parent / "sps_app/static") if c.exists())
+        app, flt = (d / "app.js").read_text(encoding="utf-8"), (d / "filter.js").read_text(encoding="utf-8")
+        if "filterGlobal.siapkan" not in app or "bingkai.src = a;" not in app or "bingkai.src = alamat;" in app:
+            raise RuntimeError("app.js belum memasang filter global sebelum memuat bingkai")
+        if "const siapkan" not in flt or "setTimeout(() => r(null), 1500)" not in flt or "baca, simpan, siapkan" not in flt:
+            raise RuntimeError("filter.js: siapkan() tidak lengkap (batas waktu / ekspor)")
+        return "siapkan() di filter.js dipakai app.js; batas 1,5 dtk"
 
     @uji("Studio", "Dashboard baru (Studio & Asisten AI) memakai filter horizontal")
     def _():

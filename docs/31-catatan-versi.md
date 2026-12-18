@@ -18,6 +18,11 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.9 | terjemahan baris Konteks; panduan panel AI melayang & filter global satu kali muat diperbarui |
+| 2026.12.18.8 | huruf **Inter variabel** penuh (semua berat 100–900, dibundel lokal) |
+| 2026.12.18.7 | halaman Superset (daftar, modal, menu, Explore, SQL Lab) bergaya Lumen; uji visual 6 halaman × terang/gelap di CI |
+| 2026.12.18.6 | dashboard dengan **filter global** terbuka sekali muat (filter dipasang sebelum halaman dimuat, bukan muat dua kali) |
+| 2026.12.18.5 | **panel Asisten AI melayang** (tidak lagi menyempitkan isi), baris Konteks, dan asisten tahu objek & filter global yang sedang dibuka |
 | 2026.12.18.4 | **pengukur kinerja** otomatis di CI (Beranda & dashboard dingin/hangat, lebar kanvas Studio) |
 | 2026.12.18.3 | **aturan desain chart** untuk Auto chart/dashboard (tanpa sebar 1 gelembung, kode kategori tidak jadi sumbu angka, garis harian dihaluskan, pie hanya 2–6 bagian, batang terurut 15 teratas) + filter dashboard horizontal bawaan |
 | 2026.12.18.2 | kepala dashboard ringkas (aksi tambahan dalam satu menu ⋯), Beranda lebih cepat dibuka (cek versi & persiapan tidak menunggu internet) |
@@ -41,6 +46,96 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.9 · Terjemahan & panduan Fase 1 (bagian 9)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Bahasa | Teks baru panel AI ("Konteks") tersedia dalam Inggris & Jepang | |
+| Panduan | Panel AI melayang + Konteks, penanda rencana, dan filter global satu kali muat dijelaskan | [10](10-asisten-ai.md), [22](22-cangkang-aplikasi.md), [25](25-berkas-filter-global-ulasan.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.18.8 · Inter variabel (Fase 1, bagian 8)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Tampilan | Huruf Inter kini satu berkas variabel (`inter-latin-wght-normal.woff2`, 48 KB, berat 100–900), menggantikan dua berkas statis 400/700; berat 500/600 kini tampil sebenarnya. Lisensi SIL OFL, dibundel lokal (tanpa CDN saat berjalan) | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.18.7 · Halaman Superset bergaya Lumen + uji visual (Fase 1, bagian 7)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Tampilan | Tabel daftar, modal, menu, tombol/isian, garis Explore dan SQL Lab mengikuti gaya Lumen (sudut halus, garis tipis, bayangan lembut). Hanya kulit; tata letak tidak berubah | |
+| Pengujian | `uji_tampilan.py` memotret 6 halaman × tema terang/gelap ke artefak CI (`hasil/visual-*.png`) dan memeriksa tema berganti serta tidak ada luapan ke samping | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.18.6 · Filter global tanpa muat ulang (Fase 1, bagian 6)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Filter global | Cangkang menyiapkan filter global **sebelum** dashboard dimuat, jadi dashboard terbuka dengan satu navigasi (dulu: muat polos, lalu dimuat ulang dengan filter). Bila server lambat (> 1,5 dtk) atau gagal, dashboard dibuka seperti biasa dan jaring pengaman lama tetap bekerja | |
+| Cache | Pemanasan cache terjadwal sudah ada di Pusat Kendali › Cache (bawaan mati); tidak ada perubahan | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.18.5 · Asisten AI sebagai partner yang melayang (Fase 1, bagian 5)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Asisten AI | Panel kini **melayang** di atas isi sebagai kartu (isi tidak menyempit lagi di layar lebar, dan sedikit diredupkan saat panel terbuka). Di ponsel tetap layar penuh | [10](10-asisten-ai.md) |
+| Asisten AI | Baris **Konteks** di panel: objek yang sedang dibuka (Dashboard, Chart, Studio…) dan filter global yang aktif. Keduanya ikut dikirim ke asisten, sehingga "jelaskan ini" langsung merujuk ke objek yang benar | [10](10-asisten-ai.md) |
+| Asisten AI | Kartu **Rencana perubahan** diberi penanda **+** (tambah), **~** (ubah), **−** (buang) di tiap baris | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

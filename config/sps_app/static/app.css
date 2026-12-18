@@ -326,23 +326,33 @@ kbd {
 .notif.tampil { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- Panel Asisten AI (ai.js) ---------- */
+/* Lumen: panel MELAYANG di atas isi (kartu berkaca), bukan kolom ketiga. Lebar isi tidak berubah saat panel dibuka;
+   isi diredupkan sedikit agar perhatian pindah ke asisten, dan tetap bisa diklik. */
 .tombol-ai { color: var(--aksen-2); }
 .panel-ai {
-  position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 95; display: flex; flex-direction: column;
-  background: var(--kertas); border-left: 1px solid var(--garis); box-shadow: var(--bayang-3);
-  transform: translateX(104%); visibility: hidden;
+  position: fixed; top: calc(var(--tinggi-atas) + 8px); right: 12px; bottom: 12px; width: min(404px, calc(100vw - 24px)); z-index: 95;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--kertas); border: 1px solid var(--garis); border-radius: var(--r-besar); box-shadow: var(--bayang-3);
+  transform: translateX(calc(100% + 24px)); visibility: hidden;
   transition: transform var(--sedang) var(--gerak), visibility 0s linear var(--sedang);
 }
 body.ai-buka .panel-ai { transform: none; visibility: visible; transition: transform var(--sedang) var(--gerak), visibility 0s; }
-@media (min-width: 1280px) {
-  body.ai-buka { grid-template-columns: var(--lebar-sidebar) minmax(0, 1fr) 400px; }
-  body.ai-buka .panel-ai { position: relative; width: auto; box-shadow: none; grid-column: 3; grid-row: 1; min-height: 0; }
-}
+.isi > iframe, .isi > .beranda, .isi > #beranda { transition: opacity var(--sedang) var(--gerak); }
+body.ai-buka .isi > iframe:not(.memuat), body.ai-buka .isi > #beranda { opacity: .6; }
 .panel-ai > header { display: flex; align-items: center; gap: 10px; height: var(--tinggi-atas); padding: 0 10px 0 16px; border-bottom: 1px solid var(--garis); flex: none; }
 .ikon-judul-ai { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff;
   background: linear-gradient(135deg, var(--aksen), var(--aksen-2)); }
 .judul-ai { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .judul-ai small { color: var(--teks-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.konteks-ai { display: flex; align-items: center; gap: 8px; padding: 8px 14px; flex: none; border-bottom: 1px solid var(--garis);
+  font-size: 12px; color: var(--teks-2); min-width: 0; }
+.konteks-ai b { font-weight: 700; color: var(--teks); flex: none; }
+.konteks-ai span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.konteks-ai[hidden] { display: none; }
+.rencana-ai li { list-style: none; margin-left: -18px; padding-left: 22px; position: relative; }
+.rencana-ai li::before { content: "~"; position: absolute; left: 4px; font-weight: 800; color: var(--teks-3); }
+.rencana-ai li[data-jenis="tambah"]::before { content: "+"; color: var(--sukses); }
+.rencana-ai li[data-jenis="buang"]::before { content: "\2212"; color: var(--bahaya); }
 .daftar-peran { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; flex: none; border-bottom: 1px solid var(--garis); }
 .chip-peran { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--garis-kuat);
   background: var(--kertas); color: var(--teks-2); cursor: pointer; white-space: nowrap; font-size: 12.5px; font-weight: 600;
@@ -496,7 +506,7 @@ body.ai-buka .panel-ai { transform: none; visibility: visible; transition: trans
   .langkah-kartu { scroll-snap-align: start; }
   .beranda { padding-top: 20px; }
   .palet { top: 8px; }
-  .panel-ai { width: 100vw; border-left: 0; }
+  .panel-ai { top: 0; right: 0; bottom: 0; width: 100vw; border: 0; border-radius: 0; }
 }
 @media (min-width: 761px) { .hanya-ponsel { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }

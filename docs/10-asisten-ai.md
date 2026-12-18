@@ -3,6 +3,10 @@
 > Asisten AI tersedia sebagai **panel di setiap halaman** (`Ctrl + I`). Mode **Otomatis** (bawaan): Orchestrator memilih peran ahli
 > `/analis`, `/panduan`, `/data-engineer`, `/ahli-ui-ux`, `/hw-engineer` untuk setiap pertanyaan; Asisten juga bisa **mengubah**
 > dashboard, chart, dataset & story lewat pratinjau → Simpan → Urungkan (ALDx Rencana). Lihat [23-asisten-ai-peran-ahli.md](23-asisten-ai-peran-ahli.md).
+>
+> Panel **melayang** di atas isi dan memuat baris **Konteks**: objek yang sedang dibuka (Dashboard, Chart, Studio…) dan **filter global** yang aktif.
+> Keduanya ikut dikirim ke asisten (filter dibatasi 300 huruf), jadi "jelaskan ini" langsung merujuk ke objek yang benar. Kartu rencana menandai
+> tiap baris dengan **+** (tambah), **~** (ubah), **−** (buang).
 
 Asisten analitik yang dipasang **di dalam**
 Superset pada alamat **http://localhost:8088/asisten/** (menu navbar **Asisten AI**).

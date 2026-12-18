@@ -143,6 +143,18 @@
     html.sps-bingkai body > .container, html.sps-bingkai body > .container-fluid{padding-top:12px}
     html.sps-bingkai body::before{display:none!important}
     html.sps-bingkai, html.sps-bingkai body{background:var(--sps-latar,#F4F4F5)}
+    /* Lumen (PK 1.4): halaman Superset yang tidak terjangkau token. Hanya kulit (sudut, garis, bayangan, jarak); tanpa ubah tata letak. */
+    html.sps-bingkai .ant-table-wrapper .ant-table{border:1px solid var(--sps-garis,rgba(0,0,0,.08));border-radius:calc(var(--sps-sudut,12px) + 4px);overflow:hidden}
+    html.sps-bingkai .ant-table-thead > tr > th{background:transparent!important;font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+    html.sps-bingkai .ant-table-tbody > tr > td{border-bottom-color:var(--sps-garis,rgba(0,0,0,.06))!important}
+    html.sps-bingkai .ant-table-tbody > tr:hover > td{background:var(--sps-utama-muda,rgba(0,0,0,.03))!important}
+    html.sps-bingkai .ant-modal-content,html.sps-bingkai .ant-dropdown-menu,html.sps-bingkai .ant-popover-inner{border-radius:calc(var(--sps-sudut,12px) + 4px)!important;
+      box-shadow:0 12px 40px rgba(0,0,0,.14)!important}
+    html.sps-bingkai .ant-btn,html.sps-bingkai .ant-input,html.sps-bingkai .ant-select-selector{border-radius:var(--sps-sudut,8px)!important}
+    html.sps-bingkai .ant-tabs-nav::before{border-bottom-color:var(--sps-garis,rgba(0,0,0,.08))!important}
+    /* Explore: kepala & panel kontrol lebih lega; SQL Lab: editor dan hasil berbingkai halus */
+    html.sps-bingkai .explore-column{border-color:var(--sps-garis,rgba(0,0,0,.08))!important}
+    html.sps-bingkai .SqlLab .ant-tabs-content-holder,html.sps-bingkai .SqlLab .ace_editor{border-radius:var(--sps-sudut,8px)}
     /* Tombol sekunder Superset (Pilih banyak, Ubah dashboard): garis tepi, bukan abu gelap yang tampak nonaktif */
     html.sps-bingkai .superset-button-secondary:not(:disabled){background:#fff!important;color:var(--sps-utama,#18181B)!important;
       border:1px solid var(--sps-utama,#18181B)!important}

@@ -60,6 +60,12 @@ def _sistem(peran: P.Peran | None = None, konteks: dict | None = None, bahasa: s
         alamat = str(konteks["alamat"])[:400]
         teks += (f"\n\nHALAMAN YANG SEDANG DIBUKA: {str(konteks.get('judul') or '')[:80]} ({alamat[:200]}). "
                  "Pertanyaan seperti \"ini\", \"halaman ini\", \"dashboard ini\" merujuk ke halaman tersebut.")
+        objek = konteks.get("objek") if isinstance(konteks.get("objek"), dict) else {}
+        if objek.get("jenis"):
+            teks += f"\nObjek aktif di layar: {str(objek['jenis'])[:30]} \"{str(objek.get('nama') or '')[:80]}\"."
+        if konteks.get("filter"):
+            teks += (f"\nFilter global yang sedang dipasang pengguna (berlaku di semua dashboard): "
+                     f"{str(konteks['filter'])[:300]}. Sebut filter ini bila jawabannya bergantung padanya.")
         rinci = wawasan.konteks_halaman(alamat, dengan_data=bool(model and model.kirim_data)) if peta else ""
         if rinci:
             teks += "\n" + rinci

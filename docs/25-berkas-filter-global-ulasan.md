@@ -95,7 +95,7 @@ Tombol **corong** di bilah atas. Angka di tombol = jumlah filter global yang akt
    - kolom *rentang* (filter angka, mis. Tahun): **dari** – **sampai** (salah satu boleh kosong);
    - **Rentang waktu** (filter waktu dashboard): 30 hari terakhir, 3 bulan terakhir, … atau *Tanggal tertentu*
      `2025-01-01 : 2025-12-31`.
-2. **Terapkan**. Dashboard yang sedang dibuka dimuat ulang dengan filter itu.
+2. **Terapkan**. Dashboard yang sedang dibuka dimuat ulang dengan filter itu. Dashboard yang dibuka kemudian langsung dimuat dengan filter itu dalam satu kali muat (filter disiapkan sebelum halaman dibuka; bila server lambat > 1,5 dtk, halaman dibuka biasa lalu filter dipasang).
 3. Setiap dashboard lain, termasuk dashboard di halaman **Story**, otomatis memakai nilai yang sama **bila** dashboard
    itu punya filter di kolom bernama sama (filter pilihan, rentang angka, atau rentang waktu).
 4. Matikan dengan centang **Aktif**, atau **Hapus semua**.
