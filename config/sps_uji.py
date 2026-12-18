@@ -673,6 +673,17 @@ def jalankan_semua() -> None:
             raise RuntimeError("panel AI masih kolom ketiga (mengubah lebar isi)")
         return "objek+filter masuk instruksi (maks 300 huruf); panel melayang"
 
+    @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
+    def _():
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_app/static"), _P(__file__).resolve().parent / "sps_app/static") if c.exists())
+        app, flt = (d / "app.js").read_text(encoding="utf-8"), (d / "filter.js").read_text(encoding="utf-8")
+        if "filterGlobal.siapkan" not in app or "bingkai.src = a;" not in app or "bingkai.src = alamat;" in app:
+            raise RuntimeError("app.js belum memasang filter global sebelum memuat bingkai")
+        if "const siapkan" not in flt or "setTimeout(() => r(null), 1500)" not in flt or "baca, simpan, siapkan" not in flt:
+            raise RuntimeError("filter.js: siapkan() tidak lengkap (batas waktu / ekspor)")
+        return "siapkan() di filter.js dipakai app.js; batas 1,5 dtk"
+
     @uji("Studio", "Dashboard baru (Studio & Asisten AI) memakai filter horizontal")
     def _():
         import json as _json

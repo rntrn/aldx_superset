@@ -139,6 +139,7 @@
     document.title = (judul ? judul + " · " : "") + AWAL.app;
     window.dispatchEvent(new Event("sps:halaman"));        // mis. chip filter global menyesuaikan dashboard yang dibuka
   }
+  let nomorMuat = 0;
   function buka(alamat, {dorong = true} = {}) {
     if (alamat.startsWith("/app")) { const p = new URL(alamat, location.origin).searchParams.get("p"); alamat = p || "beranda"; }
     const n = ruteDari(alamat);
@@ -155,7 +156,9 @@
     if (alamat !== alamatBingkai) {
       alamatBingkai = alamat;
       bilah.className = "bilah-muat"; void bilah.offsetWidth; bilah.classList.add("jalan");
-      bingkai.src = alamat;
+      // Filter global dipasang SEBELUM bingkai dimuat (1 navigasi, bukan muat dua kali: halaman polos lalu location.replace).
+      const nomor = ++nomorMuat, awal = SPS.filterGlobal && SPS.filterGlobal.siapkan;
+      (awal ? awal(alamat) : Promise.resolve(alamat)).then(a => { if (nomor === nomorMuat) bingkai.src = a; });
     }
     if (dorong) history.pushState({p: alamat}, "", "/app/?p=" + encodeURIComponent(alamat));
   }

@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.6 | dashboard dengan **filter global** terbuka sekali muat (filter dipasang sebelum halaman dimuat, bukan muat dua kali) |
 | 2026.12.18.5 | **panel Asisten AI melayang** (tidak lagi menyempitkan isi), baris Konteks, dan asisten tahu objek & filter global yang sedang dibuka |
 | 2026.12.18.4 | **pengukur kinerja** otomatis di CI (Beranda & dashboard dingin/hangat, lebar kanvas Studio) |
 | 2026.12.18.3 | **aturan desain chart** untuk Auto chart/dashboard (tanpa sebar 1 gelembung, kode kategori tidak jadi sumbu angka, garis harian dihaluskan, pie hanya 2–6 bagian, batang terurut 15 teratas) + filter dashboard horizontal bawaan |
@@ -42,6 +43,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.6 · Filter global tanpa muat ulang (Fase 1, bagian 6)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Filter global | Cangkang menyiapkan filter global **sebelum** dashboard dimuat, jadi dashboard terbuka dengan satu navigasi (dulu: muat polos, lalu dimuat ulang dengan filter). Bila server lambat (> 1,5 dtk) atau gagal, dashboard dibuka seperti biasa dan jaring pengaman lama tetap bekerja | |
+| Cache | Pemanasan cache terjadwal sudah ada di Pusat Kendali › Cache (bawaan mati); tidak ada perubahan | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

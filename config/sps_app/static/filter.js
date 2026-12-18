@@ -25,7 +25,23 @@
       headers: {"Content-Type": "application/json", "X-CSRFToken": (window.SPS_AWAL || {}).csrf || ""}, body: JSON.stringify(fg)}).catch(() => {});
   };
   const jumlah = fg => (fg.aktif ? Object.keys(fg.filter || {}).length : 0);
-  SPS.filterGlobal = {baca, simpan};
+  // Alamat dashboard + filter global akun ini (native_filters) agar bingkai langsung dimuat dengan filter yang benar.
+  // Gagal / lambat (> 1,5 dtk) / tidak berlaku -> alamat asli; bingkai.js tetap menjadi jaring pengaman.
+  const siapkan = alamat => {
+    const m = String(alamat).match(/^\/superset\/dashboard\/([^/?#]+)\/?(\?[^#]*)?(#.*)?$/), fg = baca();
+    if (!m || !fg.aktif || !Object.keys(fg.filter || {}).length) return Promise.resolve(alamat);
+    const p = new URLSearchParams(m[2] || "");
+    if (p.has("native_filters") || p.has("native_filters_key") || p.has("sps_fg")) return Promise.resolve(alamat);
+    const q = new URLSearchParams({dashboard: decodeURIComponent(m[1]), filter: JSON.stringify(fg.filter), kecuali: JSON.stringify(fg.kecuali || [])});
+    const batas = new Promise(r => setTimeout(() => r(null), 1500));
+    const tanya = fetch("/filter-global/api/terapkan?" + q, {credentials: "same-origin"}).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    return Promise.race([tanya, batas]).then(j => {
+      if (!j || !j.native_filters) return alamat;
+      p.set("native_filters", j.native_filters); p.set("sps_fg", "1");
+      return `/superset/dashboard/${m[1]}/?${p}${m[3] || ""}`;
+    });
+  };
+  SPS.filterGlobal = {baca, simpan, siapkan};
 
   let kolom = null;
   const tombol = $("#bukaFilter");
