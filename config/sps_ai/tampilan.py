@@ -176,7 +176,7 @@ def _tandai(h: dict, alasan: str | None) -> dict:
 @bp.route("/api/chat", methods=["POST"])
 @_butuh_akses()
 def api_chat():
-    """{riwayat, model?, peran?, konteks?: {alamat, judul}} -> {jawaban, peristiwa, status, peran}."""
+    """{riwayat, model?, peran?, konteks?: {alamat, judul, teks, objek, filter}} -> {jawaban, peristiwa, status, peran}."""
     from sps_app.tampilan import bahasa_aktif
     from sps_ai import latar
     d = _data()
@@ -184,9 +184,7 @@ def api_chat():
     if not latar.kuota(g.user.username, atur.batas_per_jam):
         return jsonify(error=PESAN_KUOTA.format(n=atur.batas_per_jam)), 429
     model = atur.cari_model(d.get("model"))
-    konteks = d.get("konteks") if isinstance(d.get("konteks"), dict) else None
-    if konteks:
-        konteks = {k: str(konteks.get(k) or "")[:lim] for k, lim in (("alamat", 400), ("judul", 120), ("teks", 4000))}
+    konteks = agen.bersihkan_konteks(d.get("konteks"))
     p, alasan = _peran_untuk(d, konteks)
     return jsonify(_tandai(agen.jawab(d.get("riwayat") or [], model, atur, g.user.username, p, konteks, bahasa_aktif()),
                            alasan))
@@ -207,9 +205,7 @@ def api_chat_mulai():
     if not latar.kuota(g.user.username, atur.batas_per_jam):
         return jsonify(error=PESAN_KUOTA.format(n=atur.batas_per_jam)), 429
     model = atur.cari_model(d.get("model"))
-    konteks = d.get("konteks") if isinstance(d.get("konteks"), dict) else None
-    if konteks:
-        konteks = {k: str(konteks.get(k) or "")[:lim] for k, lim in (("alamat", 400), ("judul", 120), ("teks", 4000))}
+    konteks = agen.bersihkan_konteks(d.get("konteks"))
     (p, alasan), riwayat = _peran_untuk(d, konteks), d.get("riwayat") or []
     bahasa, username = bahasa_aktif(), g.user.username
 
