@@ -74,7 +74,7 @@ khusus halaman itu (mis. SQL Lab: `Ctrl + Enter` jalankan, `Ctrl + Shift + F` ra
 | Pintasan | Fungsi |
 |---|---|
 | `Ctrl + K` | Cari & perintah |
-| `Ctrl + I` | Buka / tutup panel Asisten AI |
+| `Ctrl + I` | Buka / tutup panel Asisten AI (melayang di atas isi; lebar halaman tidak berubah) |
 | `?` | Cara pakai halaman ini |
 | `Ctrl + \` | Ringkas / lebarkan sidebar |
 | `Esc` | Tutup panel |

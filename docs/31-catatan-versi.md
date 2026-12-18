@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.9 | terjemahan baris Konteks; panduan panel AI melayang & filter global satu kali muat diperbarui |
 | 2026.12.18.8 | huruf **Inter variabel** penuh (semua berat 100–900, dibundel lokal) |
 | 2026.12.18.7 | halaman Superset (daftar, modal, menu, Explore, SQL Lab) bergaya Lumen; uji visual 6 halaman × terang/gelap di CI |
 | 2026.12.18.6 | dashboard dengan **filter global** terbuka sekali muat (filter dipasang sebelum halaman dimuat, bukan muat dua kali) |
@@ -45,6 +46,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.9 · Terjemahan & panduan Fase 1 (bagian 9)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Bahasa | Teks baru panel AI ("Konteks") tersedia dalam Inggris & Jepang | |
+| Panduan | Panel AI melayang + Konteks, penanda rencana, dan filter global satu kali muat dijelaskan | [10](10-asisten-ai.md), [22](22-cangkang-aplikasi.md), [25](25-berkas-filter-global-ulasan.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

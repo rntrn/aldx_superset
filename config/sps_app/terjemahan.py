@@ -209,6 +209,7 @@ STUDIO = [
     ('Ukuran', 'Measures', 'メジャー'),
     ('Seret kolom ke rak. Klik dua kali untuk menambah cepat. Seret pil kembali ke sini untuk membuang.', 'Drag columns onto a shelf. Double-click to add quickly. Drag a pill back here to remove it.', '列をシェルフにドラッグします。ダブルクリックですばやく追加。ピルをここに戻すと削除します。'),
     ('Filter', 'Filters', 'フィルター'),
+    ('Konteks', 'Context', 'コンテキスト'),
     ('Seret kolom untuk menyaring', 'Drag a column to filter', '列をドラッグして絞り込み'),
     ('Marks', 'Marks', 'マーク'),
     ('Otomatis', 'Automatic', '自動'),
