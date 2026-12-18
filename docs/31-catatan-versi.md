@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.4 | **pengukur kinerja** otomatis di CI (Beranda & dashboard dingin/hangat, lebar kanvas Studio) |
 | 2026.12.18.3 | **aturan desain chart** untuk Auto chart/dashboard (tanpa sebar 1 gelembung, kode kategori tidak jadi sumbu angka, garis harian dihaluskan, pie hanya 2–6 bagian, batang terurut 15 teratas) + filter dashboard horizontal bawaan |
 | 2026.12.18.2 | kepala dashboard ringkas (aksi tambahan dalam satu menu ⋯), Beranda lebih cepat dibuka (cek versi & persiapan tidak menunggu internet) |
 | 2026.12.18 | **Lumen** (Fase 1 tampilan baru): preset tema Lumen, huruf Inter lokal, warna netral & mode gelap dirapikan |
@@ -40,6 +41,25 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.4 · Pengukur kinerja (Fase 1, bagian 4)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Pengujian | `tests/e2e/uji_kinerja.py`: mengukur waktu Beranda dan dashboard (cache dingin & hangat) dan lebar kanvas Studio pada layar 1280 × 800; hasil di `tests/e2e/hasil/kinerja.json` (artefak CI). Batas atas yang longgar menggagalkan uji; sasaran rencana (mis. dashboard hangat ≤ 1,5 dtk, kanvas ≥ 640 px) hanya dilaporkan sampai fasenya selesai | |
+
+Tidak ada perubahan perilaku aplikasi.
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull` |
 
 ---
 

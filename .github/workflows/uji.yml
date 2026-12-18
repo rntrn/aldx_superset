@@ -3,6 +3,7 @@
 #   1. Linux runner memasang ALDx dari nol (scripts/uji-ci.sh): image, metadata, admin acak, dashboard & data latihan
 #   2. sps_uji.py   : uji modul/API (harus semua LULUS)
 #   3. tests/e2e    : uji tampilan Playwright (login, Beranda, Studio, dashboard, Panduan, Pusat Kendali)
+#                     + pengukur kinerja (uji_kinerja.py: hasil kinerja.json di artefak)
 #
 # PR baru di-merge setelah uji ini hijau, jadi rilis installer (rilis.yml) hanya dibangun dari kode yang lulus.
 # Gagal? Unduh artefak "hasil-uji" (tangkapan layar + keluaran uji) dari halaman run.
