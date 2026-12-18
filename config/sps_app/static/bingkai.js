@@ -261,25 +261,49 @@
     if (panel.querySelector(".sps-versi")) return;
     fetch(`/api/v1/dashboard/${m[1]}`, {credentials: "same-origin"}).then(r => (r.ok ? r.json() : null)).then(j => {
       if (!j || panel.querySelector(".sps-versi")) return;
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "ant-btn superset-button superset-button-secondary sps-versi";
-      b.style.marginRight = "8px"; b.style.whiteSpace = "nowrap";   // satu baris, sejajar tombol Superset
-      b.textContent = BHS === "en" ? "Version history" : BHS === "ja" ? "バージョン履歴" : "Riwayat versi";
-      b.onclick = () => induk.SPS.buka(`/versi-dashboard/?id=${j.result.id}`);
-      panel.prepend(b);
       const saya = ((induk.SPS_AWAL || {}).pengguna || {});
       const pemilik = (j.result.owners || []).some(o => o.username === saya.username || o.id === saya.id);
-      if (saya.admin || pemilik) {                    // F7: pemilik/Admin mengatur tata letak ponsel
-        const t2 = b.cloneNode(); t2.classList.remove("sps-versi"); t2.classList.add("sps-ponsel-atur");
-        t2.textContent = BHS === "en" ? "Phone layout" : BHS === "ja" ? "スマホ表示" : "Tata ponsel";
-        t2.onclick = () => induk.SPS.buka(`/ponsel-dashboard/?id=${j.result.id}`);
-        b.after(t2);
-        const t3 = b.cloneNode(); t3.classList.remove("sps-versi"); t3.classList.add("sps-filter-tambah");
-        t3.textContent = BHS === "en" ? "Add filter" : BHS === "ja" ? "フィルター追加" : "Tambah filter";
-        t3.title = BHS === "en" ? "Add a dashboard filter that applies to every chart with that column" : "Filter dashboard yang berlaku di semua chart yang punya kolomnya";
-        t3.onclick = () => dialogFilter(j.result.id);
-        t2.after(t3);
-      }
+      const T = (id, en, ja) => (BHS === "en" ? en : BHS === "ja" ? ja : id);
+      // Satu tombol "⋯" menampung aksi tambahan ALDx (kepala dashboard tetap ringkas, maks. 3 tombol).
+      const aksi = [
+        {kls: "sps-versi", teks: T("Riwayat versi", "Version history", "バージョン履歴"), jalan: () => induk.SPS.buka(`/versi-dashboard/?id=${j.result.id}`)},
+        ...(saya.admin || pemilik ? [                // F7 & D5: pemilik/Admin
+          {kls: "sps-ponsel-atur", teks: T("Tata ponsel", "Phone layout", "スマホ表示"), jalan: () => induk.SPS.buka(`/ponsel-dashboard/?id=${j.result.id}`)},
+          {kls: "sps-filter-tambah", teks: T("Tambah filter", "Add filter", "フィルター追加"),
+           bantu: T("Filter dashboard yang berlaku di semua chart yang punya kolomnya", "Add a dashboard filter that applies to every chart with that column", ""),
+           jalan: () => dialogFilter(j.result.id)}] : []),
+      ];
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "ant-btn superset-button superset-button-secondary sps-versi sps-menu-aldx";
+      b.style.marginRight = "8px"; b.textContent = "⋯"; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false");
+      b.title = T("Aksi lain: riwayat versi, tata ponsel, tambah filter", "More: version history, phone layout, add filter", "その他");
+      b.onclick = e => {
+        e.stopPropagation();
+        const ada = document.getElementById("spsMenuAldx");
+        if (ada) { ada.remove(); b.setAttribute("aria-expanded", "false"); return; }
+        const r = b.getBoundingClientRect(), m = document.createElement("div");
+        m.id = "spsMenuAldx"; m.setAttribute("role", "menu");
+        m.style.cssText = `position:fixed;z-index:2000;top:${r.bottom + 6}px;left:${Math.max(8, Math.min(r.left, innerWidth - 228))}px;width:220px;padding:6px;` +
+          "background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14);font:13px/1.4 var(--sps-font,system-ui,sans-serif);color:#1d1d1f";
+        aksi.forEach(x => {
+          const it = document.createElement("button");
+          it.type = "button"; it.setAttribute("role", "menuitem"); it.textContent = x.teks; if (x.bantu) it.title = x.bantu;
+          it.style.cssText = "display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;color:inherit";
+          it.onmouseenter = it.onfocus = () => { it.style.background = "rgba(0,0,0,.06)"; };
+          it.onmouseleave = it.onblur = () => { it.style.background = "none"; };
+          it.onclick = () => { m.remove(); b.setAttribute("aria-expanded", "false"); x.jalan(); };
+          m.appendChild(it);
+        });
+        document.body.appendChild(m); b.setAttribute("aria-expanded", "true"); m.firstChild.focus();
+        const tutup = ev => {
+          if (ev.type === "keydown" && ev.key !== "Escape") return;
+          if (ev.type === "click" && m.contains(ev.target)) return;
+          m.remove(); b.setAttribute("aria-expanded", "false");
+          document.removeEventListener("click", tutup); document.removeEventListener("keydown", tutup); if (ev.type === "keydown") b.focus();
+        };
+        setTimeout(() => { document.addEventListener("click", tutup); document.addEventListener("keydown", tutup); });
+      };
+      panel.prepend(b);
     }).catch(() => {});
   }
 

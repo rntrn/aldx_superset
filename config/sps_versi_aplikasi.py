@@ -20,7 +20,7 @@ import re
 import time
 from pathlib import Path
 
-VERSI = "2026.12.18"
+VERSI = "2026.12.18.2"
 REPO = "rntrn/aldx_superset"
 URL_SUMBER = f"https://raw.githubusercontent.com/{REPO}/main/config/sps_versi_aplikasi.py"
 URL_RILIS = f"https://github.com/{REPO}/releases/tag/terbaru"       # selalu build terakhir (bergulir)
@@ -58,9 +58,36 @@ def teks_singkat() -> str:
 
 
 def terbaru(paksa: bool = False) -> dict:
-    """Versi di repo publik. Tidak pernah melempar galat (tanpa internet = pesan)."""
-    if not paksa and _tembolok["data"] and time.monotonic() - _tembolok["waktu"] < SIMPAN_DETIK:
+    """Versi di repo publik. Tidak pernah melempar galat (tanpa internet = pesan).
+
+    Permintaan pengguna tidak pernah menunggu internet: bila belum ada hasil, jawab "sedang diperiksa" dan periksa di
+    latar belakang; bila hasil lama kedaluwarsa, jawab hasil lama sambil menyegarkannya di latar belakang.
+    `paksa=True` (tombol Periksa sekarang) menunggu hasilnya."""
+    ada = bool(_tembolok["data"])
+    segar = ada and time.monotonic() - _tembolok["waktu"] < SIMPAN_DETIK
+    if not paksa and segar:
         return _tembolok["data"]
+    if not paksa:
+        _segarkan_latar()
+        return _tembolok["data"] if ada else {"pesan": "Sedang memeriksa versi terbaru…"}
+    return _ambil()
+
+
+def _segarkan_latar() -> None:
+    import threading
+    if _tembolok.get("jalan"):
+        return
+    _tembolok["jalan"] = True
+
+    def kerja():
+        try:
+            _ambil()
+        finally:
+            _tembolok["jalan"] = False
+    threading.Thread(target=kerja, name="sps-versi", daemon=True).start()
+
+
+def _ambil() -> dict:
     import urllib.request
     try:
         with urllib.request.urlopen(URL_SUMBER, timeout=3) as r:            # proxy kantor dari HTTPS_PROXY

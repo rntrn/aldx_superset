@@ -5,8 +5,8 @@ Fitur untuk mengelola dashboard yang sudah dipakai banyak orang.
 | Fitur | Siapa | Di mana |
 |---|---|---|
 | [Langganan laporan](#1-langganan-laporan) | Admin, Alpha | Dashboard & Story › **Langganan laporan** |
-| [Riwayat versi dashboard](#2-riwayat-versi-dashboard) | semua melihat; pemilik/Admin memulihkan | tombol **Riwayat versi** di kepala dashboard |
-| [Tata letak ponsel](#3-tata-letak-ponsel) | pemilik dashboard, Admin | tombol **Tata ponsel** di kepala dashboard |
+| [Riwayat versi dashboard](#2-riwayat-versi-dashboard) | semua melihat; pemilik/Admin memulihkan | menu **⋯** › **Riwayat versi** di kepala dashboard |
+| [Tata letak ponsel](#3-tata-letak-ponsel) | pemilik dashboard, Admin | menu **⋯** › **Tata ponsel** di kepala dashboard |
 | [Lihat sebagai…](#4-lihat-sebagai) | Admin | Kelola › **Lihat sebagai…** |
 | [Lencana Resmi](#5-lencana-resmi-sertifikasi) | pemilik objek | Ubah properti › Sertifikasi |
 | [Kueri tersimpan](#6-kueri-visual-tersimpan) | pengguna Kueri Visual | Kueri Visual › **Simpan kueri** |
@@ -59,7 +59,7 @@ atas data itu. Tugas dijalankan backgrounder (antrean *laporan*).
 
 Setiap kali dashboard disimpan (tata letak, properti, filter, warna), **versi sebelumnya** dicatat otomatis.
 
-1. Buka dashboard → tombol **Riwayat versi** (kanan atas).
+1. Buka dashboard → menu **⋯** (kanan atas) › **Riwayat versi**.
 2. Daftar versi: waktu, oleh siapa, judul saat itu, jumlah chart.
 3. **Pulihkan** (pemilik dashboard / Admin): judul, tata letak, filter, warna, CSS & daftar chart kembali seperti versi itu.
    Keadaan sebelum pemulihan ikut dicatat, jadi pemulihan bisa dibatalkan.
@@ -72,7 +72,7 @@ di jejak audit.
 Di layar ≤ 760 px dashboard tampil satu kolom. Pemilik dashboard bisa mengatur **urutan** chart dan
 **menyembunyikan** chart yang tidak cocok di ponsel (mis. tabel lebar). Layar lebar tidak berubah.
 
-1. Buka dashboard di komputer → tombol **Tata ponsel**.
+1. Buka dashboard di komputer → menu **⋯** › **Tata ponsel**.
 2. Atur urutan dengan ↑ ↓, hilangkan centang untuk menyembunyikan → **Simpan**.
 3. **Kembali ke urutan layar lebar** menghapus pengaturan.
 
