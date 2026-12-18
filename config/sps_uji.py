@@ -702,6 +702,21 @@ def jalankan_semua() -> None:
             raise RuntimeError("markup/CSS rel tujuan tidak lengkap")
         return "rel + tab tujuan + pengalih klasik terpasang; ponsel tanpa rel"
 
+    @uji("Cangkang", "Beranda baru: status, 4 contoh pertanyaan menurut peran, ruang wawasan, 3 terakhir; terjemahan lengkap")
+    def _():
+        import re as _re
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_app"), _P(__file__).resolve().parent / "sps_app") if c.exists())
+        js = (d / "static/beranda.js").read_text(encoding="utf-8")
+        for k in ("function contohSaya", 'id="statusBeranda"', 'id="wawasanBeranda"', "data-contoh", "page_size:3)"):
+            if k not in js:
+                raise RuntimeError(f"beranda.js tanpa {k}")
+        tj = (d / "terjemahan.py").read_text(encoding="utf-8")
+        hilang = [c for c in _re.findall(r'"((?:Buat dashboard dari|Chart apa yang|Ringkas data bulan|Jelaskan dashboard|Apa yang berubah|Dashboard mana yang|Periksa kesehatan)[^"]*)"', js) if f"('{c}'" not in tj]
+        if hilang:
+            raise RuntimeError(f"contoh tanpa terjemahan: {hilang}")
+        return "Beranda: status + contoh per peran + wawasan; contoh pertanyaan diterjemahkan"
+
     @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
     def _():
         from pathlib import Path as _P

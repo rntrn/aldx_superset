@@ -86,17 +86,27 @@
   // Hanya langkah yang boleh dikerjakan pengguna ini (pengguna baca-saja tidak melihat bagian ini).
   const langkahSaya = () => LANGKAH.filter(l => SPS.bisa(l.izin));
 
+  // Empat contoh pertanyaan, disesuaikan peran: pembuat (bisa Studio), pembaca saja, dan Admin.
+  function contohSaya() {
+    const p = window.SPS_AWAL.pengguna, bisaBuat = SPS.bisa("Studio Visual");
+    const dasar = bisaBuat
+      ? ["Buat dashboard dari dataset terbaru", "Chart apa yang cocok untuk tren harian?", "Ringkas data bulan ini", "Jelaskan dashboard yang terakhir saya buka"]
+      : ["Jelaskan dashboard terbaru", "Apa yang berubah minggu ini?", "Ringkas data bulan ini", "Dashboard mana yang paling relevan untuk saya?"];
+    if (p.admin) dasar[3] = "Periksa kesehatan sistem ALDx";
+    return dasar.map(c => t(c));
+  }
   function kerangka() {
     const p = window.SPS_AWAL.pengguna;
     const langkah = langkahSaya();
     const ai = SPS.bisa("Asisten AI");
     $("#beranda").innerHTML = `<div class="lebar">
       <div class="sapa"><h1>${esc(sapaan())}, ${esc((p.nama || "").split(" ")[0])}</h1>
-        <p>${esc(t("Mau mulai dari mana hari ini?"))}</p></div>
+        <p id="statusBeranda">${esc(t("Mau mulai dari mana hari ini?"))}</p></div>
       <form class="tanya" id="formTanya">${ik("cari")}
         <input id="masukanTanya" autocomplete="off" placeholder="${esc(ai ? t("Cari data, chart, dashboard… atau tanya AI") : t("Cari dashboard, chart, dataset…"))}">
         ${ai ? `<button class="tombol" type="button" id="tombolAi">${ik("ai", 18)}${esc(t("Tanya AI"))}</button>` : ""}
         <button class="tombol utama besar" type="submit">${esc(t("Cari"))}</button></form>
+      ${ai ? `<div class="chip-contoh" id="chipContoh">${contohSaya().map(c => `<button type="button" class="chip-peran" data-contoh="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
       ${p.admin ? `<section class="kartu-siap" id="persiapan" hidden></section>` : ""}
       ${langkah.length ? `<section><div class="judul-bagian"><h2>${esc(t("Bangun laporan, langkah demi langkah"))}</h2></div>
         <div class="alur" id="alur" style="--jumlah-langkah:${langkah.length}">${langkah.map(l => `
@@ -110,9 +120,12 @@
         <section><div class="judul-bagian"><h2>${esc(t("Dashboard"))}</h2><a href="#" id="semuaDashboard">${esc(t("Lihat semua"))} →</a></div>
           <div class="daftar" id="dashboardBeranda"><div class="kerangka-muat"></div><div class="kerangka-muat"></div></div></section>
       </div>
+      ${ai ? `<section class="kartu-wawasan" id="wawasanBeranda"><b>${esc(t("Wawasan"))}</b>
+        <small>${esc(t("Perubahan penting pada data Anda akan muncul di sini (segera hadir)."))}</small></section>` : ""}
       <footer class="versi-beranda" id="versiBeranda"></footer></div>`;
     $("#formTanya").onsubmit = e => { e.preventDefault(); cari($("#masukanTanya").value); };
     if (ai) $("#tombolAi").onclick = () => SPS.ai.tanya($("#masukanTanya").value.trim());
+    document.querySelectorAll("[data-contoh]").forEach(b => b.onclick = () => SPS.ai.tanya(b.dataset.contoh));
     $("#semuaDashboard").onclick = e => { e.preventDefault(); SPS.buka("/dashboard/list/"); };
     document.querySelectorAll(".langkah-kartu").forEach(a => a.onclick = e => {
       e.preventDefault(); SPS.buka(LANGKAH.find(l => l.no === +a.dataset.no).alamat());
@@ -136,12 +149,17 @@
       if (l.hitung) el.querySelector(".angka").innerHTML = `${angka(nilai[l.hitung])}<small>${esc(t(l.satuan))}</small>`;
       if (!berikutnya && l.hitung && nilai[l.hitung] === 0) berikutnya = el;
     }
+    const ketStatus = $("#statusBeranda");
+    if (ketStatus && ds != null) {
+      const bagian = [`${angka(db)} ${t("dashboard")}`, `${angka(ch)} ${t("chart")}`, `${angka(ds)} ${t("dataset")}`].join(" · ");
+      ketStatus.textContent = `${t("Isi ALDx saat ini")}: ${bagian}. ${t("Mau mulai dari mana hari ini?")}`;
+    }
     if (berikutnya) { berikutnya.classList.add("berikutnya"); berikutnya.dataset.saran = t("Langkah berikutnya"); }
   }
 
   const IKON_JENIS = {dashboard: "dashboard", slice: "chart", chart: "chart", table: "tabel", dataset: "tabel"};
   async function isiTerakhir() {
-    const j = await ambil("/api/v1/log/recent_activity/?q=(page_size:6)");
+    const j = await ambil("/api/v1/log/recent_activity/?q=(page_size:3)");
     const daftar = (j && j.result) || [];
     $("#terakhir").innerHTML = daftar.length ? daftar.map(x => `
       <a href="#" data-alamat="${esc(x.item_url)}"><span class="ikon-bulat">${ik(IKON_JENIS[x.item_type] || "chart", 18)}</span>

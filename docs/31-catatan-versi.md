@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.13 | **Beranda baru**: kalimat status isi ALDx, 4 contoh pertanyaan AI menurut peran, 3 terakhir dibuka, ruang Wawasan |
 | 2026.12.18.12 | label rel menu (mis. "Dashboard") tidak lagi terpotong |
 | 2026.12.18.11 | **rel menu 6 tujuan**: menu samping jadi satu ikon per tujuan, item lama menjadi tab di atas halaman (bisa kembali ke menu klasik) |
 | 2026.12.18.10 | **Fase 2 dimulai**: fondasi model navigasi 6 tujuan (Beranda, Data, Analisis, Dashboard, Asisten, Kelola); menu belum berubah tampilan |
@@ -49,6 +50,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.13 · Beranda baru (Fase 2, bagian 3)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Beranda | Di bawah salam ada kalimat status (jumlah dashboard, chart, dataset). Empat **contoh pertanyaan** untuk Asisten AI menyesuaikan peran (pembuat, pembaca saja, Admin) dan langsung membuka panel AI. Bagian **Lanjutkan** menampilkan 3 yang terakhir dibuka. Kartu **Wawasan** disiapkan sebagai ruang kosong bertanda (diisi di fase berikutnya) | [22](22-cangkang-aplikasi.md) |
+| Bahasa | Semua teks baru tersedia dalam Inggris & Jepang | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

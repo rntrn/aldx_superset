@@ -142,6 +142,11 @@ body.rel .nav a.tujuan[data-tujuan="kelola"] { margin-top: auto; }
 .isi.ada-tab > .beranda { padding-top: 44px; }
 @media (max-width: 760px) { .tab-tujuan { display: none; } .isi.ada-tab > iframe { top: 0; height: 100%; } }
 
+/* Beranda (Fase 2, PK 2.5): contoh pertanyaan & ruang wawasan */
+.chip-contoh { display: flex; flex-wrap: wrap; gap: 8px; }
+.kartu-wawasan { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; border: 1px dashed var(--garis-kuat); border-radius: var(--r-besar); color: var(--teks-3); }
+.kartu-wawasan b { color: var(--teks-2); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+
 /* ---------- Area kerja ---------- */
 .kerja { display: grid; grid-template-rows: var(--tinggi-atas) minmax(0, 1fr); min-width: 0; min-height: 0; }
 .atas {
