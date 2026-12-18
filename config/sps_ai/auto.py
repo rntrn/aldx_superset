@@ -4,7 +4,7 @@ Cara kerja (tanpa container tambahan):
     1. SAMPEL   ambil s.d. 5.000 baris lewat jalankan_query (RLS tetap berlaku).
     2. PROFIL   kenali peran kolom: ukuran (angka), dimensi (kategori),
                 waktu (tahun/bulan/tanggal), atau diabaikan (ID, konstan).
-    3. KANDIDAT bentuk calon chart dari kombinasi kolom.
+    3. KANDIDAT bentuk calon chart dari kombinasi kolom, lalu disaring aturan desain (aturan_chart.py).
     4. SKOR     nilai "menarik"-nya dengan statistik & machine learning ringan:
                   - tren       : regresi linear (kemiringan, R²)
                   - konsentrasi: indeks Herfindahl & porsi 3 teratas
@@ -312,7 +312,8 @@ def kandidat(df: pd.DataFrame, peran: dict, fokus: str = "", dimensi: list[str] 
     if dims and ukuran:
         saran.append(_saran("tabel", f"Rincian {ukuran[0]} per {', '.join(dims[:3])}", 0.15, "tabel rinci",
                             [_uk(ukuran[0])], dims[:3]))
-    return _ragamkan(saran), wawasan
+    from sps_ai import aturan_chart
+    return _ragamkan(aturan_chart.terapkan(saran, df)), wawasan
 
 
 def _ragamkan(saran: list[Saran], per_jenis: int = 2) -> list[Saran]:

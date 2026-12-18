@@ -246,7 +246,7 @@ def buat_dashboard(judul: str, chart_ids: list[int], keterangan: str = "") -> di
     dash = CreateDashboardCommand({
         "dashboard_title": (judul or "Dashboard Otomatis")[:500],
         "position_json": json.dumps(_posisi(judul, charts, keterangan)),
-        "json_metadata": json.dumps({"cross_filters_enabled": True}),
+        "json_metadata": json.dumps({"cross_filters_enabled": True, "filter_bar_orientation": "HORIZONTAL"}),
         "published": False,
     }).run()
     dash.slices = charts

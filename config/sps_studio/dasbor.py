@@ -284,7 +284,8 @@ def simpan(data: dict, dashboard_id: int | None = None) -> dict:
         dash.dashboard_title, dash.position_json = judul, json.dumps(pos)
         dash.css = objek.gabung_css(dash.css, huruf, bool(objek_))
     else:
-        meta = {"sps_studio": True, "cross_filters_enabled": True, "color_scheme": lembar.SKEMA_WARNA,
+        meta = {"sps_studio": True, "cross_filters_enabled": True, "filter_bar_orientation": "HORIZONTAL",
+                "color_scheme": lembar.SKEMA_WARNA,
                 "sps_objek": objek_, "native_filter_configuration": filter_studio}
         dash = CreateDashboardCommand({"dashboard_title": judul, "position_json": json.dumps(pos),
                                        "css": objek.gabung_css("", huruf, bool(objek_)),

@@ -49,6 +49,7 @@ config/
     ├── llm.py              # klien HTTP OpenAI-compatible
     ├── alat.py             # alat: query data, buat chart, buat dashboard
     ├── auto.py             # Auto chart: profil data + skor "machine learning ringan"
+    ├── aturan_chart.py     # 7 aturan desain chart: buang yang menyesatkan, perbaiki yang bisa (sebar, pie, batang, garis harian, ...)
     ├── agen.py             # prompt sistem, definisi alat, putaran agent, audit, penjaga klaim tanpa alat
     ├── orkestrator.py      # mode Otomatis: memilih peran (agent) untuk setiap pertanyaan, tanpa model AI
     ├── niat.py             # perintah ubah umum dikenali tanpa model AI

@@ -5,7 +5,7 @@ Pembuatan chart, dashboard, dan persiapan data dengan **drag & drop**, di dalam 
 | Tab | Isi |
 |---|---|
 | **Lembar kerja** | Panel Data (Dimensi/Ukuran), rak Kolom/Baris/Filter, kartu Marks (Warna, Ukuran, Label), "Tampilkan saya", saran dari data |
-| **Susun dashboard** | Seret lembar kerja ke kanvas, atur lebar ¼ ⅓ ½ ⅔ penuh & tinggi kotak, **tab**, filter dashboard, klik-filter antar-chart |
+| **Susun dashboard** | Dashboard baru memakai **filter horizontal** (baris di atas). Seret lembar kerja ke kanvas, atur lebar ¼ ⅓ ½ ⅔ penuh & tinggi kotak, **tab**, filter dashboard, klik-filter antar-chart |
 | **Persiapan data** | Alur langkah termasuk **gabung (join)**, profil kolom, aksi cepat, simpan sebagai dataset baru |
 
 Hasilnya **chart, dashboard, dan dataset Superset biasa**: dipakai Asisten AI, Story, filter global, dan bisa dibuka di
