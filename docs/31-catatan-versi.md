@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.8 | huruf **Inter variabel** penuh (semua berat 100–900, dibundel lokal) |
 | 2026.12.18.7 | halaman Superset (daftar, modal, menu, Explore, SQL Lab) bergaya Lumen; uji visual 6 halaman × terang/gelap di CI |
 | 2026.12.18.6 | dashboard dengan **filter global** terbuka sekali muat (filter dipasang sebelum halaman dimuat, bukan muat dua kali) |
 | 2026.12.18.5 | **panel Asisten AI melayang** (tidak lagi menyempitkan isi), baris Konteks, dan asisten tahu objek & filter global yang sedang dibuka |
@@ -44,6 +45,23 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.8 · Inter variabel (Fase 1, bagian 8)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Tampilan | Huruf Inter kini satu berkas variabel (`inter-latin-wght-normal.woff2`, 48 KB, berat 100–900), menggantikan dua berkas statis 400/700; berat 500/600 kini tampil sebenarnya. Lisensi SIL OFL, dibundel lokal (tanpa CDN saat berjalan) | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

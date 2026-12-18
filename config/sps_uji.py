@@ -651,7 +651,7 @@ def jalankan_semua() -> None:
         fonts = next(f for f in (_P("/app/superset/static/assets/images/sps/fonts"),
                                  _P(__file__).resolve().parents[1] / "branding" / "fonts") if (f / "fonts.css").exists())
         css_font = (fonts / "fonts.css").read_text(encoding="utf-8")
-        for berkas in ("inter-latin-400-normal.woff2", "inter-latin-700-normal.woff2"):
+        for berkas in ("inter-latin-wght-normal.woff2",):
             if berkas not in css_font or not (fonts / berkas).exists():
                 raise RuntimeError(f"huruf lokal hilang: {berkas}")
         return "Lumen: kontras AA, sudut 12, Inter lokal (400/700)"
