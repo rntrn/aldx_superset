@@ -662,7 +662,7 @@ def jalankan_semua() -> None:
         from types import SimpleNamespace
         from unittest.mock import patch
         from flask import current_app          # nama luar baru terisi di bagian 6 (Halaman)
-        from sps_ai import agen, latar, peran as P, tampilan
+        from sps_ai import agen, latar, pengaturan, peran as P, tampilan
         k = {"alamat": "/superset/dashboard/1/?native_filters=RAHASIA", "judul": "Latihan", "lain": "dibuang",
              "objek": {"jenis": "Dashboard", "nama": "Latihan Penjualan"},
              "filter": [{"kolom": "wilayah", "nilai": "Jawa Barat"}, {"kolom": "tahun", "nilai": "2023 – 2025"}]}
@@ -672,7 +672,10 @@ def jalankan_semua() -> None:
             tangkap.append(konteks)
             return {"jawaban": "ok"}
         isi = {"riwayat": [{"role": "user", "content": "jelaskan ini"}], "peran": "analis", "konteks": k}
+        # Pengaturan tiruan: jalur API harus teruji juga di server tanpa model AI (mis. CI).
+        atur = SimpleNamespace(batas_per_jam=1, batas_latar=1, cari_model=lambda m=None: None)
         with patch.object(agen, "jawab", jawab), patch.object(latar, "kuota", lambda *a: True), \
+                patch.object(pengaturan, "muat", lambda *a, **kw: atur), \
                 patch.object(latar, "tersedia", lambda: True), \
                 patch.object(latar, "mulai", lambda app, uid, nama, kerja: kerja(lambda *a: None, lambda: False) and "x"):
             for jalur, fungsi in (("/asisten/api/chat", tampilan.api_chat), ("/asisten/api/chat/mulai", tampilan.api_chat_mulai)):
