@@ -7,11 +7,11 @@
   --latar: var(--sps-latar, #F5F6F8);
   --kertas: #FFFFFF;
   --kaca: rgba(255, 255, 255, .78);
-  --garis: rgba(15, 23, 42, .08);
-  --garis-kuat: rgba(15, 23, 42, .14);
-  --teks: #0F172A;
-  --teks-2: #475569;
-  --teks-3: #94A3B8;
+  --garis: rgba(0, 0, 0, .08);               /* Lumen: abu netral, tanpa semburat biru */
+  --garis-kuat: rgba(0, 0, 0, .14);
+  --teks: #1D1D1F;
+  --teks-2: #6E6E73;                          /* 4,9:1 di atas putih (WCAG AA) */
+  --teks-3: #86868B;
   --aksen: var(--sps-utama, #2B3A55);
   --aksen-2: var(--sps-aksen, #5B8DEF);
   --aksen-muda: var(--sps-utama-muda, #EEF1F6);
@@ -20,7 +20,7 @@
   --sukses: #039855;
   --r-kecil: 8px;
   --r: 12px;
-  --r-besar: 20px;
+  --r-besar: 22px;
   --bayang-1: 0 1px 2px rgba(15, 23, 42, .05);
   --bayang-2: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .07);
   --bayang-3: 0 2px 6px rgba(15, 23, 42, .06), 0 24px 64px rgba(15, 23, 42, .16);
@@ -33,17 +33,18 @@
 }
 /* Mode gelap (menu akun › Tampilan). Halaman bawaan Superset ikut gelap lewat tema gelap Superset. */
 :root[data-tema="gelap"] {
-  --latar: #0E1420; --kertas: #161E2E; --kaca: rgba(22, 30, 46, .82);
-  --garis: rgba(226, 232, 240, .10); --garis-kuat: rgba(226, 232, 240, .18);
-  --teks: #E2E8F0; --teks-2: #A7B3C6; --teks-3: #6B7A90; --aksen-muda: rgba(91, 141, 239, .16);
+  --latar: #0B0B0D; --kertas: #17171A; --kaca: rgba(23, 23, 26, .82);
+  --garis: rgba(255, 255, 255, .10); --garis-kuat: rgba(255, 255, 255, .18);
+  --teks: #F5F5F7; --teks-2: #A1A1A6; --teks-3: #86868B;
+  --aksen-muda: color-mix(in srgb, var(--aksen-2) 18%, transparent);
   --bayang-1: 0 1px 2px rgba(0, 0, 0, .4); --bayang-2: 0 8px 24px rgba(0, 0, 0, .45); --bayang-3: 0 24px 64px rgba(0, 0, 0, .6);
   color-scheme: dark;
 }
-:root[data-tema="gelap"] { --aksen-teks: #9FBFF5; }
-:root[data-tema="gelap"] .atas { background: rgba(14, 20, 32, .85); }
-:root[data-tema="gelap"] .nav a:hover { background: rgba(226, 232, 240, .06); }
-:root[data-tema="gelap"] .nav a.aktif { color: #fff; background: rgba(91, 141, 239, .18); }
-:root[data-tema="gelap"] .cari-pintas { background: rgba(226, 232, 240, .06); color: var(--teks-2); }
+:root[data-tema="gelap"] { --aksen-teks: var(--sps-aksen-terang, #9FBFF5); --aksen: var(--sps-aksen, #5B8DEF); }      /* tombol utama tetap terlihat di latar hitam */
+:root[data-tema="gelap"] .atas { background: rgba(11, 11, 13, .85); }
+:root[data-tema="gelap"] .nav a:hover { background: rgba(255, 255, 255, .06); }
+:root[data-tema="gelap"] .nav a.aktif { color: #fff; background: var(--aksen-muda); }
+:root[data-tema="gelap"] .cari-pintas { background: rgba(255, 255, 255, .06); color: var(--teks-2); }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {

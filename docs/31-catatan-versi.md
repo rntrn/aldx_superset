@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18 | **Lumen** (Fase 1 tampilan baru): preset tema Lumen, huruf Inter lokal, warna netral & mode gelap dirapikan |
 | 2026.11.20.5 | skrip klik-dua-kali untuk lupa/ganti password: akun login ALDx & layanan (ClickHouse, PostgreSQL, Redis, SMTP) |
 | 2026.11.20.4 | **Orchestrator** Asisten AI: mode Otomatis memilih peran ahli (agent) yang tepat untuk setiap pertanyaan |
 | 2026.11.20.3 | Asisten AI tidak lagi mengaku sudah membuat chart tanpa benar-benar membuatnya; saran & instruksi mengikuti kemampuan peran; bahasa jawaban ditegaskan |
@@ -37,6 +38,28 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18 · Lumen: tampilan baru (Fase 1, bagian 1)
+
+Bagian pertama rencana pengembangan "ALDx baru" (Sprint 1): dasar tampilan yang akan dipakai semua halaman berikutnya.
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Tema | **Preset "Lumen"** di Pusat Kendali › Identitas & Tema: kanvas abu sangat terang, tinta hampir hitam, satu aksen pink, sudut 12 px. Preset lama tetap ada dan tampilan yang sudah dipilih tidak berubah | [09](09-identitas-tema.md) |
+| Huruf | Pilihan huruf **Inter (Lumen)**, dibundel lokal (tanpa internet; berat 400 dan 700) + opsi sudut "halus" (12 px) | [09](09-identitas-tema.md) |
+| Cangkang | Warna abu cangkang /app/ kini netral (tanpa semburat biru); mode gelap memakai hitam netral dan mengikuti warna aksen tema, bukan biru tetap | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+| Mencoba Lumen | Pusat Kendali › Identitas & Tema › Preset › Lumen › Simpan |
 
 ---
 

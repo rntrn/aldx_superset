@@ -34,7 +34,7 @@ Setiap perubahan tercatat di tab **Riwayat** (siapa, kapan, nilai lama/baru).
 | Warna | Warna utama | navbar, tombol, header |
 | | Warna aksen | garis hiasan, sorotan, tab aktif |
 | | Warna latar halaman | latar belakang |
-| Tampilan & animasi | Huruf | Plus Jakarta Sans, Sistem (Segoe UI), Klasik (Georgia) — disimpan lokal, tanpa internet |
+| Tampilan & animasi | Huruf | Plus Jakarta Sans, Inter (Lumen), Sistem (Segoe UI), Klasik (Georgia) — disimpan lokal, tanpa internet |
 | | Sudut | lembut, tegas, bulat |
 | | Motif hiasan | tinta (sapuan kuas & percikan, bawaan), gelombang, titik, garis, polos |
 | | Animasi halus | latar login bergerak, garis aksen mengalir, chart muncul perlahan |
@@ -49,6 +49,7 @@ di Windows (aturan aksesibilitas `prefers-reduced-motion`).
 | Preset | Warna utama / aksen | Motif |
 |---|---|---|
 | `netral` | **Tinta & Sakura**: hitam `#18181B` / pink `#E11D74`, latar `#F4F4F5` | tinta — juga **mengembalikan semua isian ke bawaan** |
+| `lumen` | **Lumen** (tampilan baru): tinta `#1D1D1F` / pink `#E11D74`, latar `#F5F5F7`, huruf Inter, sudut 12 px | polos |
 | `neon` | **Neon malam**: gelap `#11161D` / pink `#FF2E8A` + aksen kedua cyan `#22D3EE` | polos |
 | `navy` | navy `#1E2A44` / biru `#4F7CF7` (tampilan bawaan versi sebelumnya) | polos |
 | `hijau` | `#0F6E56` / `#F4B400` | titik |

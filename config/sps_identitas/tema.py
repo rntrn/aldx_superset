@@ -151,7 +151,7 @@ def css(n: dict[str, Any], versi: str) -> str:
 @keyframes sps-muncul{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.dashboard-component-chart-holder,.sps-muncul{animation:none!important}}""" if n["animasi"] else ""
     return f"""/* ALDx identitas v{versi} — dibuat otomatis dari Pusat Kendali > Identitas & Tema. */
-@import url("{STATIS}/fonts/fonts.css");
+@import url("{STATIS}/fonts/fonts.css?v={versi}");
 :root{{
 {var}
   --sps-font: {skema.FONT[n["font"]]};
