@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.11 | **rel menu 6 tujuan**: menu samping jadi satu ikon per tujuan, item lama menjadi tab di atas halaman (bisa kembali ke menu klasik) |
 | 2026.12.18.10 | **Fase 2 dimulai**: fondasi model navigasi 6 tujuan (Beranda, Data, Analisis, Dashboard, Asisten, Kelola); menu belum berubah tampilan |
 | 2026.12.18.9 | terjemahan baris Konteks; panduan panel AI melayang & filter global satu kali muat diperbarui |
 | 2026.12.18.8 | huruf **Inter variabel** penuh (semua berat 100–900, dibundel lokal) |
@@ -47,6 +48,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.11 · Rel menu 6 tujuan (Fase 2, bagian 2)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Cangkang | Di layar lebar, menu samping kini **rel 68 px**: satu ikon per tujuan (Beranda, Data, Analisis, Dashboard, Asisten, Kelola; hanya yang boleh dilihat akun itu). Halaman lain dalam tujuan yang sama tampil sebagai **tab** di atas isi (mis. Data: Dataset, Persiapan data, Jejak data…). Alamat, izin, dan tautan lama tidak berubah; ponsel tetap memakai laci menu lama | [22](22-cangkang-aplikasi.md) |
+| Cangkang | Kembali ke menu lama kapan saja: **Ctrl K › Ganti tampilan menu** atau buka `/app/?nav=klasik` (`?nav=rel` untuk rel lagi) | [22](22-cangkang-aplikasi.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

@@ -91,7 +91,54 @@
   // ---------------- Sidebar & tab bawah ----------------
   // Grup yang bisa dilipat (isi jarang dipakai harian). Status lipat disimpan per browser.
   const GRUP_LIPAT = {Kelola: true};
+  // Rel (PK 2.2): di layar lebar, menu samping = satu ikon per TUJUAN; item lama tampil sebagai tab di atas isi (PK 2.3).
+  // Pengguna bisa kembali ke menu klasik (Ctrl K › "Ganti tampilan menu" atau ?nav=klasik). Ponsel tetap memakai laci klasik.
+  const layarLebar = window.matchMedia("(min-width: 761px)");
+  const modeRel = () => layarLebar.matches && bacaLokal("sps_nav") !== "klasik";
+  const TUJUAN_AWAL = {data: "dataset", analisis: "studio", dashboard: "dashboard", ai: "asisten", kelola: "pusat"};
+  function itemAwal(d) {
+    const ada = terlihat().filter(n => n.tujuan === d.id);
+    return ada.find(n => n.id === TUJUAN_AWAL[d.id]) || ada[0];
+  }
+  const alamatItem = n => (n.alamat === "beranda" ? "beranda" : (urlMenu[n.izin] && !n.alamat.includes("?") && !n.tetap ? urlMenu[n.izin] : n.alamat));
+  function gambarRel() {
+    $("#nav").innerHTML = SPS.tujuan.terlihat().map(d => {
+      const n = itemAwal(d);
+      return `<a class="tujuan" href="${esc(tautan(n))}" data-tujuan="${d.id}" title="${esc(t(d.label))}">${ik(d.ikon, 22)}<span class="label">${esc(t(d.label))}</span></a>`;
+    }).join("");
+    document.querySelectorAll("#nav [data-tujuan]").forEach(a => a.addEventListener("click", e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault();
+      const d = TUJUAN.find(x => x.id === a.dataset.tujuan), n = itemAwal(d);
+      if (n) buka(alamatItem(n));
+    }));
+  }
+  // Tab halaman tujuan: item-item satu tujuan yang boleh dilihat pengguna; disembunyikan bila hanya satu.
+  function gambarTab(n) {
+    const wadah = $("#tabTujuan"), isi = $("#isi");
+    const daftar = modeRel() && n && n.tujuan ? terlihat().filter(x => x.tujuan === n.tujuan) : [];
+    if (daftar.length < 2) { wadah.hidden = true; isi.classList.remove("ada-tab"); return; }
+    wadah.hidden = false; isi.classList.add("ada-tab");
+    wadah.innerHTML = daftar.map(x => `<a href="${esc(tautan(x))}" data-rute="${x.id}" data-terpasang="1" class="${x.id === n.id ? "aktif" : ""}">${esc(t(x.label))}</a>`).join("");
+    wadah.querySelectorAll("a").forEach(a => a.addEventListener("click", e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault(); buka(alamatItem(NAV.find(x => x.id === a.dataset.rute)));
+    }));
+  }
+  function terapkanMode() {
+    const rel = modeRel();
+    document.body.classList.toggle("rel", rel);
+    return rel;
+  }
+  SPS.alihMenu = () => { simpanLokal("sps_nav", bacaLokal("sps_nav") === "klasik" ? "rel" : "klasik"); terapkanMode(); gambarNav(); };
+  layarLebar.addEventListener("change", () => { terapkanMode(); if (typeof gambarNav === "function") gambarNav(); });
   function gambarNav() {
+    if (terapkanMode()) gambarRel(); else gambarNavKlasik();
+    gambarTabBawah();
+    pasangRute();
+    tandaiAktif(ruteAktif);
+  }
+  function gambarNavKlasik() {
     let grup = null, html = "";
     for (const n of terlihat()) {
       if (n.grup !== grup) {
@@ -111,17 +158,21 @@
       const h = b.parentElement; h.classList.toggle("terlipat");
       simpanLokal("sps_lipat_" + b.dataset.grup, h.classList.contains("terlipat") ? "1" : "0");
     });
+  }
+  function gambarTabBawah() {
     $("#tabBawah").innerHTML = terlihat().filter(n => TAB_BAWAH.includes(n.id)).map(n =>
       `<a href="${esc(tautan(n))}" data-rute="${n.id}">${ik(n.ikon, 22)}<span>${esc(t(LABEL_PENDEK[n.id] || n.label))}</span></a>`).join("") +
       `<button type="button" id="tabLainnya">${ik("menu", 22)}<span>${esc(t("Lainnya"))}</span></button>`;
     $("#tabLainnya").onclick = () => document.body.classList.add("laci-nav");
-    document.querySelectorAll("[data-rute]").forEach(a => a.addEventListener("click", e => {
+  }
+  function pasangRute() {
+    document.querySelectorAll("[data-rute]:not([data-terpasang])").forEach(a => { a.dataset.terpasang = "1"; a.addEventListener("click", e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;      // buka di tab baru: biarkan
       e.preventDefault();
       const n = NAV.find(x => x.id === a.dataset.rute);
       buka(n.alamat === "beranda" ? "beranda" : (urlMenu[n.izin] && !n.alamat.includes("?") && !n.tetap ? urlMenu[n.izin] : n.alamat));
       document.body.classList.remove("laci-nav");
-    }));
+    }); });
   }
   const tautan = n => (n.alamat === "beranda" ? "/app/" : "/app/?p=" + encodeURIComponent(n.alamat));
 
@@ -138,6 +189,8 @@
     const isi = a && a.closest(".isi-grup");
     if (isi) isi.previousElementSibling.classList.remove("terlipat");
     document.querySelectorAll("[data-rute]").forEach(a => a.classList.toggle("aktif", !!n && a.dataset.rute === n.id && !a.classList.contains("merek")));
+    document.querySelectorAll("#nav [data-tujuan]").forEach(a => a.classList.toggle("aktif", !!n && a.dataset.tujuan === n.tujuan));
+    gambarTab(n);
   }
 
   // ---------------- Bingkai ----------------
@@ -299,6 +352,7 @@
     const aksi = [
       {kelompok: t("Perintah"), ikon: "bantuan", label: t("Cara pakai halaman ini"), ket: "?", jalan: () => bukaBantuan()},
       {kelompok: t("Perintah"), ikon: "pintasan", label: t("Pintasan keyboard"), ket: "", jalan: () => bukaBantuan("pintasan")},
+      {kelompok: t("Perintah"), ikon: "menu", label: t("Ganti tampilan menu (rel ikon / klasik)"), ket: "", jalan: () => SPS.alihMenu()},
       {kelompok: t("Perintah"), ikon: "lipat", label: t("Ringkas / lebarkan menu samping"), ket: "Ctrl \\", jalan: () => ringkas()},
       ...Object.entries(BAHASA).map(([k, v]) => ({kelompok: t("Perintah"), ikon: "bahasa", label: t("Bahasa") + ": " + v, ket: "", jalan: () => gantiBahasa(k)})),
       {kelompok: t("Perintah"), ikon: "keluar", label: t("Keluar"), ket: "", jalan: () => { location.href = "/logout/"; }},
@@ -432,6 +486,7 @@
     (x.certification_details ? ": " + x.certification_details : ""))}">${ik("centang", 12)}${esc(t("Resmi"))}</span>` : "");
 
   async function mulai() {
+    { const pn = new URLSearchParams(location.search).get("nav"); if (pn === "klasik" || pn === "rel") simpanLokal("sps_nav", pn); }
     if (bacaLokal("sps_ringkas") === "1") document.body.classList.add("ringkas");
     await SPS.i18n.siap;
     SPS.i18n.amati(document.body);

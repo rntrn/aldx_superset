@@ -66,6 +66,8 @@ CANGKANG = [
     ('Cara pakai halaman ini', 'How to use this page', 'このページの使い方'),
     ('Cara pakai halaman ini (?)', 'How to use this page (?)', 'このページの使い方 (?)'),
     ('Cara pakai', 'How to use', '使い方'),
+    ('Ganti tampilan menu (rel ikon / klasik)', 'Switch menu style (icon rail / classic)', 'メニュー表示の切替（アイコンレール／クラシック）'),
+    ('Halaman dalam tujuan ini', 'Pages in this destination', 'この移動先のページ'),
     ('Ringkas / lebarkan menu samping', 'Collapse / expand sidebar', 'サイドバーの折りたたみ／展開'),
     ('Tidak ditemukan', 'Nothing found', '見つかりません'),
     ('pilih', 'select', '選択'),

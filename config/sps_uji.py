@@ -690,6 +690,18 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"tujuan {tujuan} tidak terdaftar")
         return f"{len(ids)} item terpetakan ke 6 tujuan"
 
+    @uji("Cangkang", "Rel tujuan: penanda halaman, tab tujuan, pengalih klasik, CSS rel & ponsel tetap laci")
+    def _():
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_app"), _P(__file__).resolve().parent / "sps_app") if c.exists())
+        js, css, html = (d / "static/app.js").read_text(encoding="utf-8"), (d / "static/app.css").read_text(encoding="utf-8"), (d / "halaman.html").read_text(encoding="utf-8")
+        for k in ("function gambarRel", "function gambarTab", "SPS.alihMenu", "(min-width: 761px)", '"klasik"', "data-terpasang"):
+            if k not in js:
+                raise RuntimeError(f"app.js tanpa {k}")
+        if 'id="tabTujuan"' not in html or "body.rel" not in css or ".tab-tujuan" not in css or "max-width: 760px) { .tab-tujuan" not in css:
+            raise RuntimeError("markup/CSS rel tujuan tidak lengkap")
+        return "rel + tab tujuan + pengalih klasik terpasang; ponsel tanpa rel"
+
     @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
     def _():
         from pathlib import Path as _P

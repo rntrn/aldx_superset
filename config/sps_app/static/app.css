@@ -121,6 +121,27 @@ body.ringkas #tombolRingkas .ikon { transform: rotate(180deg); }
 body.ringkas .merek img { max-width: 40px; object-fit: cover; object-position: left; }
 body.ringkas .kepala-sidebar { flex-direction: column; align-items: center; padding: 2px 0 10px; gap: 8px; }
 
+/* ---------- Rel tujuan (Fase 2, PK 2.2-2.3): satu ikon per tujuan + tab halaman di atas isi ---------- */
+body.rel { --lebar-sidebar: 68px; }
+body.rel .sidebar { padding: 14px 8px; align-items: stretch; }
+body.rel .kepala-sidebar { flex-direction: column; align-items: center; padding: 2px 0 10px; gap: 8px; }
+body.rel .merek img { max-width: 40px; object-fit: cover; object-position: left; }
+body.rel #tombolRingkas { display: none; }
+body.rel .nav a.tujuan { flex-direction: column; justify-content: center; gap: 3px; padding: 9px 0 7px; text-align: center; }
+body.rel .nav a.tujuan .label { font-size: 10.5px; line-height: 1.2; font-weight: 600; }
+body.rel .nav a.aktif::before { left: -8px; }
+body.rel .nav a.tujuan[data-tujuan="kelola"] { margin-top: auto; }
+.tab-tujuan { position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: flex-end; gap: 4px; padding: 0 16px;
+  background: var(--kertas); border-bottom: 1px solid var(--garis); z-index: 5; overflow-x: auto; scrollbar-width: none; }
+.tab-tujuan[hidden] { display: none; }
+.tab-tujuan a { padding: 10px 14px 9px; color: var(--teks-2); text-decoration: none; font-weight: 600; white-space: nowrap;
+  border-bottom: 2px solid transparent; transition: color var(--cepat), border-color var(--cepat); }
+.tab-tujuan a:hover { color: var(--teks); }
+.tab-tujuan a.aktif { color: var(--aksen-teks); border-bottom-color: var(--aksen); }
+.isi.ada-tab > iframe { top: 44px; height: calc(100% - 44px); }
+.isi.ada-tab > .beranda { padding-top: 44px; }
+@media (max-width: 760px) { .tab-tujuan { display: none; } .isi.ada-tab > iframe { top: 0; height: 100%; } }
+
 /* ---------- Area kerja ---------- */
 .kerja { display: grid; grid-template-rows: var(--tinggi-atas) minmax(0, 1fr); min-width: 0; min-height: 0; }
 .atas {
