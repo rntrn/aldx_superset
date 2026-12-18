@@ -85,6 +85,15 @@
     return m ? decodeURIComponent(m[1]) : null;
   }
 
+  // Filter yang berlaku di halaman ini sebagai [{kolom, nilai}] (konteks Asisten AI). Dashboard yang dikecualikan = kosong.
+  SPS.filterGlobal.ringkasan = () => {
+    const fg = baca(), d = dashboardKini();
+    if (!fg.aktif || (d && (fg.kecuali || []).includes(d))) return [];
+    return Object.entries(fg.filter || {}).slice(0, 6).map(([k, v]) => ({
+      kolom: k === "__waktu__" ? t("Waktu") : k,
+      nilai: Array.isArray(v) ? v.slice(0, 4).join(", ") + (v.length > 4 ? ` +${v.length - 4}` : "") : ringkas(k, v).isi}));
+  };
+
   function perbaruiBilah() {
     const fg = baca(), n = jumlah(fg), l = tombol.querySelector(".lencana-fg");
     l.hidden = !n; l.textContent = n; tombol.classList.toggle("aktif", n > 0);

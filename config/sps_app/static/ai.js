@@ -411,12 +411,9 @@
   // Konteks bersama (PK A.1): objek aktif + filter global ikut terkirim, jadi "jelaskan ini" tidak perlu penjelasan ulang.
   const JENIS_OBJEK = [[/^\/superset\/dashboard\//, "Dashboard"], [/^\/explore\//, "Chart"], [/^\/studio\//, "Studio"],
     [/^\/tablemodelview\//, "Dataset"], [/^\/sqllab/, "SQL Lab"], [/^\/kueri\//, "Kueri Visual"]];
+  // [{kolom, nilai}]; server hanya meneruskan nilainya ke model yang boleh menerima data (kirim_data).
   function ringkasFilter() {
-    try {
-      const fg = SPS.filterGlobal && SPS.filterGlobal.baca();
-      if (!fg || !fg.aktif) return "";
-      return Object.entries(fg.filter || {}).slice(0, 6).map(([kol, nil]) => `${kol} = ${[].concat(nil).slice(0, 4).join(", ")}`).join("; ");
-    } catch (e) { return ""; }
+    try { return SPS.filterGlobal && SPS.filterGlobal.ringkasan ? SPS.filterGlobal.ringkasan() : []; } catch (e) { return []; }
   }
   function labelKonteks() {
     const h = SPS.halaman ? SPS.halaman() : {};
@@ -428,13 +425,13 @@
     if (!k.jenis) { el.hidden = true; return; }
     el.hidden = false;
     el.innerHTML = `<b>${esc(t("Konteks"))}</b><span>${esc(t(k.jenis))}${k.nama && k.jenis !== "Beranda" ? " · " + esc(k.nama) : ""}` +
-      `${k.filter ? " · " + esc(t("Filter")) + ": " + esc(k.filter) : ""}</span>`;
+      `${k.filter.length ? " · " + esc(t("Filter")) + ": " + esc(k.filter.map(f => `${f.kolom} = ${f.nilai}`).join("; ")) : ""}</span>`;
   }
 
   function konteksHalaman() {
     const k = SPS.halaman ? {...SPS.halaman()} : {};
     const c = labelKonteks();
-    k.objek = {jenis: c.jenis, nama: c.nama}; if (c.filter) k.filter = c.filter;
+    k.objek = {jenis: c.jenis, nama: c.nama}; if (c.filter.length) k.filter = c.filter;
     try {
       const f = document.querySelector("iframe#bingkai, .isi iframe");
       const dok = f && !f.hidden && f.contentDocument;
