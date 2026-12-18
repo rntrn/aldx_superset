@@ -1442,7 +1442,202 @@ POLA_SUPERSET = [
 ]
 
 
-DAFTAR = CANGKANG + STUDIO + KUERI + ASISTEN + PUSAT + TAHAP2 + TAHAP3
+# --- Fase 2 (Lumen): rel 6 tujuan, menu ⋯, Beranda, Studio 3 bagian, perintah cepat, Wawasan ------------
+# Setiap teks baru Fase 2 yang tampil ke pengguna HARUS ada di sini (sps_uji.py menggagalkan bila hilang).
+FASE2 = [
+    # rel & palet Ctrl K
+    ('Analisis', 'Analysis', '分析'),
+    ('Studio Bebas', 'Free Studio', 'フリースタジオ'),
+    ('Panduan', 'Guide', 'ガイド'),
+    ('SQL Lab', 'SQL Lab', 'SQL Lab'),
+    ('Dashboard ini', 'This dashboard', 'このダッシュボード'),
+    ('Sematkan ke web lain', 'Embed elsewhere', '埋め込み'),
+    ('Ekspor dashboard ke PowerPoint', 'Export dashboard to PowerPoint', 'ダッシュボードを PowerPoint に書き出し'),
+    ('Ekspor dashboard ke berkas .aldx', 'Export dashboard to .aldx file', 'ダッシュボードを .aldx ファイルに書き出し'),
+    ('Langganan laporan dashboard', 'Dashboard report subscriptions', 'ダッシュボードのレポート購読'),
+    ('Peringatan data dashboard', 'Dashboard data alerts', 'ダッシュボードのデータアラート'),
+    # Beranda: kartu Siapkan ALDx
+    ('Siapkan ALDx', 'Set up ALDx', 'ALDx を準備'),
+    ('langkah selesai. Bisa dikerjakan kapan saja.', 'steps done. You can do them any time.', 'ステップ完了。いつでも進められます。'),
+    ('Sembunyikan', 'Hide', '非表示'),
+    ('Mulai', 'Start', '開始'),
+    ('Selesai', 'Done', '完了'),
+    ('Sambungkan Asisten AI', 'Connect the AI Assistant', 'AI アシスタントを接続'),
+    ('Model lokal (Ollama, LM Studio) terdeteksi otomatis, atau tempel key cloud gratis.',
+     'Local models (Ollama, LM Studio) are detected automatically, or paste a free cloud key.',
+     'ローカルモデル（Ollama、LM Studio）は自動検出されます。無料のクラウドキーを貼り付けることもできます。'),
+    ('Hubungkan data kantor', 'Connect your office data', '社内データを接続'),
+    ('Database, data warehouse, atau berkas Excel/Access/CSV.', 'A database, data warehouse, or Excel/Access/CSV files.',
+     'データベース、データウェアハウス、または Excel/Access/CSV ファイル。'),
+    ('Tambahkan pengguna', 'Add users', 'ユーザーを追加'),
+    ('Akun rekan kerja dan perannya (Pengguna, Analis, Admin).', 'Colleagues\' accounts and their roles (User, Analyst, Admin).',
+     '同僚のアカウントとロール（ユーザー、アナリスト、管理者）。'),
+    ('Pasang nama & logo', 'Set name & logo', '名称とロゴを設定'),
+    ('Nama perusahaan, logo, dan warna tampil di semua halaman.', 'Company name, logo and colors appear on every page.',
+     '会社名、ロゴ、色がすべてのページに表示されます。'),
+    ('Jadwalkan cadangan', 'Schedule backups', 'バックアップを予約'),
+    ('Sekali saja: scripts\\jadwal-cadangan.ps1 (Run as administrator).', 'Only once: scripts\\jadwal-cadangan.ps1 (Run as administrator).',
+     '一度だけ：scripts\\jadwal-cadangan.ps1（管理者として実行）。'),
+    # Studio: halaman
+    ('Urungkan', 'Undo', '元に戻す'),
+    ('Cari chart…', 'Search charts…', 'チャートを検索…'),
+    ('Chart tersimpan', 'Saved charts', '保存済みチャート'),
+    ('Data lembar kerja', 'Worksheet data', 'ワークシートのデータ'),
+    ('Hapus chart', 'Delete chart', 'チャートを削除'),
+    ('Lipat / bentangkan rak data', 'Collapse / expand the data shelf', 'データシェルフを折りたたむ／展開'),
+    ('Hapus chart ini (hanya pemilik/Admin)', 'Delete this chart (owner/Admin only)', 'このチャートを削除（所有者／管理者のみ）'),
+    ('Buka chart ini di editor lanjutan (Explore): pengaturan rinci yang tidak ada di Studio',
+     'Open this chart in the advanced editor (Explore): detailed settings not available in Studio',
+     'このチャートを詳細エディタ（Explore）で開く：スタジオにない詳細設定'),
+    ('Lipat rak data', 'Collapse data shelf', 'データシェルフを折りたたむ'),
+    ('Mode lanjutan', 'Advanced mode', '詳細モード'),
+    ('Pilih sumber data, lalu seret', 'Choose a data source, then drag', 'データソースを選んでドラッグ'),
+    ('Pilih sumber data.', 'Choose a data source.', 'データソースを選択してください。'),
+    ('Susun lembar kerja untuk melihat temuan dari datanya.', 'Build a worksheet to see findings from its data.',
+     'ワークシートを作成すると、データからの発見が表示されます。'),
+    ('Simulasi aktif: wawasan memakai data asli, bukan angka simulasi.', 'Simulation is on: insights use the real data, not simulated numbers.',
+     'シミュレーション中：インサイトはシミュレーション値ではなく実データを使用します。'),
+    ('Dihitung dari baris yang sama dengan tabel Lihat data.', 'Calculated from the same rows as the View data table.',
+     '「データを表示」の表と同じ行から計算しています。'),
+    ('Lepas dari lembar', 'Remove from worksheet', 'ワークシートから外す'),
+    ('Pasang ke lembar', 'Add to worksheet', 'ワークシートに追加'),
+    ('Pasang', 'Attach', '追加'),
+    ('Pie', 'Pie', '円グラフ'), ('Area', 'Area', 'エリア'), ('Treemap', 'Treemap', 'ツリーマップ'), ('Radar', 'Radar', 'レーダー'),
+    ('Gauge', 'Gauge', 'ゲージ'), ('Sankey', 'Sankey', 'サンキー'), ('Waterfall', 'Waterfall', 'ウォーターフォール'),
+    ('Box plot', 'Box plot', '箱ひげ図'), ('Sunburst', 'Sunburst', 'サンバースト'),
+    # Studio: bilah perintah cepat
+    ('Perintah cepat untuk lembar ini', 'Quick command for this worksheet', 'このワークシートのクイックコマンド'),
+    ('Perintah cepat: "urutkan dari terbesar", "5 teratas", "jadikan garis", "hanya Jawa Barat"…',
+     'Quick command: "sort largest first", "top 5", "make it a line", "only West Java"…',
+     'クイックコマンド：「大きい順」「上位5件」「折れ線にする」「西ジャワのみ」…'),
+    ('Dilakukan', 'Done', '実行しました'),
+    ('Disarankan AI', 'Suggested by AI', 'AI の提案'),
+    ('disarankan AI', 'suggested by AI', 'AI の提案'),
+    ('Pilih sumber data dulu.', 'Choose a data source first.', '先にデータソースを選択してください。'),
+    ('Memproses… (kalimat bebas bisa memakai AI, beberapa detik)', 'Working… (free-form sentences may use AI, a few seconds)',
+     '処理中…（自由文は AI を使うため数秒かかります）'),
+    ('Dikembalikan seperti semula.', 'Restored to how it was.', '元の状態に戻しました。'),
+    ('Urut dari terbesar', 'Sort largest first', '大きい順に並べ替え'),
+    ('Urut dari terkecil', 'Sort smallest first', '小さい順に並べ替え'),
+    ('Bandingkan dengan tahun lalu', 'Compare with last year', '前年と比較'),
+    ('Tampilkan label', 'Show labels', 'ラベルを表示'),
+    ('Sembunyikan label', 'Hide labels', 'ラベルを非表示'),
+    ('Hapus semua filter', 'Clear all filters', 'すべてのフィルターを解除'),
+    ('Usulan AI.', 'AI suggestion.', 'AI の提案です。'),
+    ('Perbandingan tahun lalu butuh chart Garis/Area/Batang dengan satu dimensi waktu.',
+     'Comparing with last year needs a Line/Area/Bar chart with one time dimension.',
+     '前年比較には、時間ディメンションが1つの折れ線／エリア／棒グラフが必要です。'),
+    ('AI: Jenis chart diubah', 'AI: chart type changed', 'AI：チャート種類を変更'),
+    ('AI: Rak Kolom diubah', 'AI: Columns shelf changed', 'AI：列シェルフを変更'),
+    ('AI: Rak Baris diubah', 'AI: Rows shelf changed', 'AI：行シェルフを変更'),
+    ('AI: Warna diubah', 'AI: Color changed', 'AI：色を変更'),
+    ('AI: Ukuran diubah', 'AI: Measure changed', 'AI：メジャーを変更'),
+    ('AI: Label diubah', 'AI: Labels changed', 'AI：ラベルを変更'),
+    ('AI: Filter diubah', 'AI: Filter changed', 'AI：フィルターを変更'),
+    ('AI: Urutan diubah', 'AI: Sort order changed', 'AI：並び順を変更'),
+    ('AI: Batas baris diubah', 'AI: Row limit changed', 'AI：行数の上限を変更'),
+    ('AI: Kalkulasi diubah', 'AI: Calculation changed', 'AI：計算を変更'),
+    # Studio: Wawasan (pesan tetap)
+    ('Wawasan tidak dapat dihitung untuk susunan ini.', 'Insights cannot be calculated for this layout.', 'この構成ではインサイトを計算できません。'),
+    ('Wawasan muncul bila ada minimal satu dimensi dan satu ukuran di lembar.',
+     'Insights appear when the worksheet has at least one dimension and one measure.',
+     'ワークシートにディメンションとメジャーが1つ以上あるとインサイトが表示されます。'),
+    ('Wawasan dimatikan selama "Hitung" bukan Nilai asli, karena nilainya sudah diubah.',
+     'Insights are off while "Calculate" is not Original value, because the values were changed.',
+     '「計算」が元の値でない間は、値が変更されているためインサイトは無効です。'),
+    ('Data belum cukup untuk wawasan: hanya ada satu baris.', 'Not enough data for insights: there is only one row.',
+     'インサイトに十分なデータがありません：行が1つだけです。'),
+    ('Data belum cukup untuk membandingkan periode: baru satu periode.', 'Not enough data to compare periods: only one period so far.',
+     '期間を比較するにはデータが不足しています：期間が1つだけです。'),
+    ('Tidak ada kategori yang cukup data untuk dibandingkan antar periode.', 'No category has enough data to compare between periods.',
+     '期間間で比較できるだけのデータを持つカテゴリがありません。'),
+    ('Wawasan tersedia untuk satu dimensi, atau satu dimensi waktu + satu dimensi kategori.',
+     'Insights are available for one dimension, or one time dimension + one category dimension.',
+     'インサイトは、ディメンション1つ、または時間ディメンション1つ＋カテゴリディメンション1つで利用できます。'),
+    ('Belum ada temuan yang menonjol dari data ini.', 'No standout findings in this data yet.', 'このデータには目立った発見はまだありません。'),
+    ('Perubahan terakhir', 'Latest change', '直近の変化'),
+    ('Pertumbuhan tercepat', 'Fastest growth', '最も速い成長'),
+]
+
+# Pola kalimat dinamis Fase 2 (regex yang sama dipakai i18n.js: $1.. = isi tangkapan). Urutan penting: yang lebih panjang dulu.
+_N = r'(\S+(?: (?:triliun|miliar|juta))?)'      # angka ringkas: 12.500 / 1,2 miliar
+POLA_FASE2 = [
+    # Wawasan: judul kartu
+    ('^Porsi terbesar · (.+)$', 'Largest share · $1', '最大シェア · $1'),
+    ('^Tertinggi · (.+)$', 'Highest · $1', '最高 · $1'),
+    ('^Puncak · (.+)$', 'Peak · $1', 'ピーク · $1'),
+    ('^Pertumbuhan tercepat · (.+)$', 'Fastest growth · $1', '最も速い成長 · $1'),
+    # Wawasan: kalimat kartu
+    (r'^(.+?) adalah (.+?) terbesar pada (.+?): ' + _N + r' atau (\S+%) dari total ' + _N + r'\. Tiga teratas menyumbang (\S+%)\.$',
+     '$1 is the largest $2 in $3: $4, or $5 of the total $6. The top three contribute $7.',
+     '$3の最大の $2 は $1：$4（合計 $6 の $5）。上位3件で $7 を占めます。'),
+    (r'^(.+?) adalah (.+?) terbesar: ' + _N + r' atau (\S+%) dari total ' + _N + r'\. Tiga teratas menyumbang (\S+%)\.$',
+     '$1 is the largest $2: $3, or $4 of the total $5. The top three contribute $6.',
+     '$1 が最大の $2：$3（合計 $5 の $4）。上位3件で $6 を占めます。'),
+    (r'^(.+?) adalah (.+?) terbesar pada (.+?): ' + _N + r' atau (\S+%) dari total ' + _N + r'\.$',
+     '$1 is the largest $2 in $3: $4, or $5 of the total $6.', '$3の最大の $2 は $1：$4（合計 $6 の $5）。'),
+    (r'^(.+?) adalah (.+?) terbesar: ' + _N + r' atau (\S+%) dari total ' + _N + r'\.$',
+     '$1 is the largest $2: $3, or $4 of the total $5.', '$1 が最大の $2：$3（合計 $5 の $4）。'),
+    (r'^(.+?) adalah (.+?) dengan (.+?) tertinggi pada (.+?): ' + _N + r'\.$',
+     '$1 is the $2 with the highest $3 in $4: $5.', '$4で $3 が最も高い $2 は $1：$5。'),
+    (r'^(.+?) adalah (.+?) dengan (.+?) tertinggi: ' + _N + r'\.$',
+     '$1 is the $2 with the highest $3: $4.', '$1 は $3 が最も高い $2：$4。'),
+    (r'^(.+?) tertinggi ada di (.+?): ' + _N + r'\.$', 'Highest $1 is in $2: $3.', '$1 の最高値は $2：$3。'),
+    (r'^(.+?) naik (\S+%) dari (.+?) \((.+?)\) ke (.+?) \((.+?)\)\.$',
+     '$1 rose $2 from $3 ($4) to $5 ($6).', '$1 は $3（$4）から $5（$6）へ $2 上昇。'),
+    (r'^(.+?) turun (\S+%) dari (.+?) \((.+?)\) ke (.+?) \((.+?)\)\.$',
+     '$1 fell $2 from $3 ($4) to $5 ($6).', '$1 は $3（$4）から $5（$6）へ $2 下落。'),
+    (r'^Lonjakan terbesar: (\S+%) dari (.+?) \((.+?)\) ke (.+?) \((.+?)\)\.$',
+     'Biggest jump: $1 from $2 ($3) to $4 ($5).', '最大の伸び：$2（$3）から $4（$5）へ $1。'),
+    (r'^(.+?) tumbuh tercepat: (\S+%) dari (.+?) \((.+?)\) ke (.+?) \((.+?)\)\.$',
+     '$1 grew fastest: $2 from $3 ($4) to $5 ($6).', '$1 の成長が最速：$3（$4）から $5（$6）へ $2。'),
+    # Wawasan: catatan & pesan dengan angka
+    (r'^Hasil dibatasi (.+?) baris; wawasan hanya dari baris yang tampil\.$',
+     'Results are limited to $1 rows; insights come only from the rows shown.', '結果は $1 行に制限されています。インサイトは表示中の行のみから算出されます。'),
+    (r'^Porsi tidak dihitung: (.+?) bukan agregat yang bisa dijumlahkan \(SUM/COUNT\)\.$',
+     'Share not calculated: $1 is not an additive aggregate (SUM/COUNT).', 'シェアは計算されません：$1 は合計可能な集計（SUM/COUNT）ではありません。'),
+    (r'^Data belum cukup untuk tren: baru (\d+) periode \(butuh minimal (\d+)\)\.$',
+     'Not enough data for a trend: only $1 periods so far (at least $2 needed).', 'トレンドにはデータが不足しています：$1 期間のみ（最低 $2 期間必要）。'),
+    # Perintah cepat
+    (r'^Tampilkan (\d+) teratas$', 'Show top $1', '上位 $1 件を表示'),
+    (r'^Jenis chart: (.+)$', 'Chart type: $1', 'チャート種類：$1'),
+    (r'^Sudah ([A-Z].*)$', 'Already $1', '既に $1 です'),
+    (r"^Nilai '(.+)' tidak ditemukan di kolom lembar ini\.$", "Value '$1' was not found in this worksheet's columns.", "値 '$1' はこのワークシートの列に見つかりません。"),
+    (r"^Nilai '(.+)' tidak ditemukan di kolom (.+)\.$", "Value '$1' was not found in column $2.", "値 '$1' は列 $2 に見つかりません。"),
+    (r"^'(.+)' ada di beberapa kolom\. Pilih satu:$", "'$1' appears in several columns. Choose one:", "'$1' は複数の列にあります。1つ選んでください："),
+    (r'^(.+) butuh (\d+)–(\d+) dimensi dan (\d+)–(\d+) ukuran \(sekarang (\d+) dimensi, (\d+) ukuran\)\.$',
+     '$1 needs $2–$3 dimensions and $4–$5 measures (currently $6 dimensions, $7 measures).',
+     '$1 には $2～$3 個のディメンションと $4～$5 個のメジャーが必要です（現在 ディメンション $6、メジャー $7）。'),
+    (r'^Belum dikenali \(AI juga tidak punya usulan yang sah\)\. Coba:$',
+     'Not recognized (the AI has no valid suggestion either). Try:', '認識できませんでした（AI にも有効な提案がありません）。次を試してください：'),
+    (r'^Belum dikenali\. Coba:$', 'Not recognized. Try:', '認識できませんでした。次を試してください：'),
+]
+
+# Contoh kalimat nyata untuk setiap pola di atas: sps_uji.py menggagalkan bila salah satu tidak lagi diterjemahkan.
+CONTOH_POLA = [
+    'Porsi terbesar · Cabang', 'Tertinggi · Wilayah', 'Puncak · Bulan', 'Pertumbuhan tercepat · Produk',
+    'Jakarta adalah Cabang terbesar pada 2025: 1,2 miliar atau 34,5% dari total 3,5 miliar. Tiga teratas menyumbang 80,1%.',
+    'Jakarta adalah Cabang terbesar: 12.500 atau 34,5% dari total 36.200. Tiga teratas menyumbang 80,1%.',
+    'Jakarta adalah Cabang terbesar pada 2025: 1,2 juta atau 34,5% dari total 3,5 juta.',
+    'Jakarta adalah Cabang terbesar: 12.500 atau 34,5% dari total 36.200.',
+    'Jakarta adalah Cabang dengan Total tertinggi pada 2025: 1,2 juta.',
+    'Jakarta adalah Cabang dengan Total tertinggi: 12.500.',
+    'Total tertinggi ada di 2025-03: 1,2 juta.',
+    'Total naik 12,3% dari 2025-02 (1,1 juta) ke 2025-03 (1,2 juta).',
+    'Total turun 4,0% dari 2025-02 (1,2 juta) ke 2025-03 (1,1 juta).',
+    'Lonjakan terbesar: 25,0% dari 2025-01 (100) ke 2025-02 (125).',
+    'Bandung tumbuh tercepat: 18,2% dari 2024 (1,1 juta) ke 2025 (1,3 juta).',
+    'Hasil dibatasi 1.000 baris; wawasan hanya dari baris yang tampil.',
+    'Porsi tidak dihitung: AVG(Harga) bukan agregat yang bisa dijumlahkan (SUM/COUNT).',
+    'Data belum cukup untuk tren: baru 2 periode (butuh minimal 3).',
+    'Tampilkan 5 teratas', 'Jenis chart: Garis', 'Sudah Garis',
+    "Nilai 'Papua' tidak ditemukan di kolom lembar ini.", "Nilai 'Papua' tidak ditemukan di kolom Provinsi.",
+    "'Jawa' ada di beberapa kolom. Pilih satu:",
+    'Garis butuh 1–2 dimensi dan 1–3 ukuran (sekarang 0 dimensi, 0 ukuran).',
+    'Belum dikenali (AI juga tidak punya usulan yang sah). Coba:', 'Belum dikenali. Coba:',
+]
+
+DAFTAR = CANGKANG + STUDIO + KUERI + ASISTEN + PUSAT + TAHAP2 + TAHAP3 + FASE2
 FOLDER = Path(__file__).resolve().parent / "static" / "bahasa"
 
 
@@ -1460,10 +1655,22 @@ def _tulis(nama: str, baris: list, pola: list, kolom: int) -> int:
     return len(kamus) - 1
 
 
+def terjemah(teks: str, kolom: int) -> str | None:
+    """Tiru SPS.i18n.t() (i18n.js): kamus persis, lalu pola pertama yang cocok. kolom 1 = en, 2 = ja. None = tidak ada terjemahan."""
+    k = rapat(teks)
+    for b in DAFTAR:
+        if rapat(b[0]) == k:
+            return b[kolom]
+    for p in POLA + POLA_FASE2:
+        if re.search(p[0], k):
+            return re.sub(p[0], re.sub(r"\$(\d)", r"\\g<\1>", p[kolom]), k, count=1)
+    return None
+
+
 def buat() -> dict[str, int]:
     """Tulis static/bahasa/en.json, ja.json, superset-id.json."""
     FOLDER.mkdir(parents=True, exist_ok=True)
-    return {"en": _tulis("en", DAFTAR, POLA, 1), "ja": _tulis("ja", DAFTAR, POLA, 2),
+    return {"en": _tulis("en", DAFTAR, POLA + POLA_FASE2, 1), "ja": _tulis("ja", DAFTAR, POLA + POLA_FASE2, 2),
             "superset-id": _tulis("superset-id", SUPERSET, POLA_SUPERSET, 1)}
 
 
