@@ -656,6 +656,23 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"huruf lokal hilang: {berkas}")
         return "Lumen: kontras AA, sudut 12, Inter lokal (400/700)"
 
+    @uji("Asisten AI", "Konteks bersama: objek aktif & filter global masuk instruksi; panel AI melayang (tanpa kolom ketiga)")
+    def _():
+        from pathlib import Path as _P
+        from sps_ai import agen, peran as P
+        k = {"alamat": "/superset/dashboard/1/", "judul": "Latihan", "objek": {"jenis": "Dashboard", "nama": "Latihan Penjualan"},
+             "filter": "wilayah = Jawa Barat; tahun = 2025"}
+        s = agen._sistem(P.PETA_PERAN["analis"], k, "id", None, False)
+        if 'Dashboard "Latihan Penjualan"' not in s or "wilayah = Jawa Barat" not in s:
+            raise RuntimeError("objek aktif / filter global tidak masuk instruksi")
+        s2 = agen._sistem(P.PETA_PERAN["analis"], {"alamat": "/app/", "judul": "x", "filter": "a" * 900}, "id", None, False)
+        if "a" * 301 in s2:
+            raise RuntimeError("filter global tidak dibatasi panjangnya")
+        css = next(c for c in (_P("/app/pythonpath/sps_app/static/app.css"), _P(__file__).resolve().parent / "sps_app/static/app.css") if c.exists()).read_text(encoding="utf-8")
+        if "grid-column: 3" in css or "body.ai-buka { grid-template-columns" in css:
+            raise RuntimeError("panel AI masih kolom ketiga (mengubah lebar isi)")
+        return "objek+filter masuk instruksi (maks 300 huruf); panel melayang"
+
     @uji("Studio", "Dashboard baru (Studio & Asisten AI) memakai filter horizontal")
     def _():
         import json as _json

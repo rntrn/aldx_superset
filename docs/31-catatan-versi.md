@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.5 | **panel Asisten AI melayang** (tidak lagi menyempitkan isi), baris Konteks, dan asisten tahu objek & filter global yang sedang dibuka |
 | 2026.12.18.4 | **pengukur kinerja** otomatis di CI (Beranda & dashboard dingin/hangat, lebar kanvas Studio) |
 | 2026.12.18.3 | **aturan desain chart** untuk Auto chart/dashboard (tanpa sebar 1 gelembung, kode kategori tidak jadi sumbu angka, garis harian dihaluskan, pie hanya 2–6 bagian, batang terurut 15 teratas) + filter dashboard horizontal bawaan |
 | 2026.12.18.2 | kepala dashboard ringkas (aksi tambahan dalam satu menu ⋯), Beranda lebih cepat dibuka (cek versi & persiapan tidak menunggu internet) |
@@ -41,6 +42,25 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.5 · Asisten AI sebagai partner yang melayang (Fase 1, bagian 5)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Asisten AI | Panel kini **melayang** di atas isi sebagai kartu (isi tidak menyempit lagi di layar lebar, dan sedikit diredupkan saat panel terbuka). Di ponsel tetap layar penuh | [10](10-asisten-ai.md) |
+| Asisten AI | Baris **Konteks** di panel: objek yang sedang dibuka (Dashboard, Chart, Studio…) dan filter global yang aktif. Keduanya ikut dikirim ke asisten, sehingga "jelaskan ini" langsung merujuk ke objek yang benar | [10](10-asisten-ai.md) |
+| Asisten AI | Kartu **Rencana perubahan** diberi penanda **+** (tambah), **~** (ubah), **−** (buang) di tiap baris | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

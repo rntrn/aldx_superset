@@ -226,9 +226,12 @@
       if (alamat && kini.startsWith(alamat)) l.reload();
     } catch (e) { /* halaman lain origin */ }
   }
+  // Penanda + / ~ / − di depan tiap baris rencana (tambah, ubah, buang) agar perubahan terbaca sekilas.
+  const jenisBaris = b => (/^\W*(tambah|buat|pasang|add|create|追加|作成)/i.test(b) ? "tambah"
+    : /^\W*(buang|hapus|lepas|remove|delete|削除)/i.test(b) ? "buang" : "ubah");
   function kartuRencana(p) {
     const d = gelembung("usulan rencana-ai", `<b>${esc(t("Rencana perubahan"))}</b>
-      <ul>${p.baris.map(b => `<li>${sebaris(b)}</li>`).join("")}</ul>
+      <ul>${p.baris.map(b => `<li data-jenis="${jenisBaris(b)}">${sebaris(b)}</li>`).join("")}</ul>
       ${(p.peringatan || []).map(w => `<div class="lencana-ai blok">${sebaris(w)}</div>`).join("")}
       <div class="aksi-usulan"></div>`);
     const aksi = d.querySelector(".aksi-usulan");
@@ -405,8 +408,33 @@
 
   // Halaman yang sedang dibuka: alamat, judul, dan teks yang tampil (dari bingkai, satu origin; maks 4.000 huruf).
   // Server hanya meneruskan teks ke model yang boleh menerima data (kirim_data).
+  // Konteks bersama (PK A.1): objek aktif + filter global ikut terkirim, jadi "jelaskan ini" tidak perlu penjelasan ulang.
+  const JENIS_OBJEK = [[/^\/superset\/dashboard\//, "Dashboard"], [/^\/explore\//, "Chart"], [/^\/studio\//, "Studio"],
+    [/^\/tablemodelview\//, "Dataset"], [/^\/sqllab/, "SQL Lab"], [/^\/kueri\//, "Kueri Visual"]];
+  function ringkasFilter() {
+    try {
+      const fg = SPS.filterGlobal && SPS.filterGlobal.baca();
+      if (!fg || !fg.aktif) return "";
+      return Object.entries(fg.filter || {}).slice(0, 6).map(([kol, nil]) => `${kol} = ${[].concat(nil).slice(0, 4).join(", ")}`).join("; ");
+    } catch (e) { return ""; }
+  }
+  function labelKonteks() {
+    const h = SPS.halaman ? SPS.halaman() : {};
+    const jenis = ((JENIS_OBJEK.find(([p]) => p.test(h.alamat || "")) || [])[1]) || (h.alamat === "/app/" ? "Beranda" : "");
+    return {jenis, nama: h.judul || "", filter: ringkasFilter()};
+  }
+  function gambarKonteks() {
+    const el = $("#konteksAi"), k = labelKonteks();
+    if (!k.jenis) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = `<b>${esc(t("Konteks"))}</b><span>${esc(t(k.jenis))}${k.nama && k.jenis !== "Beranda" ? " · " + esc(k.nama) : ""}` +
+      `${k.filter ? " · " + esc(t("Filter")) + ": " + esc(k.filter) : ""}</span>`;
+  }
+
   function konteksHalaman() {
     const k = SPS.halaman ? {...SPS.halaman()} : {};
+    const c = labelKonteks();
+    k.objek = {jenis: c.jenis, nama: c.nama}; if (c.filter) k.filter = c.filter;
     try {
       const f = document.querySelector("iframe#bingkai, .isi iframe");
       const dok = f && !f.hidden && f.contentDocument;
@@ -459,7 +487,7 @@
     const m = teks.match(/^\/([\w-]+)\s*/);
     if (m && peran(m[1])) { pilihPeran(m[1], true); teks = teks.slice(m[0].length).trim(); if (!teks) return; }
     if (!model.length) { layarSambung(); return; }
-    if (!riwayat.length) $("#obrolanAi").innerHTML = "";
+    if (!riwayat.length) $("#obrolanAi").innerHTML = ""; gambarKonteks();
     $("#masukanAi").value = ""; ukurMasukan(); tutupSaran();
     const p = peran(peranAktif);
     gelembung("saya", `${riwayat.length && riwayat.peranTerakhir === peranAktif ? "" : `<span class="label-peran">${esc(p.perintah)}</span>`}${esc(teks)}`);
@@ -528,17 +556,20 @@
     $("#bukaAi").classList.add("aktif");
     if (!(await muat())) { $("#obrolanAi").innerHTML = `<div class="galat-ai">${esc(t("Asisten AI belum bisa dihubungi."))}</div>`; return; }
     if (!riwayat.length && !peranDipilih) peranAktif = peranUntukHalaman();
-    gambarPeran();
+    gambarPeran(); gambarKonteks();
+    clearInterval(pantau); pantau = setInterval(() => terbuka() && !$("#panelAi").classList.contains("mode-sambung") && gambarKonteks(), 1500);
     if (!model.length) return layarSambung();
     if (pertanyaan) kirim(pertanyaan); else setTimeout(() => $("#masukanAi").focus(), 60);
   }
+  let pantau = null;
   function tutup() {
     document.body.classList.remove("ai-buka");
+    clearInterval(pantau);
     $("#panelAi").setAttribute("aria-hidden", "true");
     $("#bukaAi").classList.remove("aktif");
   }
   const terbuka = () => document.body.classList.contains("ai-buka");
-  function baru() { $("#panelAi").classList.remove("mode-sambung"); riwayat = []; peranDipilih = false; peranAktif = peranUntukHalaman(); gambarPeran(); $("#masukanAi").focus(); }
+  function baru() { $("#panelAi").classList.remove("mode-sambung"); riwayat = []; peranDipilih = false; peranAktif = peranUntukHalaman(); gambarPeran(); gambarKonteks(); $("#masukanAi").focus(); }
 
   function pasang() {
     $("#bukaAi").innerHTML = ik("ai");
