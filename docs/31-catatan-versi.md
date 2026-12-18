@@ -65,6 +65,24 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 
 ---
 
+## 2026.12.19.2 · Studio Bebas, paket 2: variabel hidup + AI Direktur Kreatif
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Dashboard & Story | **Variabel hidup**: klik kartu, peta, atau batang yang terikat mengubah judul, angka (KPI), grafik garis, dan narasi (token `{nama} {porsi} {total} {tumbuh} {tempo}`). Pilihan aktif tersimpan bersama kanvas; klik variabel tidak masuk riwayat urungkan | |
+| Dashboard & Story | **AI Direktur Kreatif**: dari suasana/cerita yang ditulis pengguna, AI mengusulkan palet, font, dan judul dengan varian Gelap/Terang/Kontras. Hanya kolom dataset yang nyata, kontras teks dikoreksi server hingga ≥ 4,5:1, model lokal lebih dulu, tanpa model memakai mode kata kunci, satu klik bisa diurungkan | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
 ## 2026.12.19.1 · Studio Bebas, paket 1: fondasi kanvas objek
 
 ### Baru
