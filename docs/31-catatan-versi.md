@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.20 | **Ctrl K mengenal 6 tujuan**: nama menu lama & sinonim (mis. 'alur', 'sumber') menemukan tempat barunya, hasil bertanda 'Tujuan › Halaman' |
 | 2026.12.18.19 | **pemilih jenis chart Studio jadi popover**: ikon + nama jenis yang cocok dengan kolom di rak, bisa dengan keyboard (panah/Enter/Esc), terang & gelap, id/en/ja |
 | 2026.12.18.18 | **perintah cepat Studio dengan AI**: kalimat bebas yang tidak dikenali diteruskan ke AI lokal, ditandai 'disarankan AI' + alasan |
 | 2026.12.18.16 | **bilah perintah cepat Studio**: ketik 'urutkan dari terbesar', '5 teratas', 'jadikan garis', 'hanya Jawa Barat' |
@@ -55,6 +56,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.20 · Ctrl K mengindeks tujuan & nama lama (Fase 2, PK 2.4)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Navigasi | Palet **Ctrl K** kini memuat 6 **tujuan** (Beranda, Data, Analisis, Dashboard, Asisten, Kelola; hanya yang boleh dilihat pengguna) di samping semua halaman. Tiap halaman bertanda **Tujuan › Halaman** (mis. *Data › Persiapan data*), sehingga mengetik nama tujuan menampilkan seluruh isinya | |
+| Navigasi | Nama lama dan sinonim ikut dicari (mis. *alur*, *pipeline* → Persiapan data; *sumber* → Hubungkan data; *rls* → Hak akses data; *embed* → Sematkan). Nama Indonesia asli tetap dicari walau antarmuka berbahasa Inggris/Jepang | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
