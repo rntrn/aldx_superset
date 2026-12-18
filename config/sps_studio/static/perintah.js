@@ -1,6 +1,6 @@
 /* Studio Visual — bilah perintah cepat (Fase 2, PK 2.8).
    Kalimat pendek -> /studio/api/perintah -> spec baru dipasang ke lembar (lembar.js), lengkap dengan tombol Urungkan.
-   Kalimat tidak dikenali tidak mengubah apa pun dan menampilkan contoh. */
+   Kalimat yang tidak dikenali pengurai cepat diteruskan ke AI (ditandai 'disarankan AI' + alasan); gagal = contoh. */
 (function () {
   "use strict";
   const $ = s => document.querySelector(s);
@@ -15,7 +15,7 @@
     if (!L || !L.ambilSpec) return;
     const spec = L.ambilSpec();
     if (!spec.dataset_id) { tampil("Pilih sumber data dulu."); return; }
-    tampil("Memproses…");
+    tampil("Memproses… (kalimat bebas bisa memakai AI, beberapa detik)");
     let j;
     try { j = await Studio.api("/studio/api/perintah", {spec, teks}); }
     catch (e) { tampil(`<span style="color:var(--merah)">${esc(e.message)}</span>`); return; }
@@ -23,7 +23,8 @@
       sebelum = spec;
       L.pasangSpec(j.spec);
       kotak.value = "";
-      tampil(`<b>Dilakukan:</b> ${j.perubahan.map(esc).join("; ")} <button type="button" class="kedua kecil" id="urungkanPerintah">Urungkan</button>`);
+      const ai = j.ai ? ` <span class="chipRagu" title="Model: ${esc(j.model || "")}">disarankan AI</span> <i>${esc(j.alasan || "")}</i>` : "";
+      tampil(`<b>${j.ai ? "Disarankan AI" : "Dilakukan"}:</b> ${j.perubahan.map(esc).join("; ")}${ai} <button type="button" class="kedua kecil" id="urungkanPerintah">Urungkan</button>`);
     }
     for (const r of j.ragu || []) {
       tampil((info.innerHTML.startsWith("<b>") ? info.innerHTML + " · " : "") + esc(r.pesan) +
@@ -31,7 +32,7 @@
       info.querySelectorAll("[data-pilih]").forEach(b => b.onclick = () => kirim("filter " + b.dataset.pilih));
     }
     if (!j.dikenali) {
-      tampil(`Belum dikenali. Coba: ${(j.contoh || []).map(c => `<button type="button" class="chipRagu" data-contoh="${esc(c)}">${esc(c)}</button>`).join(" ")}`);
+      tampil(`Belum dikenali${j.ai === false ? "" : " (AI juga tidak punya usulan yang sah)"}. Coba: ${(j.contoh || []).map(c => `<button type="button" class="chipRagu" data-contoh="${esc(c)}">${esc(c)}</button>`).join(" ")}`);
       info.querySelectorAll("[data-contoh]").forEach(b => b.onclick = () => { kotak.value = b.dataset.contoh; kotak.focus(); });
     }
   }

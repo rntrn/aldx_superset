@@ -768,6 +768,45 @@ def jalankan_semua() -> None:
             raise RuntimeError("kalimat tak dikenali harus tanpa perubahan + 3 contoh")
         return "8 pola diuji (id/en); spec asli tak berubah; tak dikenali -> 3 contoh"
 
+    @uji("Studio", "Perintah AI: kalimat bebas -> usulan model divalidasi (kolom/nilai/kunci), gagal = jujur tanpa ubah")
+    def _():
+        from sps_studio import perintah_ai as pa
+        from sps_ai import llm, pengaturan
+        class K:  # kolom/metrik tiruan
+            def __init__(s, n): s.column_name = s.metric_name = n
+        class T: columns = [K("wilayah"), K("total")]; metrics = []
+        nilai = lambda kol: ["Jawa Barat", "Jakarta"] if kol == "wilayah" else []
+        spec = {"dataset_id": 1, "tanda": "batang", "urut": "", "filter": []}
+        baru, p = pa.terapkan_usulan({"ubah": {"urut": "turun", "filter": [{"field": "WILAYAH", "op": "IN", "nilai": ["jakarta"]}]}}, spec, T, nilai)
+        if baru["urut"] != "turun" or baru["filter"][0]["nilai"] != ["Jakarta"] or baru["filter"][0]["field"] != "wilayah" or spec["urut"] != "":
+            raise RuntimeError(f"usulan sah gagal: {baru}")
+        for buruk in ({"ubah": {"kolom": [{"field": "gaji", "peran": "dimensi"}]}}, {"ubah": {"filter": [{"field": "wilayah", "nilai": ["Mars"]}]}},
+                      {"ubah": {"judul": "x"}}, {"ubah": "x"}):
+            try:
+                pa.terapkan_usulan(buruk, spec, T, nilai)
+            except ValueError:
+                continue
+            raise RuntimeError(f"usulan tak sah lolos: {buruk}")
+        asli = (pengaturan.muat, llm.chat)
+        model = pengaturan.ModelAI("m", "Stub", "http://x", "x", "", True)
+        pengaturan.muat = lambda *a, **k: type("A", (), {"model": [model], "batas_untuk": lambda s, m: 5})()
+        try:
+            llm.chat = lambda *a, **k: {"content": '```json\n{"ubah": {"batas": 3, "urut": "turun"}, "alasan": "Top 3."}\n```'}
+            h = pa.sarankan("bisa kasih 3 saja", spec, T, nilai, "uji")
+            if not h or h["spec"]["batas"] != 3 or h["alasan"] != "Top 3." or h["model"] != "Stub":
+                raise RuntimeError(f"jalur AI stub gagal: {h}")
+            for jawab in ("bukan json", '{"ubah": {"kolom": [{"field": "gaji", "peran": "dimensi"}]}}', '{"ubah": {}}'):
+                llm.chat = lambda *a, _j=jawab, **k: {"content": _j}
+                if pa.sarankan("apa saja", spec, T, nilai, "uji") is not None:
+                    raise RuntimeError(f"jawaban buruk harus None: {jawab}")
+            def mati(*a, **k): raise llm.GagalModel("timeout")
+            llm.chat = mati
+            if pa.sarankan("apa saja", spec, T, nilai, "uji") is not None:
+                raise RuntimeError("model gagal harus None")
+        finally:
+            pengaturan.muat, llm.chat = asli
+        return "usulan sah diterima; kolom/nilai/kunci asing, JSON rusak, kosong, model gagal -> None"
+
     @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
     def _():
         from pathlib import Path as _P
