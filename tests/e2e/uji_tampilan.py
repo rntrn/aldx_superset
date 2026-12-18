@@ -59,7 +59,15 @@ def uji_login_dan_beranda(hal: Page) -> str:
     href = hal.get_attribute("#versiBeranda a", "href") or ""
     periksa("/releases/tag/v" in href, f"versi Beranda tidak menaut ke rilis: {href}")
     menu = hal.locator(".nav a").count()
-    periksa(menu >= 15, f"menu terlalu sedikit: {menu}")
+    if hal.evaluate("document.body.classList.contains('rel')"):                  # rel 6 tujuan: Admin melihat semuanya
+        periksa(menu >= 6, f"rel tujuan terlalu sedikit: {menu}")
+        hal.click('.nav a[data-tujuan="data"]')
+        hal.wait_for_selector("#tabTujuan:not([hidden]) a", timeout=TUNGGU_MS)
+        periksa(hal.locator("#tabTujuan a").count() >= 3, "tab tujuan Data terlalu sedikit")
+        hal.goto(f"{URL}/app/")
+        hal.wait_for_selector("#versiBeranda a", timeout=TUNGGU_MS)
+    else:
+        periksa(menu >= 15, f"menu terlalu sedikit: {menu}")
     return f"{menu} menu; versi menaut {href.rsplit('/', 1)[-1]}"
 
 

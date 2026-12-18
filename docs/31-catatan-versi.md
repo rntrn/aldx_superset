@@ -18,6 +18,12 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.15 | **Studio tiga bagian**: rak data (bisa dilipat), kanvas lebih lebar, inspektur bertab Tampilan / Filter / Analitik |
+| 2026.12.18.14 | uji tampilan CI disesuaikan dengan rel menu (tanpa perubahan perilaku aplikasi) |
+| 2026.12.18.13 | **Beranda baru**: kalimat status isi ALDx, 4 contoh pertanyaan AI menurut peran, 3 terakhir dibuka, ruang Wawasan |
+| 2026.12.18.12 | label rel menu (mis. "Dashboard") tidak lagi terpotong |
+| 2026.12.18.11 | **rel menu 6 tujuan**: menu samping jadi satu ikon per tujuan, item lama menjadi tab di atas halaman (bisa kembali ke menu klasik) |
+| 2026.12.18.10 | **Fase 2 dimulai**: fondasi model navigasi 6 tujuan (Beranda, Data, Analisis, Dashboard, Asisten, Kelola); menu belum berubah tampilan |
 | 2026.12.18.9 | terjemahan baris Konteks; panduan panel AI melayang & filter global satu kali muat diperbarui |
 | 2026.12.18.8 | huruf **Inter variabel** penuh (semua berat 100–900, dibundel lokal) |
 | 2026.12.18.7 | halaman Superset (daftar, modal, menu, Explore, SQL Lab) bergaya Lumen; uji visual 6 halaman × terang/gelap di CI |
@@ -46,6 +52,110 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.15 · Studio tiga bagian (Fase 2, bagian 4)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Studio | Tab **Lembar kerja** kini tiga bagian: **rak data** di kiri (220 px, bisa dilipat jadi 48 px; memuat sumber data, hierarki, dimensi, ukuran, dan chart tersimpan), **kanvas** di tengah, dan **inspektur** di kanan (244 px) dengan tab **Tampilan** (Marks, Tampilkan saya, Saran), **Filter**, dan **Analitik**. Kanvas jauh lebih lebar di layar 1280 px. Cara kerja seret-lepas dan spesifikasi lembar tidak berubah | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.18.14 · Uji tampilan mengikuti rel menu
+
+### Diperbaiki
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Pengujian | `uji_tampilan.py` menghitung item rel (6 tujuan) dan memeriksa tab tujuan Data, bukan lagi 15+ item menu lama. Tanpa perubahan perilaku aplikasi | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull` |
+
+---
+
+## 2026.12.18.13 · Beranda baru (Fase 2, bagian 3)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Beranda | Di bawah salam ada kalimat status (jumlah dashboard, chart, dataset). Empat **contoh pertanyaan** untuk Asisten AI menyesuaikan peran (pembuat, pembaca saja, Admin) dan langsung membuka panel AI. Bagian **Lanjutkan** menampilkan 3 yang terakhir dibuka. Kartu **Wawasan** disiapkan sebagai ruang kosong bertanda (diisi di fase berikutnya) | [22](22-cangkang-aplikasi.md) |
+| Bahasa | Semua teks baru tersedia dalam Inggris & Jepang | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.18.12 · Label rel tidak terpotong
+
+### Diperbaiki
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Cangkang | Label di rel menu (mis. "Dashboard") muat penuh: huruf 10 px dan ruang sisi rel dipersempit | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.18.11 · Rel menu 6 tujuan (Fase 2, bagian 2)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Cangkang | Di layar lebar, menu samping kini **rel 68 px**: satu ikon per tujuan (Beranda, Data, Analisis, Dashboard, Asisten, Kelola; hanya yang boleh dilihat akun itu). Halaman lain dalam tujuan yang sama tampil sebagai **tab** di atas isi (mis. Data: Dataset, Persiapan data, Jejak data…). Alamat, izin, dan tautan lama tidak berubah; ponsel tetap memakai laci menu lama | [22](22-cangkang-aplikasi.md) |
+| Cangkang | Kembali ke menu lama kapan saja: **Ctrl K › Ganti tampilan menu** atau buka `/app/?nav=klasik` (`?nav=rel` untuk rel lagi) | [22](22-cangkang-aplikasi.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.18.10 · Fondasi navigasi 6 tujuan (Fase 2, bagian 1)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Cangkang | Setiap item menu kini punya **tujuan**: Beranda, Data, Analisis, Dashboard, Asisten, atau Kelola (`SPS.tujuan`). Id, alamat, izin, dan tautan `/app/?p=…` lama **tidak berubah**; tampilan menu belum berubah. Rel kiri satu-ikon-per-tujuan dan tab di halaman tujuan menyusul di versi berikutnya | [22](22-cangkang-aplikasi.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

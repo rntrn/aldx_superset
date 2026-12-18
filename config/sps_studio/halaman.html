@@ -196,6 +196,14 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 .pkartu .v .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sqlbox{white-space:pre-wrap;font-family:'IBM Plex Mono',Consolas,monospace;font-size:11.5px;background:#0F1A33;color:#E6EBF1;border-radius:8px;padding:10px;display:none;max-height:220px;overflow:auto}
 .sqlbox.tampil{display:block}
+/* ---------- Tiga bagian (Fase 2, PK 2.6): rak data | kanvas | inspektur ---------- */
+.panelData.lipat{width:48px!important;padding:12px 6px;overflow:hidden}
+.panelData.lipat>*:not(.judulPanel){display:none}
+.panelData.lipat .judulPanel{font-size:0;margin:0}.panelData.lipat #lipatRak{font-size:13px;transform:rotate(180deg)}
+.tabInsp{display:flex;gap:2px;margin:-4px -4px 10px;border-bottom:1px solid var(--garis);position:sticky;top:-12px;background:var(--panel);z-index:2;padding-top:4px}
+.tabInsp button{flex:1;border:0;background:none;padding:8px 4px;font:inherit;font-weight:600;color:var(--redup);cursor:pointer;border-bottom:2px solid transparent}
+.tabInsp button.aktif{color:var(--teks);border-bottom-color:var(--aksen,var(--merah))}
+.paneInsp{display:none}.paneInsp.aktif{display:block}
 /* ---------- Layar kecil (tablet tegak & ponsel): panel ditumpuk, halaman bergulir ---------- */
 @media (max-width:900px){
   section.aktif{flex-direction:column;overflow-y:auto}
@@ -219,8 +227,8 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 
 <!-- ===================== LEMBAR KERJA ===================== -->
 <section id="lembar" class="aktif">
-  <div class="panel panelData" style="width:240px;flex:none" id="panelData">
-    <div class="judulPanel">Sumber data</div>
+  <div class="panel panelData" style="width:220px;flex:none" id="panelData">
+    <div class="judulPanel judulAksi">Sumber data <button type="button" class="kecil" id="lipatRak" title="Lipat / bentangkan rak data" aria-label="Lipat rak data">‹</button></div>
     <select id="pilihDataset"></select>
     <input type="text" id="cariBidang" placeholder="Cari kolom" style="margin-top:8px">
     <div class="judulPanel judulAksi">Hierarki <button class="kecil" id="tambahHierarki" title="Gabungkan beberapa kolom bertingkat, mis. Provinsi › Kab/Kota › Kecamatan › Kelurahan">+ Hierarki</button></div>
@@ -228,38 +236,10 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
     <div class="judulPanel judulAksi">Dimensi <button class="kecil" id="tambahDimensi" title="Dimensi baru dari rumus per baris, mis. kelompok harga">+ Dimensi</button></div><div id="daftarDimensi"></div>
     <div class="judulPanel judulAksi">Ukuran <button class="kecil" id="tambahUkuran" title="Ukuran baru dari rumus agregat, mis. SUM(laba) / SUM(penjualan)">+ Ukuran</button></div><div id="daftarUkuran"></div>
     <p class="ket" style="margin-top:14px">Seret kolom ke rak. Klik dua kali untuk menambah cepat. Seret pil kembali ke sini untuk membuang. Seret dimensi ke atas dimensi lain = hierarki baru.</p>
-  </div>
-  <div class="panel marks" style="width:200px;flex:none">
-    <div class="judulPanel">Filter</div>
-    <div class="rak vertikal" data-rak="filter" data-petunjuk="Seret kolom untuk menyaring" id="rakFilter"></div>
-    <div class="judulPanel">Marks</div>
-    <select id="pilihTanda"></select>
-    <div style="margin-top:8px">
-      <div class="barisRak"><label>Warna</label><div class="rak" data-rak="warna" data-petunjuk="Seret ke sini"></div></div>
-      <div class="barisRak"><label>Ukuran</label><div class="rak" data-rak="ukuran" data-petunjuk="Seret ke sini"></div></div>
-      <div class="barisRak"><label>Label</label><label style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--teks)"><input type="checkbox" id="pakaiLabel"> Tampilkan nilai</label></div>
-      <div class="barisRak"><label title="Kalkulasi cepat untuk Garis/Area/Batang dengan satu dimensi">Hitung</label><select id="pilihKalkulasi">
-        <option value="">Nilai asli</option><option value="persen_total">% dari total</option><option value="kumulatif">Kumulatif (berjalan)</option>
-        <option value="yoy">% vs tahun lalu (YoY)</option></select></div>
-      <div class="barisRak" title="What-if: geser untuk melihat grafik bila ukuran ini naik/turun sekian persen. Tidak mengubah data; ikut tersimpan hanya bila 'Simpan sebagai skenario' dicentang."><label>Simulasi</label>
-        <select id="simUkuran" style="flex:1;min-width:0"></select><input type="range" id="simPersen" min="-50" max="100" step="5" value="0" style="flex:1;min-width:60px;padding:0"><span id="simNilai" style="min-width:42px;text-align:right">0%</span></div>
-      <div class="barisRak" id="barisSimSimpan" title="Centang agar skenario ikut tersimpan ke chart: ukuran itu dihitung ulang di database sebagai (agregat) × faktor, berlabel mis. 'SUM(total) (+10%)'."><label></label><label style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--teks)"><input type="checkbox" id="simSimpan"> Simpan sebagai skenario</label></div>
-      <div class="barisRak" id="barisSkala"><label>Tabel</label><label style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--teks)"><input type="checkbox" id="pakaiSkala"> Skala warna sel</label></div>
-      <div class="barisRak" id="barisAmbang" title="Format bersyarat untuk ukuran pertama: hijau ▲ bila nilai ≥ angka kiri, merah ▼ bila ≤ angka kanan. Ikut tersimpan ke chart."><label>Ambang</label>
-        <input type="number" id="ambangAtas" placeholder="Hijau ≥" step="any" style="flex:1;min-width:0"><input type="number" id="ambangBawah" placeholder="Merah ≤" step="any" style="flex:1;min-width:0"></div>
-    </div>
-    <div class="judulPanel">Analitik</div>
-    <div class="analitik" id="panelAnalitik">
-      <label><input type="checkbox" id="anRamalan"> Ramalan <input type="number" id="anPeriode" min="1" max="36" value="6"> periode</label>
-      <label><input type="checkbox" id="anTren"> Garis tren</label>
-      <label><input type="checkbox" id="anAnomali"> Tandai anomali</label>
-      <label title="Rata-rata N periode terakhir: meredam naik-turun agar arah terlihat"><input type="checkbox" id="anGerak"> Rata bergerak <input type="number" id="anJendela" min="2" max="24" value="3"></label>
-      <label title="Garis mendatar di nilai rata-rata seluruh periode"><input type="checkbox" id="anRata"> Garis rata-rata</label>
-      <label title="Garis mendatar di nilai tengah (tidak terpengaruh nilai ekstrem)"><input type="checkbox" id="anMedian"> Garis median</label>
-      <label title="Tandai periode dengan nilai tertinggi dan terendah"><input type="checkbox" id="anEkstrem"> Tertinggi &amp; terendah</label>
-      <label title="Garis mendatar di nilai sasaran Anda, mis. 25000000"><input type="checkbox" id="anTarget"> Target <input type="number" id="anNilaiTarget" class="lebar" placeholder="nilai"></label>
-      <p class="ket" id="anKet">Untuk Garis, Area, atau Batang dengan satu dimensi berurutan (mis. bulan).</p>
-      <button class="kedua kecil" id="anSiapkan" hidden>Siapkan agar analitik aktif</button>
+    <div class="isiRak">
+    <div class="judulPanel">Chart tersimpan</div>
+    <input type="text" id="cariLembar" placeholder="Cari chart…" style="width:100%;margin-bottom:4px">
+    <div class="daftarKecil" id="daftarLembar"></div>
     </div>
   </div>
   <div class="kanvas">
@@ -281,15 +261,50 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
     <div class="tabelData" id="tabelData" data-ekspor="Data lembar kerja"></div>
     <div class="status" id="statusLembar"></div>
   </div>
-  <div class="panel" style="width:236px;flex:none;border-right:0;border-left:1px solid var(--garis)">
+  <div class="panel marks inspektur" id="inspektur" style="width:244px;flex:none;border-right:0;border-left:1px solid var(--garis)">
+    <div class="tabInsp" role="tablist"><button type="button" data-insp="tampilan" class="aktif">Tampilan</button><button type="button" data-insp="filter">Filter</button><button type="button" data-insp="analitik">Analitik</button></div>
+    <div class="paneInsp aktif" data-pane="tampilan">
+    <div class="judulPanel">Marks</div>
+    <select id="pilihTanda"></select>
+    <div style="margin-top:8px">
+      <div class="barisRak"><label>Warna</label><div class="rak" data-rak="warna" data-petunjuk="Seret ke sini"></div></div>
+      <div class="barisRak"><label>Ukuran</label><div class="rak" data-rak="ukuran" data-petunjuk="Seret ke sini"></div></div>
+      <div class="barisRak"><label>Label</label><label style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--teks)"><input type="checkbox" id="pakaiLabel"> Tampilkan nilai</label></div>
+      <div class="barisRak"><label title="Kalkulasi cepat untuk Garis/Area/Batang dengan satu dimensi">Hitung</label><select id="pilihKalkulasi">
+        <option value="">Nilai asli</option><option value="persen_total">% dari total</option><option value="kumulatif">Kumulatif (berjalan)</option>
+        <option value="yoy">% vs tahun lalu (YoY)</option></select></div>
+      <div class="barisRak" title="What-if: geser untuk melihat grafik bila ukuran ini naik/turun sekian persen. Tidak mengubah data; ikut tersimpan hanya bila 'Simpan sebagai skenario' dicentang."><label>Simulasi</label>
+        <select id="simUkuran" style="flex:1;min-width:0"></select><input type="range" id="simPersen" min="-50" max="100" step="5" value="0" style="flex:1;min-width:60px;padding:0"><span id="simNilai" style="min-width:42px;text-align:right">0%</span></div>
+      <div class="barisRak" id="barisSimSimpan" title="Centang agar skenario ikut tersimpan ke chart: ukuran itu dihitung ulang di database sebagai (agregat) × faktor, berlabel mis. 'SUM(total) (+10%)'."><label></label><label style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--teks)"><input type="checkbox" id="simSimpan"> Simpan sebagai skenario</label></div>
+      <div class="barisRak" id="barisSkala"><label>Tabel</label><label style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--teks)"><input type="checkbox" id="pakaiSkala"> Skala warna sel</label></div>
+      <div class="barisRak" id="barisAmbang" title="Format bersyarat untuk ukuran pertama: hijau ▲ bila nilai ≥ angka kiri, merah ▼ bila ≤ angka kanan. Ikut tersimpan ke chart."><label>Ambang</label>
+        <input type="number" id="ambangAtas" placeholder="Hijau ≥" step="any" style="flex:1;min-width:0"><input type="number" id="ambangBawah" placeholder="Merah ≤" step="any" style="flex:1;min-width:0"></div>
+    </div>
     <div class="judulPanel">Tampilkan saya</div>
     <div class="showme" id="showme"></div>
     <div class="butuh" id="butuh"></div>
     <div class="judulPanel">Saran dari data</div>
     <div class="daftarKecil" id="saranData"><div class="ket">Pilih sumber data.</div></div>
-    <div class="judulPanel">Chart tersimpan</div>
-    <input type="text" id="cariLembar" placeholder="Cari chart…" style="width:100%;margin-bottom:4px">
-    <div class="daftarKecil" id="daftarLembar"></div>
+    </div>
+    <div class="paneInsp" data-pane="filter">
+    <div class="judulPanel">Filter</div>
+    <div class="rak vertikal" data-rak="filter" data-petunjuk="Seret kolom untuk menyaring" id="rakFilter"></div>
+    </div>
+    <div class="paneInsp" data-pane="analitik">
+    <div class="judulPanel">Analitik</div>
+    <div class="analitik" id="panelAnalitik">
+      <label><input type="checkbox" id="anRamalan"> Ramalan <input type="number" id="anPeriode" min="1" max="36" value="6"> periode</label>
+      <label><input type="checkbox" id="anTren"> Garis tren</label>
+      <label><input type="checkbox" id="anAnomali"> Tandai anomali</label>
+      <label title="Rata-rata N periode terakhir: meredam naik-turun agar arah terlihat"><input type="checkbox" id="anGerak"> Rata bergerak <input type="number" id="anJendela" min="2" max="24" value="3"></label>
+      <label title="Garis mendatar di nilai rata-rata seluruh periode"><input type="checkbox" id="anRata"> Garis rata-rata</label>
+      <label title="Garis mendatar di nilai tengah (tidak terpengaruh nilai ekstrem)"><input type="checkbox" id="anMedian"> Garis median</label>
+      <label title="Tandai periode dengan nilai tertinggi dan terendah"><input type="checkbox" id="anEkstrem"> Tertinggi &amp; terendah</label>
+      <label title="Garis mendatar di nilai sasaran Anda, mis. 25000000"><input type="checkbox" id="anTarget"> Target <input type="number" id="anNilaiTarget" class="lebar" placeholder="nilai"></label>
+      <p class="ket" id="anKet">Untuk Garis, Area, atau Batang dengan satu dimensi berurutan (mis. bulan).</p>
+      <button class="kedua kecil" id="anSiapkan" hidden>Siapkan agar analitik aktif</button>
+    </div>
+    </div>
   </div>
 </section>
 
@@ -354,6 +369,7 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 <script nonce="{{ csp_nonce() }}" src="/studio/static/umum.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/grafik.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/lembar.js"></script>
+<script nonce="{{ csp_nonce() }}" src="/studio/static/tata.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/dasbor.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/prep.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/app/static/ekspor.js"></script>
