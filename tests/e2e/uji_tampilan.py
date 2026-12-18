@@ -75,10 +75,10 @@ def uji_studio(hal: Page) -> str:
     hal.goto(f"{URL}/studio/")
     f = bingkai(hal, "/studio/")
     f.wait_for_selector("#daftarDimensi, .daftarBidang, #pilihTanda", timeout=TUNGGU_MS)
-    f.select_option("#pilihTanda", "tabel")
+    f.select_option("#pilihTanda", "tabel", force=True)   # seleksi asli disembunyikan; popover memakainya
     f.wait_for_timeout(500)
     periksa(f.is_visible("#barisAmbang"), "baris Ambang tidak tampil untuk Tabel")
-    f.select_option("#pilihTanda", "garis")
+    f.select_option("#pilihTanda", "garis", force=True)
     f.wait_for_timeout(500)
     periksa(not f.is_visible("#barisAmbang"), "baris Ambang tampil untuk Garis")
     jenis = f.locator("#pilihTanda option").count()

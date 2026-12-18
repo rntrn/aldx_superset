@@ -254,6 +254,8 @@ STUDIO = [
     ('ke rak Kolom dan', 'to the Columns shelf and', 'を列シェルフに、'),
     ('ke rak Baris.', 'to the Rows shelf.', 'を行シェルフにドラッグします。'),
     ('Tampilkan saya', 'Show me', '表示形式'),
+    ('Jenis chart', 'Chart type', 'チャートの種類'),
+    ('Ganti jenis chart', 'Change chart type', 'チャートの種類を変更'),
     ('Angka', 'Numbers', '数値'),
     ('Angka besar', 'Big number', '大きな数値'),
     ('Angka + tren', 'Number + trend', '数値＋トレンド'),

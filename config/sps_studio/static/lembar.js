@@ -90,6 +90,59 @@
       b.onmouseleave = tulisButuh;
     });
     tulisButuh();
+    renderJenis();
+  }
+  /* Popover jenis chart (PK 2.7): hanya jenis yang kompatibel dengan pil saat ini (sah()), plus "Otomatis" dan jenis aktif. */
+  let fokusJ = -1;
+  const daftarJenis = () => {
+    const nd = dimensi().length, nu = ukuran().length, rek = rekomendasi();
+    const semua = [["otomatis", "Otomatis", "", ""], ...Object.entries(Studio.awal.aturan)
+      .filter(([t]) => t === L.tanda || sah(t, nd, nu)).map(([t, a]) => [t, a.label, a.grup, t === rek ? "saran" : ""])];
+    return semua;
+  };
+  function renderJenis() {
+    const tb = $("#tombolJenis"); if (!tb) return;
+    const aktif = L.tanda, a = Studio.awal.aturan[aktif], efektif = tandaEfektif();
+    tb.querySelector(".nmJ").innerHTML = aktif === "otomatis" ? `<span>Otomatis</span>${efektif && Studio.awal.aturan[efektif] ? ` · <span>${esc(Studio.awal.aturan[efektif].label)}</span>` : ""}` : `<span>${esc(a.label)}</span>`;
+    const ik = aktif === "otomatis" ? efektif : aktif;
+    tb.querySelector(".ikJ").innerHTML = ik && Studio.ikonTanda[ik] ? `<svg viewBox="0 0 40 26">${Studio.ikonTanda[ik]}</svg>` : "";
+    const pop = $("#popJenis"); let g = null;
+    pop.innerHTML = daftarJenis().map(([t, lb, grup, cls], i) => (grup && grup !== g ? (g = grup, `<div class="grupJ" role="presentation">${esc(grup)}</div>`) : "") +
+      `<div class="pilJenis ${cls}" role="option" id="pj_${t}" data-t="${t}" data-i="${i}" aria-selected="${t === aktif}" title="${t === "otomatis" ? "" : esc(kebutuhan(t))}">` +
+      `${t !== "otomatis" && Studio.ikonTanda[t] ? `<svg viewBox="0 0 40 26">${Studio.ikonTanda[t]}</svg>` : ""}<span>${esc(lb)}</span></div>`).join("");
+    pop.querySelectorAll(".pilJenis").forEach(el => { el.onclick = () => pilihJenis(el.dataset.t); });
+  }
+  function bukaJenis(buka) {
+    const pop = $("#popJenis"), tb = $("#tombolJenis");
+    pop.hidden = !buka; tb.setAttribute("aria-expanded", String(buka));
+    if (buka) { renderJenis(); const o = [...pop.querySelectorAll(".pilJenis")]; fokusJ = Math.max(0, o.findIndex(e => e.dataset.t === L.tanda)); aturFokusJ(); }
+    else tb.removeAttribute("aria-activedescendant");
+  }
+  function aturFokusJ() {
+    const o = [...$("#popJenis").querySelectorAll(".pilJenis")];
+    o.forEach((e, i) => e.classList.toggle("fokus", i === fokusJ));
+    if (o[fokusJ]) { $("#tombolJenis").setAttribute("aria-activedescendant", o[fokusJ].id); o[fokusJ].scrollIntoView({block: "nearest"}); }
+  }
+  function pilihJenis(t) {
+    bukaJenis(false); $("#tombolJenis").focus();
+    if (t === L.tanda) return;
+    L.tanda = t; $("#pilihTanda").value = t; perbarui();
+  }
+  function pasangJenis() {
+    const tb = $("#tombolJenis"), pop = $("#popJenis");
+    tb.onclick = () => bukaJenis(pop.hidden);
+    tb.onkeydown = e => {
+      const n = pop.querySelectorAll(".pilJenis").length;
+      if (pop.hidden) { if (["ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); bukaJenis(true); } return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); fokusJ = (fokusJ + 1) % n; aturFokusJ(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); fokusJ = (fokusJ - 1 + n) % n; aturFokusJ(); }
+      else if (e.key === "Home") { e.preventDefault(); fokusJ = 0; aturFokusJ(); }
+      else if (e.key === "End") { e.preventDefault(); fokusJ = n - 1; aturFokusJ(); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const el = pop.querySelectorAll(".pilJenis")[fokusJ]; if (el) pilihJenis(el.dataset.t); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); bukaJenis(false); }
+      else if (e.key === "Tab") bukaJenis(false);
+    };
+    document.addEventListener("click", e => { if (!pop.hidden && !e.target.closest(".jenisWrap")) bukaJenis(false); });
   }
   function tulisButuh() {
     const rek = rekomendasi();
@@ -714,6 +767,7 @@
     $("#cariBidang").oninput = renderBidang;
     $("#tambahHierarki").onclick = () => { if (L.ds) dialogHierarki(); else Studio.notif("Pilih sumber data dulu.", true); };
     $("#pilihTanda").onchange = () => { L.tanda = $("#pilihTanda").value; perbarui(); };
+    pasangJenis(); renderJenis();
     $("#pakaiLabel").onchange = () => { L.label = $("#pakaiLabel").checked; perbarui(); };
     $("#pilihKalkulasi").onchange = () => { L.kalkulasi = $("#pilihKalkulasi").value; perbarui(); };
     $("#pakaiSkala").onchange = () => { L.skala = $("#pakaiSkala").checked; perbarui(); };

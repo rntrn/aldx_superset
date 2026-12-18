@@ -91,6 +91,19 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 .jenis svg{display:block;margin:0 auto 2px;width:34px;height:22px}
 .jenis:disabled{opacity:.3;cursor:default}
 .jenis.saran{border:2px solid var(--emas)}.jenis.aktif{background:var(--dim);border-color:var(--navy2)}
+.jenisWrap{position:relative}
+.tombolJenis{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--garis);border-radius:6px;background:var(--panel);color:var(--teks);font:inherit;padding:5px 8px;cursor:pointer;text-align:left}
+.tombolJenis .nmJ{flex:1}.tombolJenis .ikJ svg,.pilJenis svg{width:34px;height:22px;display:block;color:var(--navy2)}
+.popJenis{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:340px;overflow:auto;background:var(--panel);color:var(--teks);border:1px solid var(--garis);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+.popJenis[hidden]{display:none}
+.popJenis .grupJ{font-size:10.5px;font-weight:600;color:var(--redup);padding:6px 6px 2px}
+.pilJenis{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer}
+.pilJenis:hover,.pilJenis.fokus{background:var(--dim)}.pilJenis[aria-selected="true"]{font-weight:700}
+.pilJenis.saran::after{content:"★";color:var(--emas);margin-left:auto}
+.tombolJenis:focus-visible,.pilJenis.fokus{outline:2px solid var(--navy2);outline-offset:-2px}
+:root[data-tema="gelap"] .tombolJenis,:root[data-tema="gelap"] .popJenis{background:#1c1c20;color:#ECECEF;border-color:#3a3a42}
+:root[data-tema="gelap"] .pilJenis:hover,:root[data-tema="gelap"] .pilJenis.fokus{background:#2a2a31}
+:root[data-tema="gelap"] .tombolJenis svg,:root[data-tema="gelap"] .pilJenis svg{color:#9FBFF5}
 .butuh{min-height:32px;margin-top:8px;font-size:11.5px;color:var(--redup);line-height:1.4}
 .daftarKecil div{padding:6px 4px;border-bottom:1px solid var(--garis2);cursor:pointer}
 .daftarKecil div:hover{background:var(--bg)}
@@ -273,7 +286,9 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
     <div class="tabInsp" role="tablist"><button type="button" data-insp="tampilan" class="aktif">Tampilan</button><button type="button" data-insp="filter">Filter</button><button type="button" data-insp="analitik">Analitik</button></div>
     <div class="paneInsp aktif" data-pane="tampilan">
     <div class="judulPanel">Marks</div>
-    <select id="pilihTanda"></select>
+    <div class="jenisWrap"><button type="button" id="tombolJenis" class="tombolJenis" aria-haspopup="listbox" aria-expanded="false" aria-controls="popJenis" title="Ganti jenis chart"><span class="ikJ"></span><span class="nmJ">Otomatis</span><span class="panah" aria-hidden="true">▾</span></button>
+      <div id="popJenis" class="popJenis" role="listbox" aria-label="Jenis chart" hidden></div></div>
+    <select id="pilihTanda" hidden aria-hidden="true" tabindex="-1"></select>
     <div style="margin-top:8px">
       <div class="barisRak"><label>Warna</label><div class="rak" data-rak="warna" data-petunjuk="Seret ke sini"></div></div>
       <div class="barisRak"><label>Ukuran</label><div class="rak" data-rak="ukuran" data-petunjuk="Seret ke sini"></div></div>

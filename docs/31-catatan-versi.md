@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.19 | **pemilih jenis chart Studio jadi popover**: ikon + nama jenis yang cocok dengan kolom di rak, bisa dengan keyboard (panah/Enter/Esc), terang & gelap, id/en/ja |
 | 2026.12.18.18 | **perintah cepat Studio dengan AI**: kalimat bebas yang tidak dikenali diteruskan ke AI lokal, ditandai 'disarankan AI' + alasan |
 | 2026.12.18.16 | **bilah perintah cepat Studio**: ketik 'urutkan dari terbesar', '5 teratas', 'jadikan garis', 'hanya Jawa Barat' |
 | 2026.12.18.15 | **Studio tiga bagian**: rak data (bisa dilipat), kanvas lebih lebar, inspektur bertab Tampilan / Filter / Analitik |
@@ -54,6 +55,23 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.19 · Popover jenis chart Studio (Fase 2, PK 2.7)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Studio | Pemilih jenis chart di inspektur (tab Tampilan) kini **popover**: tombol menampilkan ikon + nama jenis aktif; daftarnya hanya memuat jenis yang **cocok dengan kolom di rak** (aturan `ATURAN_TANDA`), ditambah *Otomatis* dan jenis yang sedang dipakai; rekomendasi bertanda ★. Bisa dengan keyboard (↑ ↓ Home End, Enter/Spasi memilih, Esc menutup), memakai peran ARIA listbox/option, tampil di mode terang & gelap, dan diterjemahkan id/en/ja. Perilaku data tidak berubah | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
