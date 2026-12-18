@@ -656,6 +656,76 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"huruf lokal hilang: {berkas}")
         return "Lumen: kontras AA, sudut 12, Inter lokal (400/700)"
 
+    @uji("Studio", "Dashboard baru (Studio & Asisten AI) memakai filter horizontal")
+    def _():
+        import json as _json
+        from superset.models.dashboard import Dashboard
+        from superset.models.slice import Slice
+        from sps_ai import alat as A
+        from sps_studio import dasbor
+        c = db.session.query(Slice).first()
+        if c is None:
+            raise RuntimeError("tidak ada chart untuk uji")
+        with override_user(admin):
+            from flask import g
+            g.user = admin
+            dibuat = []
+            try:
+                h1 = dasbor.simpan({"judul": "uji__fb1", "tab": [{"judul": "", "baris": [[{"chart_id": c.id, "lebar": 12}]]}]})
+                h2 = A.buat_dashboard("uji__fb2", [c.id], "uji")
+                dibuat = [h1["id"], h2["id"]]
+                db.session.expire_all()
+                for i in dibuat:
+                    o = _json.loads(db.session.query(Dashboard).get(i).json_metadata).get("filter_bar_orientation")
+                    if o != "HORIZONTAL":
+                        raise RuntimeError(f"dashboard {i}: filter_bar_orientation={o}")
+                return "Studio & Asisten AI: filter_bar_orientation = HORIZONTAL"
+            finally:
+                for i in dibuat:
+                    d = db.session.query(Dashboard).get(i)
+                    if d is not None:
+                        db.session.delete(d)
+                db.session.commit()
+
+    @uji("Asisten AI", "Aturan desain chart (7 aturan, 10 kasus): menyesatkan dibuang, bisa diperbaiki disesuaikan")
+    def _():
+        import numpy as np
+        import pandas as pd
+        from sps_ai import auto, aturan_chart as A
+        g = np.random.default_rng(3)
+        n = 400
+        df = pd.DataFrame({"tgl": pd.date_range("2025-01-01", periods=n).astype(str), "kode": g.integers(0, 5, n),
+                           "mesin": g.choice(list("ABC"), n), "cabang": g.choice([f"C{i}" for i in range(30)], n),
+                           "dua": g.choice(["a", "b"], n), "kecil": g.integers(1, 5, n), "besar": g.integers(5000, 9000, n),
+                           "nol": np.zeros(n), "satu": ["x"] * n, "seri": g.choice([f"S{i}" for i in range(8)], n)})
+        S = auto._saran
+        U = [auto._uk("kecil")]
+        def pie(d, prat=None):
+            return S("pie", "Porsi", .3, "", U, [d], prat or [{"kategori": "a", "nilai": 1}, {"kategori": "b", "nilai": 1}])
+        kasus = [
+            ("sebar 3 titik dibuang", S("sebar", "s", .3, "", U, ["mesin"]), None),
+            ("kode kategori bukan sumbu garis", S("garis", "g", .3, "", U, ["kode"]), None),
+            ("garis 400 titik: rata-rata bergerak 30", S("garis", "g", .3, "", U, ["tgl"]), lambda r: r.spec["analitik"]["rata_bergerak"] == 30),
+            ("pie 30 bagian jadi batang 15 teratas", pie("cabang"), lambda r: r.jenis == "batang" and r.spec["urut"] == "turun"),
+            ("pie didominasi satu bagian jadi batang", pie("dua", [{"kategori": "a", "nilai": 95}, {"kategori": "b", "nilai": 5}]), lambda r: r.jenis == "batang"),
+            ("batang 30 kategori: 15 teratas, urut turun", S("batang", "b", .3, "", U, ["cabang"]), lambda r: r.spec["batas"] == 15 and r.spec["urut"] == "turun"),
+            ("batang 3 kategori: hanya diurutkan", S("batang", "b", .3, "", U, ["mesin"]), lambda r: r.spec["urut"] == "turun" and "batas" not in r.spec),
+            ("dua ukuran skala beda: satu saja", S("batang", "b", .3, "", [auto._uk("kecil"), auto._uk("besar")], ["mesin"]), lambda r: len(r.metrik) == 1),
+            ("semua nol dibuang", S("batang", "b", .3, "", [auto._uk("nol")], ["mesin"], [{"kategori": "A", "nilai": 0}, {"kategori": "B", "nilai": 0}]), None),
+            ("satu kategori dibuang", S("batang", "b", .3, "", U, ["satu"]), None),
+        ]
+        for nama, saran, cek in kasus:
+            hasil = A.terapkan([saran], df)
+            if cek is None:
+                if hasil:
+                    raise RuntimeError(f"seharusnya dibuang: {nama}")
+            elif not hasil or not cek(hasil[0]):
+                raise RuntimeError(f"tidak diperbaiki: {nama}")
+        sisa = [(x.jenis, A.periksa(x, df)) for x in A.terapkan(auto.kandidat(df, auto.profil_kolom(df))[0], df) if A.periksa(x, df)]
+        if sisa:
+            raise RuntimeError(f"Auto chart masih melanggar aturan: {sisa[:3]}")
+        return "10 kasus lulus; saran Auto chart tanpa pelanggaran"
+
     @uji("Studio", "Objek dashboard: teks aman, huruf lokal, gambar hanya raster")
     def _():
         from pathlib import Path as _P

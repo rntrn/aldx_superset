@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.3 | **aturan desain chart** untuk Auto chart/dashboard (tanpa sebar 1 gelembung, kode kategori tidak jadi sumbu angka, garis harian dihaluskan, pie hanya 2–6 bagian, batang terurut 15 teratas) + filter dashboard horizontal bawaan |
 | 2026.12.18.2 | kepala dashboard ringkas (aksi tambahan dalam satu menu ⋯), Beranda lebih cepat dibuka (cek versi & persiapan tidak menunggu internet) |
 | 2026.12.18 | **Lumen** (Fase 1 tampilan baru): preset tema Lumen, huruf Inter lokal, warna netral & mode gelap dirapikan |
 | 2026.11.20.5 | skrip klik-dua-kali untuk lupa/ganti password: akun login ALDx & layanan (ClickHouse, PostgreSQL, Redis, SMTP) |
@@ -39,6 +40,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.3 · Aturan desain chart & filter horizontal (Fase 1, bagian 3)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Asisten AI | **7 aturan desain chart** menyaring saran Auto chart/dashboard: sebar butuh ≥ 8 titik, kolom kode (0–4) tidak dipakai sebagai sumbu garis/angka, garis dengan > 90 titik diberi rata-rata bergerak + tren, pie hanya 2–6 bagian tanpa bagian dominan (≥ 85%) dan selain itu menjadi batang, batang diurutkan & maksimal 15 teratas, dua ukuran berskala beda > 50× tidak digabung, chart kosong/satu kategori dibuang | [10](10-asisten-ai.md) |
+| Dashboard | Dashboard baru dari Studio dan Asisten AI memakai **filter horizontal** (baris di atas, lebih lega untuk chart). Dashboard yang sudah ada tidak berubah | [12](12-studio-visual.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
