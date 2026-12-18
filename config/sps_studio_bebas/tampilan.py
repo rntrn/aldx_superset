@@ -53,7 +53,7 @@ def api_awal():
     from sps_studio import lembar
     return jsonify(tema=tema.semua(), templat={k: {"nama": v[0], "ket": v[1], "suasana": v[2], "varian": v[3]}
                                                 for k, v in templat.TEMPLAT.items()},
-                   jenis=model.NAMA_JENIS, kanvas=simpanan.daftar(), chart=lembar.daftar(),
+                   jenis=model.NAMA_JENIS, kanvas=simpanan.daftar(), chart=[{"id": c["id"], "judul": c["judul"]} for c in lembar.daftar()],
                    izin={"simpan": bool(sm.can_access("can_write", "Dashboard"))}, user=g.user.username)
 
 

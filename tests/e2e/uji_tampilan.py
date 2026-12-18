@@ -146,9 +146,25 @@ def uji_visual(hal: Page) -> str:
 
 def uji_studio_bebas(hal: Page) -> str:
     """Studio Bebas: template, tambah objek, seret, ubah ukuran, ganti tema, simpan, muat ulang."""
+    catatan: list[str] = []
+    hal.on("console", lambda m: catatan.append(f"console.{m.type}: {m.text[:200]}") if m.type in ("error", "warning") else None)
+    hal.on("pageerror", lambda e: catatan.append(f"pageerror: {str(e)[:200]}"))
+    hal.on("response", lambda r: catatan.append(f"{r.status} {r.url[-70:]}") if "/studio-bebas/" in r.url and r.status != 200 or "/studio-bebas/api/" in r.url else None)
     hal.goto(f"{URL}/studio-bebas/")                 # dibuka di dalam cangkang /app/: semua aksi lewat bingkainya
     g = bingkai(hal, "/studio-bebas/")
-    g.wait_for_selector("#panggung .ob", timeout=TUNGGU_MS)
+    try:
+        g.wait_for_selector("#panggung .ob", timeout=TUNGGU_MS)
+    except Exception as exc:  # noqa: BLE001 - jelaskan keadaan halaman di log CI
+        def ambil(js: str) -> str:
+            try:
+                return str(g.evaluate(js))[:300]
+            except Exception as e2:  # noqa: BLE001
+                return f"(gagal: {str(e2)[:80]})"
+        raise Gagal("objek kanvas tidak muncul: " + str(exc).splitlines()[0] + " | bingkai=" + g.url[-60:]
+                    + " | panggung=" + ambil("document.querySelector('#panggung')?.innerHTML.slice(0,300)")
+                    + " | ukuran=" + ambil("(() => { const p = document.querySelector('#panggung'); const o = document.querySelector('#panggung .ob'); return JSON.stringify([p && p.clientWidth, o && o.getBoundingClientRect().toJSON()]); })()")
+                    + " | teks=" + ambil("document.body.innerText")
+                    + " | catatan=" + "; ".join(catatan[-12:])) from None
     awal = g.locator("#panggung .ob").count()
     periksa(awal >= 6, f"template Laporan Bersih terlalu sedikit objek: {awal}")
     for k in ("laporan", "esai", "peta", "poster"):

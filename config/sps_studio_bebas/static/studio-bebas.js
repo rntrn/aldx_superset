@@ -132,7 +132,7 @@
 
   function gambar() {
     const p = $("#panggung"), t = tema();
-    S.skala = p.clientWidth / LEBAR;
+    S.skala = (p.clientWidth || p.parentElement.clientWidth || LEBAR) / LEBAR;      // bingkai yang masih tersembunyi: lebar 0 -> jangan runtuhkan objek
     p.style.background = t.bg;
     const ada = new Map([...p.children].map(c => [c.dataset.id, c]));
     S.k.objek.forEach(o => { o.elemen = ada.get(o.id) || el("div", "ob", null, {"data-id": o.id, tabindex: "0", role: "group"}); ada.delete(o.id);
@@ -302,7 +302,8 @@
     $("#simpan").addEventListener("click", simpan); $("#batal").addEventListener("click", urungkan);
     $("#nama").addEventListener("change", () => ubah(() => { S.k.nama = $("#nama").value.trim() || "Kanvas tanpa judul"; }));
     $("#buka").addEventListener("change", ev => { if (ev.target.value) { if (S.kotor && !confirm("Buka kanvas lain? Perubahan yang belum disimpan akan hilang.")) { ev.target.value = S.id || ""; return; } bukaId(ev.target.value); } });
-    window.addEventListener("resize", () => gambar());
+    let lebarTerakhir = 0;       // ukuran panggung berubah (jendela, panel, atau bingkai cangkang baru tampil): gambar ulang
+    new ResizeObserver(() => { const w = p.clientWidth; if (w && w !== lebarTerakhir && S.k) { lebarTerakhir = w; gambar(); } }).observe(p);
     window.addEventListener("beforeunload", ev => { if (S.kotor) { ev.preventDefault(); ev.returnValue = ""; } });
     const dari = new URLSearchParams(location.search).get("kanvas");
     if (dari && /^\d+$/.test(dari)) await bukaId(dari);
