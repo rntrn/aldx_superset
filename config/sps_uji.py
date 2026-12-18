@@ -673,6 +673,23 @@ def jalankan_semua() -> None:
             raise RuntimeError("panel AI masih kolom ketiga (mengubah lebar isi)")
         return "objek+filter masuk instruksi (maks 300 huruf); panel melayang"
 
+    @uji("Cangkang", "Model navigasi: setiap item NAV punya tujuan (6 tujuan), id & alamat lama utuh")
+    def _():
+        import re as _re
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_app/static"), _P(__file__).resolve().parent / "sps_app/static") if c.exists())
+        js = (d / "app.js").read_text(encoding="utf-8")
+        nav = js[js.index("const NAV = ["):js.index("const TUJUAN = [")]
+        ids = _re.findall(r'\{id: "([a-z]+)", grup: "([^"]*)"', nav)
+        peta = dict(_re.findall(r'(\w+): "(beranda|data|analisis|dashboard|ai)"', js[js.index("const TUJUAN_ITEM"):js.index("NAV.forEach(n => { n.tujuan")]))
+        kosong = [i for i, g in ids if i not in peta and g != "Kelola"]
+        if len(ids) < 27 or kosong:
+            raise RuntimeError(f"item NAV tanpa tujuan: {kosong} (jumlah item {len(ids)})")
+        for tujuan in ("beranda", "data", "analisis", "dashboard", "ai", "kelola"):
+            if f'id: "{tujuan}", label' not in js:
+                raise RuntimeError(f"tujuan {tujuan} tidak terdaftar")
+        return f"{len(ids)} item terpetakan ke 6 tujuan"
+
     @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
     def _():
         from pathlib import Path as _P

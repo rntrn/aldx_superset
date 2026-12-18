@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.10 | **Fase 2 dimulai**: fondasi model navigasi 6 tujuan (Beranda, Data, Analisis, Dashboard, Asisten, Kelola); menu belum berubah tampilan |
 | 2026.12.18.9 | terjemahan baris Konteks; panduan panel AI melayang & filter global satu kali muat diperbarui |
 | 2026.12.18.8 | huruf **Inter variabel** penuh (semua berat 100–900, dibundel lokal) |
 | 2026.12.18.7 | halaman Superset (daftar, modal, menu, Explore, SQL Lab) bergaya Lumen; uji visual 6 halaman × terang/gelap di CI |
@@ -46,6 +47,23 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.10 · Fondasi navigasi 6 tujuan (Fase 2, bagian 1)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Cangkang | Setiap item menu kini punya **tujuan**: Beranda, Data, Analisis, Dashboard, Asisten, atau Kelola (`SPS.tujuan`). Id, alamat, izin, dan tautan `/app/?p=…` lama **tidak berubah**; tampilan menu belum berubah. Rel kiri satu-ikon-per-tujuan dan tab di halaman tujuan menyusul di versi berikutnya | [22](22-cangkang-aplikasi.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

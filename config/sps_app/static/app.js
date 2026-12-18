@@ -61,6 +61,18 @@
     {id: "log", grup: "Kelola", label: "Jejak audit", ikon: "riwayat", alamat: "/pusat-kendali/?tab=riwayat", izin: "Pusat Kendali Server", admin: true,
      cocok: /^\/(actionlog|pusat-kendali\/\?tab=riwayat)/},
   ];
+  // Model navigasi Fase 2 (PK 2.1): setiap item menjadi bagian dari satu dari 6 TUJUAN. Id, alamat, izin & rute lama
+  // tidak berubah; tujuan hanya mengelompokkan (rel kiri & tab halaman tujuan memakainya di sprint berikutnya).
+  const TUJUAN = [
+    {id: "beranda", label: "Beranda", ikon: "rumah"}, {id: "data", label: "Data", ikon: "tabel"},
+    {id: "analisis", label: "Analisis", ikon: "studio"}, {id: "dashboard", label: "Dashboard", ikon: "dashboard"},
+    {id: "ai", label: "Asisten", ikon: "ai"}, {id: "kelola", label: "Kelola", ikon: "server"},
+  ];
+  const TUJUAN_ITEM = {beranda: "beranda", hubungkan: "data", dataset: "data", jejak: "data", prep: "data", ekstrak: "data",
+    kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis",
+    dashboard: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
+    asisten: "ai", panduan: "ai"};
+  NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
   const TAB_BAWAH = ["beranda", "dataset", "studio", "dashboard"];
   const LABEL_PENDEK = {studio: "Studio", dashboard: "Dashboard"};
   let boleh = new Set(["beranda"]), urlMenu = {}, ruteAktif = null, bantuan = null;
@@ -414,6 +426,7 @@
                         rute: ruteAktif ? ruteAktif.id : ""});
   SPS.bisa = izin => boleh.has(izin);
   SPS.nav = NAV;
+  SPS.tujuan = {daftar: TUJUAN, dari: id => (NAV.find(n => n.id === id) || {}).tujuan || "", terlihat: () => TUJUAN.filter(d => terlihat().some(n => n.tujuan === d.id))};
   // Lencana "Resmi" (F5): dashboard/chart/dataset yang disertifikasi (Ubah properti › Sertifikasi).
   SPS.lencanaResmi = x => (x && x.certified_by ? ` <span class="lencana-resmi" title="${esc(t("Disertifikasi oleh") + " " + x.certified_by +
     (x.certification_details ? ": " + x.certification_details : ""))}">${ik("centang", 12)}${esc(t("Resmi"))}</span>` : "");
