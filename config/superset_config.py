@@ -209,6 +209,7 @@ def _pasang_tambahan(app) -> None:
     import sps_menu
     import sps_server
     import sps_studio
+    import sps_studio_bebas
     import sps_dialek
     import sps_superadmin
     import sps_audit
@@ -226,6 +227,7 @@ def _pasang_tambahan(app) -> None:
     sps_engine.daftarkan(app)
     sps_koneksi.daftarkan(app)
     sps_studio.daftarkan(app)
+    sps_studio_bebas.daftarkan(app)          # Studio Bebas: kanvas objek bebas (/studio-bebas/)
     sps_kueri.daftarkan(app)
     sps_berkas.daftarkan(app)
     sps_filter_global.daftarkan(app)

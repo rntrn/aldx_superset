@@ -144,7 +144,48 @@ def uji_visual(hal: Page) -> str:
     return f"{len(ringkas)} halaman x 2 tema, tanpa luapan; tangkapan di hasil/visual-*.png"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual]
+def uji_studio_bebas(hal: Page) -> str:
+    """Studio Bebas: template, tambah objek, seret, ubah ukuran, ganti tema, simpan, muat ulang."""
+    hal.goto(f"{URL}/studio-bebas/")
+    hal.wait_for_selector("#panggung .ob", timeout=TUNGGU_MS)
+    awal = hal.locator("#panggung .ob").count()
+    periksa(awal >= 6, f"template Laporan Bersih terlalu sedikit objek: {awal}")
+    for k in ("laporan", "esai", "peta", "poster"):
+        periksa(hal.locator(f'#daftarTemplat [data-k="{k}"]').count() == 1, f"template {k} tidak ada")
+    hal.click('#daftarTemplat [data-k="peta"]')
+    hal.wait_for_function("() => document.querySelector('#daftarTemplat [data-k=peta]').getAttribute('aria-pressed') === 'true'")
+    hal.click('#daftarTambah [data-jenis="kpi"]')
+    periksa(hal.locator("#panggung .ob").count() == 7, "tambah objek KPI gagal")
+    ob = hal.locator("#panggung .ob.pilihan")
+    periksa(ob.count() == 1, "objek baru tidak terpilih")
+    kotak = ob.bounding_box()
+    hal.mouse.move(kotak["x"] + 20, kotak["y"] + 20)
+    hal.mouse.down(); hal.mouse.move(kotak["x"] + 120, kotak["y"] + 90, steps=6); hal.mouse.up()
+    geser = hal.locator("#panggung .ob.pilihan").bounding_box()
+    periksa(geser["x"] - kotak["x"] > 60 and geser["y"] - kotak["y"] > 40, f"seret tidak memindahkan objek: {kotak} -> {geser}")
+    hal.mouse.move(geser["x"] + geser["width"] - 8, geser["y"] + geser["height"] - 8)
+    hal.mouse.down(); hal.mouse.move(geser["x"] + geser["width"] + 60, geser["y"] + geser["height"] + 40, steps=6); hal.mouse.up()
+    besar = hal.locator("#panggung .ob.pilihan").bounding_box()
+    periksa(besar["width"] > geser["width"] + 30, f"tarik sudut tidak mengubah ukuran: {geser['width']} -> {besar['width']}")
+    hal.click('#daftarSuasana [data-k="arkade"]'); hal.click('#daftarVarian [data-k="gelap"]')
+    periksa("0, 0, 0" not in (hal.evaluate("getComputedStyle(document.querySelector('#panggung')).backgroundColor") or ""), "tema tidak berubah")
+    hal.fill("#nama", "Uji tampilan Studio Bebas"); hal.press("#nama", "Tab")
+    hal.click("#simpan")
+    hal.wait_for_function("() => document.querySelector('#status').textContent === 'Tersimpan'", timeout=TUNGGU_MS)
+    id_ = hal.evaluate("() => window.StudioBebas.S.id")
+    periksa(id_, "kanvas tidak mendapat id setelah simpan")
+    hal.goto(f"{URL}/studio-bebas/?kanvas={id_}")
+    hal.wait_for_selector("#panggung .ob", timeout=TUNGGU_MS)
+    periksa(hal.locator("#panggung .ob").count() == 7, "kanvas yang dimuat ulang tidak sama")
+    periksa(hal.input_value("#nama") == "Uji tampilan Studio Bebas", "nama kanvas tidak kembali")
+    hal.click("#panggung .ob >> nth=0"); hal.click("#hapusObjek")
+    periksa(hal.locator("#panggung .ob").count() == 6, "hapus objek gagal")
+    csrf = hal.evaluate("document.body.dataset.csrf")
+    hal.evaluate("([id, c]) => fetch(`/studio-bebas/api/kanvas/${id}/hapus`, {method: 'POST', headers: {'X-CSRFToken': c, 'Content-Type': 'application/json'}, body: '{}'})", [id_, csrf])
+    return f"template, tambah, seret, ubah ukuran, tema, simpan & muat (id {id_}), hapus"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas]
 
 
 def main() -> int:

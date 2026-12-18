@@ -1962,6 +1962,92 @@ def jalankan_semua() -> None:
         hidup = [s["nama"] for s in lokal if s["aktif"]]
         return f"peta {peta.count(chr(10) + '- [')} objek; lokal menyala: {', '.join(hidup) or 'tidak ada'}"
 
+    @uji("Studio Bebas", "Model kanvas: 4 template sah, jenis & batas ditegakkan, masukan jahat dibersihkan")
+    def _():
+        from sps_studio_bebas import model, templat, tema
+        for k in templat.TEMPLAT:
+            kv = templat.buat(k)
+            jenis = {o["jenis"] for o in kv["objek"]}
+            if not kv["objek"] or not jenis <= set(model.JENIS) or kv["templat"] != k:
+                raise RuntimeError(f"template {k} tidak sah: {jenis}")
+            if model.bersihkan(kv) != kv:
+                raise RuntimeError(f"template {k} tidak stabil setelah dibersihkan")
+        if {t for k in templat.TEMPLAT for t in [templat.TEMPLAT[k][2]]} - set(tema.SUASANA):
+            raise RuntimeError("template memakai suasana tak dikenal")
+        k = model.bersihkan({"nama": "<img src=x onerror=1>" + "n" * 200, "tema": {"suasana": "ngawur", "varian": "x"}, "objek": [
+            {"id": "a", "jenis": "teks", "x": -50, "y": "abc", "w": 1, "h": 99999, "z": 99999, "teks": "<b>x</b>", "peran": "ngawur"},
+            {"id": "b", "jenis": "gambar", "gambar": "../../etc/passwd"},
+            {"id": "c", "jenis": "chart", "chart_id": "7", "bentuk": "kue"},
+            {"id": "d", "jenis": "filter", "pilihan": ["x"] * 30, "aktif": 99}]})
+        a, b, c, d = k["objek"]
+        if len(k["nama"]) > model.MAKS_NAMA or k["tema"] != tema.BAWAAN:
+            raise RuntimeError("nama/tema tidak dibersihkan")
+        if a["x"] != 0 or a["y"] != 0 or a["w"] < 60 or a["h"] > model.TINGGI * 4 or a["z"] > 9999 or a["peran"] != "isi":
+            raise RuntimeError(f"angka objek tidak dijepit: {a}")
+        if b["gambar"] != "" or c["chart_id"] != 7 or c["bentuk"] != "garis" or len(d["pilihan"]) != model.MAKS_PILIHAN or d["aktif"] != model.MAKS_PILIHAN - 1:
+            raise RuntimeError("gambar/chart/filter tidak dibersihkan")
+        for buruk in ({"objek": [{"id": "a", "jenis": "skrip"}]}, {"objek": [{"id": "a", "jenis": "teks"}, {"id": "a", "jenis": "teks"}]},
+                      {"objek": [{"id": "a b", "jenis": "teks"}]}, {"objek": "x"}, {"objek": [{"id": f"o{i}", "jenis": "teks"} for i in range(model.MAKS_OBJEK + 1)]}):
+            try:
+                model.bersihkan(buruk)
+                raise RuntimeError(f"masukan buruk lolos: {str(buruk)[:60]}")
+            except model.DataSalah:
+                pass
+        return f"{len(templat.TEMPLAT)} template, {len(tema.SUASANA)} suasana x {len(tema.VARIAN)} varian"
+
+    @uji("Studio Bebas", "Simpan/muat kanvas: hanya pemilik & Admin, tersimpan di metadb, bisa dihapus")
+    def _():
+        from flask import g
+        from sps_ai import alat
+        from sps_studio_bebas import simpanan, templat
+        admin = sm.find_user(username=os.environ.get("ADMIN_USERNAME", "admin"))
+        if admin is None:
+            raise RuntimeError("pengguna admin tidak ditemukan")
+        g.user = admin
+        with override_user(admin):
+            j = simpanan.simpan(templat.buat("peta", "Uji Studio Bebas"))
+            try:
+                if simpanan.buka(j["id"])["kanvas"] != j["kanvas"]:
+                    raise RuntimeError("kanvas yang dimuat berbeda dari yang disimpan")
+                j2 = simpanan.simpan({**j["kanvas"], "nama": "Uji Studio Bebas 2"}, j["id"])
+                if j2["id"] != j["id"] or not any(x["id"] == j["id"] and x["nama"] == "Uji Studio Bebas 2" for x in simpanan.daftar()):
+                    raise RuntimeError("ubah nama tidak tercatat")
+                asli = (simpanan._pengguna, simpanan._admin)
+                simpanan._pengguna, simpanan._admin = (lambda: "orang-lain-uji"), (lambda: False)     # bukan pemilik & bukan Admin
+                try:
+                    simpanan.buka(j["id"])
+                    raise RuntimeError("kanvas orang lain bisa dibuka")
+                except alat.IzinDitolak:
+                    pass
+                finally:
+                    simpanan._pengguna, simpanan._admin = asli
+            finally:
+                g.user = admin
+                simpanan.hapus(j["id"])
+        return f"id {j['id']}: simpan, ubah, muat, tolak orang lain, hapus"
+
+    @uji("Studio Bebas", "Halaman /studio-bebas/ wajib login, aset statis tersaji, tersedia di menu & rel")
+    def _():
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_studio_bebas"), _P(__file__).resolve().parent / "sps_studio_bebas") if c.exists())
+        for berkas in ("halaman.html", "static/studio-bebas.js", "static/studio-bebas.css"):
+            if not (d / berkas).exists():
+                raise RuntimeError(f"{berkas} tidak ada")
+        from superset.app import create_app as _  # noqa: F401  (aplikasi sudah dibuat oleh pemanggil)
+        from flask import current_app
+        c = current_app.test_client()
+        r = c.get("/studio-bebas/", follow_redirects=False)
+        if r.status_code not in (301, 302, 308) or "login" not in (r.headers.get("Location") or ""):
+            raise RuntimeError(f"/studio-bebas/ tanpa login harus dialihkan ke login: {r.status_code}")
+        if c.get("/studio-bebas/api/awal").status_code != 401:
+            raise RuntimeError("API tanpa login harus 401")
+        if c.get("/studio-bebas/static/studio-bebas.js").status_code != 200:
+            raise RuntimeError("aset statis tidak tersaji")
+        import sps_menu
+        if "Studio Bebas" not in sps_menu.KATEGORI["SPS Dashboard"] or sps_menu.IZIN_DASAR.get("Studio Bebas") != "Studio Visual":
+            raise RuntimeError("Studio Bebas belum ada di menu")
+        return "login diwajibkan; menu Dashboard & Story memuat Studio Bebas"
+
     _ = sps_latihan  # modul data latihan harus bisa dimuat
 
 

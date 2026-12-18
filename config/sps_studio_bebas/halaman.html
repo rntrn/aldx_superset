@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Bebas · {{ app_name }}</title>
+<link rel="icon" href="/identitas/berkas/favicon">
+<link id="sps-tema" rel="stylesheet" href="/identitas/tema.css">
+<link rel="stylesheet" href="/studio/static/huruf/huruf.css">
+<link rel="stylesheet" href="/studio-bebas/static/studio-bebas.css">
+</head>
+<body data-csrf="{{ csrf }}">
+<header class="bar">
+  <h1>Studio Bebas</h1>
+  <input id="nama" type="text" maxlength="80" aria-label="Nama kanvas" placeholder="Nama kanvas">
+  <span id="status" class="ket" aria-live="polite"></span>
+  <span class="isi"></span>
+  <select id="buka" aria-label="Buka kanvas tersimpan"><option value="">Buka kanvas tersimpan…</option></select>
+  <button id="batal" class="kedua" title="Urungkan (Ctrl+Z)">Urungkan</button>
+  <button id="simpan" class="utama">Simpan</button>
+</header>
+<div id="notif" class="notif" role="status" aria-live="polite"></div>
+<div class="badan">
+  <aside class="kiri" aria-label="Alat">
+    <section>
+      <h2>1. Mulai dari template</h2>
+      <p class="ket">Semua template bisa digeser &amp; diubah bebas.</p>
+      <div id="daftarTemplat" class="kisi2"></div>
+    </section>
+    <section>
+      <h2>2. Tema</h2>
+      <div id="daftarSuasana" class="kisi2"></div>
+      <div id="daftarVarian" class="segmen" role="group" aria-label="Varian tema"></div>
+      <p id="infoTema" class="ket"></p>
+    </section>
+    <section>
+      <h2>3. Tambah objek</h2>
+      <div id="daftarTambah" class="baris"></div>
+    </section>
+  </aside>
+  <main class="tengah">
+    <p class="ket">Seret objek untuk memindah; tarik kotak di sudut kanan-bawah untuk mengubah ukuran. Panah di keyboard menggeser (Shift = lompat jauh), Delete menghapus.</p>
+    <div id="bungkus" class="bungkus"><div id="panggung" class="panggung" tabindex="-1" aria-label="Kanvas"></div></div>
+  </main>
+  <aside class="kanan" aria-label="Inspektur">
+    <section><h2>Objek terpilih</h2><div id="inspektur"></div></section>
+  </aside>
+</div>
+<script src="/studio-bebas/static/studio-bebas.js"></script>
+</body>
+</html>

@@ -34,6 +34,7 @@
      cocok: /^\/(studio\/?(\?(?!tab=prep).*)?$|chart\/|explore)/},
     {id: "dashboard", grup: "Dashboard & Story", label: "Daftar dashboard", ikon: "dashboard", alamat: "/dashboard/list/", izin: "Dashboards",
      langkah: 4, cocok: /^\/(dashboard\/list|superset\/dashboard)/},
+    {id: "studiobebas", grup: "Dashboard & Story", label: "Studio Bebas", ikon: "studio", alamat: "/studio-bebas/", izin: "Studio Bebas", cocok: /^\/studio-bebas/},
     {id: "story", grup: "Dashboard & Story", label: "Story", ikon: "story", alamat: "/asisten/?tab=story", izin: "Story", langkah: 5},
     {id: "langganan", grup: "Dashboard & Story", label: "Langganan laporan", ikon: "riwayat", alamat: "/report/list/", izin: "Alerts & Report", tetap: true,
      cocok: /^\/report\//},
@@ -70,7 +71,7 @@
   ];
   const TUJUAN_ITEM = {beranda: "beranda", hubungkan: "data", dataset: "data", jejak: "data", prep: "data", ekstrak: "data",
     kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis",
-    dashboard: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
+    dashboard: "dashboard", studiobebas: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
     asisten: "ai", panduan: "ai"};
   NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
   // Sinonim / nama lama per item (Ctrl K, PK 2.4): mis. "alur" menemukan Persiapan data, "sumber" menemukan Hubungkan data.

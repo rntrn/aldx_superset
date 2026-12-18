@@ -1,0 +1,98 @@
+"""Halaman & API Studio Bebas (/studio-bebas/). Semua pengguna yang login boleh membuka; menyimpan butuh izin
+membuat dashboard; kanvas hanya terlihat oleh pemilik & Admin (lihat simpanan.py)."""
+
+from __future__ import annotations
+
+import logging
+from functools import wraps
+from pathlib import Path
+
+from flask import Blueprint, g, jsonify, redirect, render_template_string, request
+
+from sps_studio_bebas import model, simpanan, tema, templat
+
+log = logging.getLogger(__name__)
+FOLDER = Path(__file__).resolve().parent
+MENU = "Studio Bebas"
+
+bp = Blueprint("sps_studio_bebas", __name__, url_prefix="/studio-bebas",
+               static_folder=str(FOLDER / "static"), static_url_path="/static")
+
+
+def _login(halaman: bool = False):
+    def dekor(fungsi):
+        @wraps(fungsi)
+        def bungkus(*args, **kwargs):
+            from flask_login import current_user
+            from sps_ai.tampilan import _aman
+            if not current_user.is_authenticated:
+                return redirect(f"/login/?next={request.path}") if halaman else (jsonify(error="Belum login"), 401)
+            g.user = current_user._get_current_object()
+            return _aman(fungsi, *args, **kwargs)
+        return bungkus
+    return dekor
+
+
+def _data() -> dict:
+    return request.get_json(silent=True) or {}
+
+
+@bp.route("/")
+@_login(halaman=True)
+def beranda():
+    from flask import current_app
+    from flask_wtf.csrf import generate_csrf
+    html = (FOLDER / "halaman.html").read_text(encoding="utf-8")
+    return render_template_string(html, csrf=generate_csrf(), app_name=current_app.config.get("APP_NAME", "ALDx"))
+
+
+@bp.route("/api/awal")
+@_login()
+def api_awal():
+    from superset import security_manager as sm
+    from sps_studio import lembar
+    return jsonify(tema=tema.semua(), templat={k: {"nama": v[0], "ket": v[1], "suasana": v[2], "varian": v[3]}
+                                                for k, v in templat.TEMPLAT.items()},
+                   jenis=model.NAMA_JENIS, kanvas=simpanan.daftar(), chart=lembar.daftar(),
+                   izin={"simpan": bool(sm.can_access("can_write", "Dashboard"))}, user=g.user.username)
+
+
+@bp.route("/api/templat/<kunci>")
+@_login()
+def api_templat(kunci: str):
+    from sps_ai import alat
+    try:
+        return jsonify(kanvas=templat.buat(kunci))
+    except model.DataSalah as exc:
+        raise alat.InputSalah(str(exc)) from None
+
+
+@bp.route("/api/kanvas")
+@_login()
+def api_daftar():
+    return jsonify(simpanan.daftar())
+
+
+@bp.route("/api/kanvas", methods=["POST"])
+@_login()
+def api_simpan():
+    d = _data()
+    return jsonify(simpanan.simpan(d.get("kanvas") or {}, d.get("id")))
+
+
+@bp.route("/api/kanvas/<int:kanvas_id>")
+@_login()
+def api_buka(kanvas_id: int):
+    return jsonify(simpanan.buka(kanvas_id))
+
+
+@bp.route("/api/kanvas/<int:kanvas_id>/hapus", methods=["POST"])
+@_login()
+def api_hapus(kanvas_id: int):
+    simpanan.hapus(kanvas_id)
+    return jsonify(ok=True)
+
+
+def daftarkan(app) -> None:
+    """FLASK_APP_MUTATOR: halaman /studio-bebas/. Menu navbar lewat sps_menu (item tambahan, izin mengikuti Studio Visual)."""
+    app.register_blueprint(bp)
