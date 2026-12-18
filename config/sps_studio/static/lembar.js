@@ -760,5 +760,5 @@
     const awalDs = ds.find(d => d.id === minta) || ds[0];
     if (awalDs) gantiDataset(awalDs.id); else tampilPesan("Belum ada dataset yang boleh Anda akses.");
   });
-  Studio.lembar = {gantiDataset};
+  Studio.lembar = {gantiDataset, ambilSpec: () => ({...spec(), chart_id: L.chartId}), pasangSpec: terapkanSpec};
 })();

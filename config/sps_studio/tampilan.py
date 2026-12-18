@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, g, jsonify, redirect, render_template_string, request
 
 from sps_ai import alat
-from sps_studio import bidang, dasbor, definisi, jelaskan, lembar, objek, prep, templat
+from sps_studio import bidang, dasbor, definisi, jelaskan, lembar, objek, perintah, prep, templat
 
 log = logging.getLogger(__name__)
 FOLDER = Path(__file__).resolve().parent
@@ -137,6 +137,24 @@ def api_kueri():
     t, l = lembar.dari_dict(_data())
     lembar.periksa_tanda(l)                     # jumlah dimensi/ukuran & kolom peta sesuai jenis
     return jsonify(lembar.jalankan(t, l))
+
+
+@bp.route("/api/perintah", methods=["POST"])
+@_login()
+def api_perintah():
+    """{"spec": {...lembar...}, "teks": "urutkan dari terbesar"} -> spec baru + daftar perubahan (PK 2.8).
+    Tidak menyimpan apa pun; kueri tetap lewat /api/kueri sebagai pengguna yang login (hak akses data berlaku)."""
+    d = _data()
+    spec = d.get("spec") or {}
+    t = alat._dataset(int(spec.get("dataset_id") or 0))
+    hasil = perintah.terapkan(str(d.get("teks") or "")[:300], spec, lambda kol: lembar.nilai_unik(t, kol))
+    if hasil["perubahan"]:
+        try:
+            _, l = lembar.dari_dict(hasil["spec"])
+            lembar.periksa_tanda(l)
+        except alat.InputSalah as exc:                      # perubahan yang membuat lembar tidak sah dibatalkan
+            hasil.update(spec=spec, perubahan=[], ragu=hasil["ragu"] + [{"pesan": str(exc), "pilihan": []}])
+    return jsonify(hasil)
 
 
 @bp.route("/api/lembar")

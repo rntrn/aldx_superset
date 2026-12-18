@@ -734,6 +734,40 @@ def jalankan_semua() -> None:
             raise RuntimeError("tata.js tidak ada")
         return "rak 220 + kanvas + inspektur 244 (3 tab); id lembar utuh"
 
+    @uji("Studio", "Bilah perintah cepat: urut, N teratas, jenis chart, tahun lalu, filter bernilai dicek; tak dikenali = tanpa ubah")
+    def _():
+        from sps_studio import perintah as pr
+        pil = lambda f, p, **k: {"field": f, "peran": p, **k}
+        spec = {"dataset_id": 1, "tanda": "batang", "kolom": [pil("wilayah", "dimensi")], "baris": [pil("total", "ukuran", agg="SUM")],
+                "filter": [], "urut": "", "batas": 1000}
+        nilai = lambda kol: ["Jawa Barat", "Jakarta"] if kol == "wilayah" else []
+        h = pr.terapkan("urutkan dari terbesar", spec, nilai)
+        if h["spec"]["urut"] != "turun" or not h["dikenali"] or spec["urut"] != "":
+            raise RuntimeError(f"urut terbesar gagal / spec asli berubah: {h}")
+        if pr.terapkan("sort ascending", spec, nilai)["spec"]["urut"] != "naik":
+            raise RuntimeError("sort ascending (Inggris) gagal")
+        h = pr.terapkan("tampilkan 5 teratas", spec, nilai)
+        if h["spec"]["batas"] != 5 or h["spec"]["urut"] != "turun":
+            raise RuntimeError(f"5 teratas gagal: {h['spec']}")
+        if pr.terapkan("jadikan pie", spec, nilai)["spec"]["tanda"] != "pie":
+            raise RuntimeError("jadikan pie gagal")
+        h = pr.terapkan("jadikan angka besar", spec, nilai)
+        if h["spec"]["tanda"] != "batang" or not h["ragu"]:
+            raise RuntimeError("jenis yang tak cocok dengan rak harus ditolak dengan alasan")
+        h = pr.terapkan("hanya jawa barat", spec, nilai)
+        if h["spec"]["filter"] != [{"field": "wilayah", "op": "IN", "nilai": ["Jawa Barat"]}]:
+            raise RuntimeError(f"hanya Jawa Barat gagal: {h['spec']['filter']}")
+        h = pr.terapkan("hanya Bandung", spec, nilai)
+        if h["spec"]["filter"] or not h["ragu"]:
+            raise RuntimeError("nilai yang tidak ada harus ditolak")
+        h = pr.terapkan("bandingkan dengan tahun lalu", {**spec, "tanda": "garis"}, nilai)
+        if h["spec"].get("kalkulasi") != "yoy":
+            raise RuntimeError("bandingkan tahun lalu gagal")
+        h = pr.terapkan("nyanyikan sebuah lagu", spec, nilai)
+        if h["dikenali"] or h["spec"] != spec or len(h["contoh"]) != 3:
+            raise RuntimeError("kalimat tak dikenali harus tanpa perubahan + 3 contoh")
+        return "8 pola diuji (id/en); spec asli tak berubah; tak dikenali -> 3 contoh"
+
     @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
     def _():
         from pathlib import Path as _P
