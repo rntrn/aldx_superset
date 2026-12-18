@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.3 | **terjemahan Fase 2 lengkap (PK 2.10)**: teks baru rel 6 tujuan, Ctrl K, menu ⋯, Beranda (Siapkan ALDx), Studio (bilah perintah cepat, Wawasan, popover) kini tampil dalam English & 日本語; uji otomatis gagal bila ada teks Fase 2 tanpa terjemahan |
 | 2026.12.19.1 | **Studio Bebas (paket 1)**: kanvas objek bebas seret & ubah ukuran (teks, angka, chart, peta, filter, gambar), 4 template, 6 tema x 3 varian, simpan/muat di /studio-bebas/ |
 | 2026.12.19 | **perbaikan konteks Asisten AI**: objek & filter global yang sedang dibuka kini benar-benar sampai ke asisten; filter rentang tampil benar; nilai filter tidak dikirim ke model tanpa izin data |
 | 2026.12.18.25 | **tab Wawasan di inspektur Studio**: temuan data (porsi terbesar, puncak, lonjakan, kategori tumbuh tercepat) dihitung server dari baris yang sama dengan Lihat data |
@@ -61,6 +62,25 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.19.3 · Terjemahan Fase 2 lengkap (PK 2.10)
+
+### Diperbaiki
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Bahasa | Teks Fase 2 yang sebelumnya tetap berbahasa Indonesia saat bahasa diganti ke English / 日本語 kini diterjemahkan: rel *Analisis* & *Studio Bebas*, kelompok & aksi Ctrl K (*Dashboard ini*), kartu *Siapkan ALDx* di Beranda, tombol & petunjuk Studio (rak data, cari chart, Mode lanjutan, Hapus chart), bilah perintah cepat (*Dilakukan*, *Disarankan AI*, *Urungkan*, hasil & contoh), dan tooltip menu ⋯ dashboard |
+| Bahasa | **Kalimat Wawasan** (porsi terbesar, puncak, perubahan terakhir, lonjakan, pesan "data belum cukup") dan pesan perintah cepat (*Tampilkan 5 teratas*, *Jenis chart: …*, alasan jenis chart tidak cocok) diterjemahkan lewat pola; nama kolom, nilai, dan angka tetap apa adanya (angka ringkas masih memakai kata *juta/miliar*) |
+| Uji | `sps_uji.py` kelompok *Terjemahan*: gagal bila teks baru di `app.js`/`beranda.js`/halaman Studio tidak ada di kamus, bila contoh kalimat Wawasan/perintah tidak lagi cocok polanya, atau bila `en.json`/`ja.json` belum dibangun ulang (`python config/sps_app/terjemahan.py`) |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
