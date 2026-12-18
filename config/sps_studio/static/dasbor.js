@@ -135,7 +135,16 @@
       ${objek ? '<button class="kecil" data-atur>Atur</button>' : ""}<button class="kecil" data-hapus>Hapus</button></div><div class="mini"></div>`;
     el.ondragstart = e => { e.stopPropagation(); e.dataTransfer.setData("text/plain", JSON.stringify({r, i})); };
     $("select", el).onchange = e => { kotak.lebar = Number(e.target.value); renderKanvas(); };
-    if (!objek && !kunci) $("[data-tinggi]", el).onchange = e => { if (e.target.value) kotak.tinggi = Number(e.target.value); else delete kotak.tinggi; };
+    // tinggi pratinjau chart mengikuti pilihan (satuan 8px, sama dengan kotak objek); otomatis = 190px
+    const tinggiMini = () => `${kotak.tinggi ? Math.min(kotak.tinggi * 8, 420) : 190}px`;
+    if (!objek && !kunci) {
+      $(".mini", el).style.height = tinggiMini();
+      $("[data-tinggi]", el).onchange = e => {
+        if (e.target.value) kotak.tinggi = Number(e.target.value); else delete kotak.tinggi;
+        const m = $(".mini", el); m.style.height = tinggiMini();
+        gambarMini(m, kotak.chart_id);                       // gambar ulang agar chart mengisi tinggi baru
+      };
+    }
     $("[data-hapus]", el).onclick = () => { D.baris[r].splice(i, 1); D.baris = D.baris.filter(b => b.length); renderKanvas(); };
     if (kunci) {
       $(".mini", el).innerHTML = `<div class="kosongBesar ket">Dibuat di editor lanjutan. Isinya disimpan utuh; ubah isinya di
