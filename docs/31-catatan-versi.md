@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.18.14 | uji tampilan CI disesuaikan dengan rel menu (tanpa perubahan perilaku aplikasi) |
 | 2026.12.18.13 | **Beranda baru**: kalimat status isi ALDx, 4 contoh pertanyaan AI menurut peran, 3 terakhir dibuka, ruang Wawasan |
 | 2026.12.18.12 | label rel menu (mis. "Dashboard") tidak lagi terpotong |
 | 2026.12.18.11 | **rel menu 6 tujuan**: menu samping jadi satu ikon per tujuan, item lama menjadi tab di atas halaman (bisa kembali ke menu klasik) |
@@ -50,6 +51,23 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.18.14 · Uji tampilan mengikuti rel menu
+
+### Diperbaiki
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Pengujian | `uji_tampilan.py` menghitung item rel (6 tujuan) dan memeriksa tab tujuan Data, bukan lagi 15+ item menu lama. Tanpa perubahan perilaku aplikasi | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull` |
 
 ---
 
