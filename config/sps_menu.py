@@ -45,6 +45,7 @@ SUSUNAN = [
     ]),
     ("SPS Dashboard", "Dashboard & Story", [
         ("Dashboards", "Daftar dashboard", None),
+        ("Studio Bebas", "Studio Bebas (kanvas bebas)", "/studio-bebas/"),
         ("Story", "Story (rangkuman dashboard)", "/asisten/?tab=story"),
         ("Berkas ALDx", "Berkas .ald / .aldx", "/berkas/"),
         ("Sematkan", "Sematkan ke web lain", "/sematkan/"),
@@ -64,6 +65,7 @@ IZIN_DASAR = {
     "Persiapan data": "Studio Visual",
     "Kueri Visual": "SQL Editor",
     "Story": "Asisten AI",
+    "Studio Bebas": "Studio Visual",
     "Berkas ALDx": "Dashboards",
     "Sematkan": "Pusat Kendali Server",
 }

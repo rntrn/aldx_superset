@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.1 | **Studio Bebas (paket 1)**: kanvas objek bebas seret & ubah ukuran (teks, angka, chart, peta, filter, gambar), 4 template, 6 tema x 3 varian, simpan/muat di /studio-bebas/ |
 | 2026.12.19 | **perbaikan konteks Asisten AI**: objek & filter global yang sedang dibuka kini benar-benar sampai ke asisten; filter rentang tampil benar; nilai filter tidak dikirim ke model tanpa izin data |
 | 2026.12.18.25 | **tab Wawasan di inspektur Studio**: temuan data (porsi terbesar, puncak, lonjakan, kategori tumbuh tercepat) dihitung server dari baris yang sama dengan Lihat data |
 | 2026.12.18.23 | **tinggi kotak chart di Studio Dashboard berfungsi**: pilihan Pendek…Sangat tinggi kini mengubah tinggi pratinjau |
@@ -60,6 +61,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.19.1 · Studio Bebas, paket 1: fondasi kanvas objek
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Dashboard & Story | Halaman baru **Studio Bebas** (`/studio-bebas/`, menu *Dashboard & Story*): kanvas tanpa grid kaku. Objek **teks, angka (KPI), chart, peta, filter, dan gambar** bisa digeser, diubah ukurannya (tarik sudut kanan-bawah), diberi lapisan (ke depan/belakang), digandakan, dan dihapus; keyboard: panah menggeser, Delete menghapus, Ctrl+Z mengurungkan. Inspektur di kanan mengatur isi & posisi objek terpilih. Objek *chart/peta* bisa menyematkan chart dari Studio Visual atau tampil sebagai contoh | |
+| Dashboard & Story | **4 template** (Laporan Bersih, Esai Data, Peta Utama, Poster Arkade) dan **6 suasana warna x 3 varian** (terang, gelap, kontras) dengan huruf bawaan lokal. Kanvas disimpan di metadb (tabel `sps_kanvas`, ikut cadangan), hanya terlihat oleh pemilik & Admin; menyimpan butuh izin membuat dashboard. Variabel hidup, AI Direktur Kreatif, Story, dan Bagikan menyusul di paket berikutnya | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

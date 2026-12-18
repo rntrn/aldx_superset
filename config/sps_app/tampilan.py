@@ -24,7 +24,7 @@ bp = Blueprint("sps_app", __name__, url_prefix="/app",
 HALAMAN_DIBINGKAI = re.compile(
     r"^/(superset/(dashboard|explore|sqllab|welcome)|dashboard/list|chart/list|explore|sqllab|tablemodelview|"
     r"databaseview|savedqueryview|users|roles|list_groups|rowlevelsecurity|actionlog|csstemplatemodelview|"
-    r"annotationlayer|theme|superset/tags|studio|kueri|asisten|pusat-kendali|panduan|user_info)(/|$)")
+    r"annotationlayer|theme|superset/tags|studio|studio-bebas|kueri|asisten|pusat-kendali|panduan|user_info)(/|$)")
 BAHASA = ("id", "en", "ja")
 
 
