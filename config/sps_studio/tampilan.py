@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, g, jsonify, redirect, render_template_string, request
 
 from sps_ai import alat
-from sps_studio import bidang, dasbor, definisi, jelaskan, lembar, objek, perintah, prep, templat
+from sps_studio import bidang, dasbor, definisi, jelaskan, lembar, objek, perintah, perintah_ai, prep, templat
 
 log = logging.getLogger(__name__)
 FOLDER = Path(__file__).resolve().parent
@@ -147,14 +147,30 @@ def api_perintah():
     d = _data()
     spec = d.get("spec") or {}
     t = alat._dataset(int(spec.get("dataset_id") or 0))
-    hasil = perintah.terapkan(str(d.get("teks") or "")[:300], spec, lambda kol: lembar.nilai_unik(t, kol))
+    teks = str(d.get("teks") or "")[:300]
+    nilai = lambda kol: lembar.nilai_unik(t, kol)  # noqa: E731
+    hasil = perintah.terapkan(teks, spec, nilai)
     if hasil["perubahan"]:
-        try:
-            _, l = lembar.dari_dict(hasil["spec"])
-            lembar.periksa_tanda(l)
-        except alat.InputSalah as exc:                      # perubahan yang membuat lembar tidak sah dibatalkan
-            hasil.update(spec=spec, perubahan=[], ragu=hasil["ragu"] + [{"pesan": str(exc), "pilihan": []}])
+        hasil = _sahkan(hasil, spec)
+    elif not hasil["dikenali"] and teks.strip():
+        # Fallback AI: hanya untuk kalimat yang tidak dikenali pengurai cepat. Gagal/timeout/tidak sah -> pesan jujur + contoh.
+        usulan = perintah_ai.sarankan(teks, spec, t, nilai, g.user.username)
+        if usulan:
+            baru = _sahkan({**hasil, "spec": usulan["spec"], "perubahan": usulan["perubahan"], "dikenali": True, "contoh": []}, spec)
+            if baru["perubahan"]:
+                baru.update(ai=True, alasan=usulan["alasan"], model=usulan["model"])
+                hasil = baru
     return jsonify(hasil)
+
+
+def _sahkan(hasil: dict, spec: dict) -> dict:
+    """Spec hasil perubahan harus lolos dari_dict + periksa_tanda; bila tidak, perubahan dibatalkan."""
+    try:
+        _, l = lembar.dari_dict(hasil["spec"])
+        lembar.periksa_tanda(l)
+    except alat.InputSalah as exc:
+        hasil = {**hasil, "spec": spec, "perubahan": [], "ragu": hasil["ragu"] + [{"pesan": str(exc), "pilihan": []}]}
+    return hasil
 
 
 @bp.route("/api/lembar")
