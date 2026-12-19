@@ -17,10 +17,20 @@ Aturan: asiklik, maksimal 20 node, semua sumber di satu database, gabung menerim
 (kiri lalu kanan), node lain satu sisi masuk, sumber tanpa sisi masuk, hasil tanpa sisi keluar. Langkah di
 dalam node bersihkan memakai format prep.py (jenis `gabung` dilarang di sini: pakai node gabung).
 
+Node tambahan PK 3.3 (di samping sumber/bersihkan/gabung/hasil):
+    union   2 sisi (kiri, kanan); "semua": true (UNION ALL, bawaan) | false; "tipe": {"kolom": "teks|angka|tanggal"}
+            kolom dicocokkan NAMA (huruf besar/kecil diabaikan), hanya kolom yang ada di kedua sisi
+    pivot   "kelompok": [..], "kolom": kolom pivot, "nilai": [daftar nilai -> kolom baru, maks. 30],
+            "ukuran": {"kolom": .., "agg": "SUM"}
+    unpivot "tetap": [..], "kolom": [kolom dilebur jadi baris], "nama_kolom", "nama_nilai", "tipe"
+Sisi kanan gabung/union boleh berupa node apa saja (cabang: sumber, bersihkan, gabung lain, union, pivot...); sisi yang
+sama boleh dipakai beberapa node (cabang) dan satu graf boleh punya beberapa hasil. Batas: 20 node per graf, dan
+`MAKS_EKSPANSI` node yang disusun per hasil (sisi yang dipakai dua kali disusun dua kali).
+
 Kompilator: tiap hasil disusun dari nol (jalur kiri dari sumber -> hasil) memakai kompilator langkah prep.py,
 satu subquery per langkah/node. Node gabung = langkah `gabung` prep.py, sehingga alur lama (satu garis)
-menghasilkan SQL IDENTIK dengan sebelumnya. Sisi kanan gabung saat ini harus node sumber; sisi kanan berupa
-cabang (union, pivot, hasil ganda) menyusul di PK 3.3. Hak akses (RLS) memakai `Alur.asal`/`Alur.gabung` yang
+menghasilkan SQL IDENTIK dengan sebelumnya. Sisi kanan berupa cabang disusun rekursif sebagai
+alur sendiri lalu ditempel sebagai subquery. Hak akses (RLS) memakai `Alur.asal`/`Alur.gabung` yang
 sama, jadi hasil mewarisi aturan semua sumber (PK 3.4 menambah uji matriks).
 """
 
@@ -35,7 +45,10 @@ from . import prep
 
 VERSI_SKEMA = 2
 MAKS_NODE = 20
-JENIS_NODE = ("sumber", "bersihkan", "gabung", "hasil")
+JENIS_NODE = ("sumber", "bersihkan", "gabung", "union", "pivot", "unpivot", "hasil")
+DUA_SISI = ("gabung", "union")                 # node dengan sisi masuk kiri + kanan
+MAKS_EKSPANSI = 3 * MAKS_NODE                  # batas node yang disusun ulang per hasil (sisi yang dipakai bersama dihitung tiap pemakai)
+LANGKAH_NODE = ("gabung", "union", "pivot", "unpivot")   # bukan langkah di node bersihkan: pakai node sendiri
 NAMA_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,19}$")
 
 
@@ -133,25 +146,30 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
                 raise alat.InputSalah(f"Sumber '{nid}' tidak boleh punya sisi masuk.")
             if int(n.get("dataset_id") or 0) <= 0:
                 raise alat.InputSalah(f"Sumber '{nid}' belum memilih dataset.")
-        elif j == "gabung":
+        elif j in DUA_SISI:
             if len(m) != 2 or {s for _, s in m} != {"kiri", "kanan"}:
-                raise alat.InputSalah(f"Gabung '{nid}' harus menerima tepat 2 sisi masuk: kiri dan kanan.")
+                raise alat.InputSalah(f"{j.capitalize()} '{nid}' harus menerima tepat 2 sisi masuk: kiri dan kanan.")
         elif len(m) != 1:
             raise alat.InputSalah(f"Node {j} '{nid}' harus menerima tepat 1 sisi masuk (sekarang {len(m)}).")
         if j == "hasil" and keluar[nid]:
             raise alat.InputSalah(f"Hasil '{nid}' tidak boleh punya sisi keluar.")
         if j == "bersihkan":
             for l in n.get("langkah") or []:
-                if l.get("jenis") == "gabung":
-                    raise alat.InputSalah(f"Node '{nid}': gabung dibuat sebagai node gabung, bukan langkah.")
-        if j == "gabung":
-            kanan = next(a for a, s in m if s == "kanan")
-            if node[kanan]["jenis"] != "sumber":
-                raise alat.InputSalah(f"Gabung '{nid}': sisi kanan saat ini harus berupa sumber.")
+                if l.get("jenis") in LANGKAH_NODE:
+                    raise alat.InputSalah(f"Node '{nid}': {l.get('jenis')} dibuat sebagai node sendiri, bukan langkah.")
+        if j == "pivot" and not (isinstance(n.get("nilai"), list) and 1 <= len(n["nilai"]) <= 30):
+            raise alat.InputSalah(f"Pivot '{nid}' butuh daftar nilai (1-30) yang menjadi kolom baru.")
+        if j == "unpivot" and not n.get("kolom"):
+            raise alat.InputSalah(f"Unpivot '{nid}' butuh minimal satu kolom yang dijadikan baris.")
     _periksa_asiklik(node, masuk)
     hasil = [i for i, n in node.items() if n["jenis"] == "hasil"]
     if not hasil:
         raise alat.InputSalah("Alur butuh minimal satu node hasil.")
+    for i in hasil:
+        besar = _ukuran_ekspansi(node, masuk, i)
+        if besar > MAKS_EKSPANSI:
+            raise alat.InputSalah(f"Hasil '{i}' terlalu rumit: sisi yang dipakai berulang membuatnya menyusun {besar} node "
+                                  f"(batas {MAKS_EKSPANSI}).")
     nama = [str(node[i].get("nama") or "").lower() for i in hasil]
     if len(set(nama)) != len(nama):
         raise alat.InputSalah("Nama hasil harus berbeda-beda.")
@@ -160,6 +178,14 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
         if len(db) > 1:
             raise alat.InputSalah("Semua sumber dalam satu alur harus berada di database yang sama.")
     return {"node": node, "masuk": masuk, "hasil": hasil}
+
+
+def _ukuran_ekspansi(node: dict, masuk: dict, nid: str, cache: dict | None = None) -> int:
+    """Jumlah node yang disusun untuk satu hasil: sisi yang dipakai dua pemakai disusun dua kali."""
+    cache = {} if cache is None else cache
+    if nid not in cache:
+        cache[nid] = 1 + sum(_ukuran_ekspansi(node, masuk, a, cache) for a, _ in masuk[nid])
+    return cache[nid]
 
 
 def _periksa_asiklik(node: dict, masuk: dict) -> None:
@@ -204,43 +230,102 @@ def urutan_topologis(graf: dict) -> list[str]:
 
 
 # --- Kompilator --------------------------------------------------------------------------------
+def _jalur(ind: dict, nid: str) -> tuple[int, list[dict], int]:
+    """(dataset sumber utama, langkah, jumlah node) untuk node `nid`, menelusuri sisi kiri ke hulu.
+
+    Sisi kanan gabung/union yang bukan sumber tunggal ditulis sebagai `"cabang": id_node` pada langkahnya;
+    `susun` menyusunnya rekursif sebagai alur sendiri."""
+    rantai, sekarang = [], nid
+    while True:
+        n = ind["node"][sekarang]
+        if n["jenis"] == "sumber":
+            break
+        masuk = ind["masuk"][sekarang]
+        kiri = next((a for a, s in masuk if s == "kiri"), None) if n["jenis"] in DUA_SISI else masuk[0][0]
+        rantai.append(n)
+        sekarang = kiri
+    langkah: list[dict] = []
+    for n in reversed(rantai):
+        j = n["jenis"]
+        if j == "bersihkan":
+            langkah.extend(n.get("langkah") or [])
+        elif j in DUA_SISI:
+            kanan = next(a for a, s in ind["masuk"][n["id"]] if s == "kanan")
+            if j == "gabung":
+                l = {"jenis": "gabung", "tipe": n.get("tipe") or "inner", "kunci": n.get("kunci") or [],
+                     "kolom": n.get("kolom") or []}
+            else:
+                l = {"jenis": "union", "semua": n.get("semua") is not False, "tipe": n.get("tipe") or {}}
+            if ind["node"][kanan]["jenis"] == "sumber" and j == "gabung":
+                l["dataset_id"] = int(ind["node"][kanan]["dataset_id"])     # gabung sumber tunggal = jalur lama, SQL identik
+            else:
+                l["cabang"] = kanan
+            langkah.append(l)
+        elif j == "pivot":
+            langkah.append({"jenis": "pivot", "kelompok": n.get("kelompok") or [], "kolom": n.get("kolom"),
+                            "nilai": n.get("nilai"), "ukuran": n.get("ukuran") or {}})
+        elif j == "unpivot":
+            langkah.append({"jenis": "unpivot", "tetap": n.get("tetap") or [], "kolom": n.get("kolom") or [],
+                            "nama_kolom": n.get("nama_kolom"), "nama_nilai": n.get("nama_nilai"), "tipe": n.get("tipe")})
+    return int(ind["node"][sekarang]["dataset_id"]), langkah, len(rantai) + 1
+
+
 def jalur_hasil(graf: dict, id_hasil: str | None = None, ind: dict | None = None) -> tuple[int, list[dict]]:
     """(dataset sumber utama, daftar langkah prep.py) untuk satu hasil, dengan menelusuri sisi kiri ke hulu."""
     ind = ind or periksa(graf)
     id_hasil = id_hasil or ind["hasil"][0]
     if id_hasil not in ind["hasil"]:
         raise alat.InputSalah(f"Hasil '{id_hasil}' tidak ada.")
-    rantai, sekarang = [], id_hasil
-    while True:
-        n = ind["node"][sekarang]
-        if n["jenis"] == "sumber":
-            break
-        masuk = ind["masuk"][sekarang]
-        kiri = next((a for a, s in masuk if s == "kiri"), None) if n["jenis"] == "gabung" else masuk[0][0]
-        rantai.append(n)
-        sekarang = kiri
-    langkah: list[dict] = []
-    for n in reversed(rantai):
-        if n["jenis"] == "bersihkan":
-            langkah.extend(n.get("langkah") or [])
-        elif n["jenis"] == "gabung":
-            kanan = next(a for a, s in ind["masuk"][n["id"]] if s == "kanan")
-            langkah.append({"jenis": "gabung", "dataset_id": int(ind["node"][kanan]["dataset_id"]),
-                            "tipe": n.get("tipe") or "inner", "kunci": n.get("kunci") or [],
-                            "kolom": n.get("kolom") or []})
-    return int(ind["node"][sekarang]["dataset_id"]), langkah
+    utama, langkah, _ = _jalur(ind, id_hasil)
+    return utama, langkah
+
+
+def _tandai_cabang(a: prep.Alur, utama: int) -> prep.Alur:
+    """Alur cabang -> siap ditempel di sisi kanan: kolom asal dasarnya diberi penanda dataset ('#id:kolom') dan dasarnya
+    dicatat sebagai dataset yang ikut membatasi hak akses (kolom akses wajib tetap ada atau terpasangkan lewat kunci)."""
+    def tanda(v):
+        return v if v is None or v.startswith("#") else prep.asal_kanan(utama, v)
+
+    asal = {k: tanda(v) for k, v in a.asal.items()}
+    gabung = [(utama, "inner", {})] + [(i, t, {k: tanda(v) for k, v in p.items()}) for i, t, p in a.gabung]
+    return prep.Alur(a.query, list(a.kolom), asal, gabung)
+
+
+def _alur_node(t, ind: dict, nid: str, pakai_rls: bool, anggaran: list[int], cabang: bool = False) -> prep.Alur:
+    utama, langkah, banyak = _jalur(ind, nid)
+    anggaran[0] += banyak
+    if anggaran[0] > MAKS_EKSPANSI:
+        raise alat.InputSalah(f"Alur terlalu rumit: lebih dari {MAKS_EKSPANSI} node harus disusun.")
+    jadi = []
+    for l in langkah:
+        if "cabang" in l:
+            sisa = {k: v for k, v in l.items() if k != "cabang"}
+            jadi.append({**sisa, "_cabang": _alur_node(t, ind, l["cabang"], pakai_rls, anggaran, True)})
+        else:
+            jadi.append(l)
+    ds = alat._dataset(utama) if cabang else t
+    if cabang and ds.database_id != t.database_id:
+        raise alat.InputSalah(f"Dataset '{ds.table_name}' ada di database lain; alur hanya bisa satu database.")
+    hasil = prep._susun(ds, jadi, pakai_rls)
+    return _tandai_cabang(hasil, utama) if cabang else hasil
 
 
 def susun(t, graf: dict, id_hasil: str | None = None, pakai_rls: bool = True) -> prep.Alur:
-    """SELECT akhir satu hasil. `t` = dataset sumber utama (SqlaTable)."""
+    """SELECT akhir satu hasil. `t` = dataset sumber utama (SqlaTable).
+
+    Hak akses: pakai_rls=True -> tiap sumber (juga di cabang) dibaca lewat RLS user; pakai_rls=False -> data mentah untuk
+    disimpan, dan `prep.klausa_akses` / `prep.aturan_salinan` membaca `Alur.asal`/`Alur.gabung` (semua sumber, AND)."""
     ind = periksa(graf, lambda i: alat._dataset(i).database_id)
-    utama, langkah = jalur_hasil(graf, id_hasil, ind)
+    id_hasil = id_hasil or ind["hasil"][0]
+    if id_hasil not in ind["hasil"]:
+        raise alat.InputSalah(f"Hasil '{id_hasil}' tidak ada.")
+    utama, _, _ = _jalur(ind, id_hasil)
     if utama != t.id:
         raise alat.InputSalah("Sumber utama alur tidak sama dengan dataset yang dibuka.")
-    return prep._susun(t, langkah, pakai_rls)
+    return _alur_node(t, ind, id_hasil, pakai_rls, [0])
 
 
 def langkah_setara(alur: Any, dataset_id: int | None = None, id_hasil: str | None = None) -> tuple[int, list[dict]]:
-    """Alur bentuk apa pun -> (dataset utama, langkah linear) untuk hasil terpilih."""
+    """Alur bentuk apa pun -> (dataset utama, langkah linear) untuk hasil terpilih (cabang ditulis sebagai id node)."""
     graf = normalkan(alur, dataset_id)
     return jalur_hasil(graf, id_hasil)
