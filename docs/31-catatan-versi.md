@@ -19,6 +19,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | Versi | Isi utama |
 |---|---|
 | 2026.12.19.13 | **Fase 3 (PK 3.10)**: format `.ald` untuk ekspor/impor satu graf alur v2 antar instalasi ALDx (wadah biner sama dengan .ald/.aldx dashboard: AES-256-GCM + tanda tangan). API `POST /studio/api/alur/ekspor` dan `POST /studio/api/alur/impor`. Impor tidak pernah mempercayai `dataset_id`/nama dataset tercatat di berkas (hanya info/saran): tiap node sumber dipetakan eksplisit ke dataset tujuan, diverifikasi ulang (ada & boleh diakses pengimpor) sebelum graf diperiksa ulang penuh. Belum ada perubahan tampilan |
+| 2026.12.19.12 | **Fase 3 (PK 3.8)**: *kanvas graf* alur persiapan data v2 di Studio (tab Persiapan data > Kanvas graf): node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, sisi disambung dengan seret, panel properti, pratinjau baris per node, validasi jelas, simpan hasil & muat kembali graf; id/en/ja |
 | 2026.12.19.11 | **Fase 3 (PK 3.5 + 3.6)**: profil kolom pada node mana pun di alur v2 (jumlah baris, kosong, unik, min/maks, 5 nilai teratas, tipe; dibaca lewat hak akses pengguna, dibatasi 100.000 baris / 60 kolom / 20 detik) dan saran AI untuk langkah pembersihan (model lokal lebih dulu, hanya nama kolom + statistik, nilai sel hanya bila diminta dan modelnya lokal; usulan divalidasi daftar putih; gagal = daftar kosong, jujur). API `/studio/api/alur/profil` dan `/studio/api/alur/saran`. Belum ada perubahan tampilan |
 | 2026.12.19.10 | **Fase 3 (PK 3.7)**: API alur v2 per hasil: pratinjau sampai node mana pun, simpan satu/semua hasil sebagai dataset (hak akses semua sumber diwariskan, graf dicatat di dataset), muat graf kembali. Belum ada perubahan tampilan |
 | 2026.12.19.9 | **Fase 3 (PK 3.4)**: uji matriks hak akses alur persiapan data v2 terhadap Superset sungguhan (role Admin/Alpha/Gamma, profil cabang, aturan RLS biasa x 10 bentuk graf, hasil ganda); perbaikan: gabung bersarang di cabang kanan tidak lagi ditolak keliru bila kolom akses dataset dalam cabang berpasangan lewat kunci gabung. Belum ada perubahan tampilan |
@@ -79,6 +80,19 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 - **Keamanan impor**: `dataset_id`/nama dataset yang tercatat di berkas (dibuat di mesin lain) HANYA informasi/saran, tidak pernah dipercaya untuk memilih dataset. Tiap node sumber harus dipetakan eksplisit (`peta_dataset`) ke dataset tujuan yang diverifikasi ulang (ADA & BOLEH diakses pengimpor) sebelum graf hasil pemetaan diperiksa ulang penuh (`alur.periksa`: batas 20 node, asiklik, satu database). Tanpa pemetaan lengkap, impor belum mengubah apa pun (`selesai: false` + daftar yang perlu dipetakan).
 - Belum ada perubahan tampilan; kanvas (PK 3.8-3.9) akan memakai kedua API ini.
 - **Perlu dilakukan setelah memperbarui**: tidak ada.
+
+## 2026.12.19.12 · Fase 3 (PK 3.8): kanvas graf alur persiapan data
+
+- **Studio > Persiapan data > Kanvas graf** (alur klasik tetap ada di tab sebelahnya): tambah node Sumber, Bersihkan, Gabung, Union, Pivot, Unpivot, Hasil; seret titik keluaran (kanan) ke titik masukan (kiri) node lain untuk menyambung (kurva); node baru otomatis tersambung dari node terpilih; Rapikan, zoom (tombol atau Ctrl + roda).
+- Panel properti per node (dataset sumber, langkah Bersihkan yang bisa diurutkan/dihapus, kunci Gabung dengan usulan kolom sama nama, nilai Pivot, dst.) dan pilihan "Masuk" sebagai jalur papan ketik untuk menyambung.
+- Pratinjau baris di node terpilih (hanya bagian hulunya yang diperiksa, jadi bagian lain yang belum lengkap tidak menghalangi), tombol Lihat SQL.
+- Validasi tampil terus: siklus (sambungan berputar ditolak), gabung/union harus 2 sisi, satu database, batas 20 node, nama hasil; klik pesan untuk menuju node.
+- **Simpan hasil** (satu hasil, graf hulunya dicatat di dataset) / **Simpan semua hasil**; **Muat graf** dari dataset hasil mengembalikan node beserta posisinya.
+- Papan ketik: Delete menghapus node/sisi terpilih, Esc membatalkan, panah menggeser node (Shift = lompat besar), Enter memilih; ARIA pada tab mode, toolbar, node, status validasi.
+- Berkas: `config/sps_studio/static/alurgraf.js` (baru), `halaman.html` (tab mode + CSS), `terjemahan.py` (+ JSON en/ja), `tests/e2e/uji_tampilan.py` (`uji_alur_graf`), `docs/35`. Tidak ada perubahan backend.
+- Belum: profil kolom berhistogram & kartu saran AI (PK 3.5/3.6/3.9 bagian bawah), konversi alur klasik -> kanvas.
+
+**Perlu dilakukan setelah memperbarui:** tidak ada (git: `git pull`, lalu `docker compose restart superset`).
 
 ## 2026.12.19.11 · Fase 3 (PK 3.5 + 3.6): profil kolom dan saran AI pembersihan
 

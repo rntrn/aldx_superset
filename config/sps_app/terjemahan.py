@@ -1637,7 +1637,71 @@ CONTOH_POLA = [
     'Belum dikenali (AI juga tidak punya usulan yang sah). Coba:', 'Belum dikenali. Coba:',
 ]
 
-DAFTAR = CANGKANG + STUDIO + KUERI + ASISTEN + PUSAT + TAHAP2 + TAHAP3 + FASE2
+# --- Fase 3: kanvas alur data v2 (PK 3.8) ------------------------------------------------------------
+FASE3 = [
+    ('Alur klasik', 'Classic flow', 'クラシックフロー'),
+    ('Kanvas graf', 'Graph canvas', 'グラフキャンバス'),
+    ('+ Sumber', '+ Source', '+ ソース'), ('+ Bersihkan', '+ Clean', '+ クレンジング'), ('+ Gabung', '+ Join', '+ 結合'),
+    ('+ Union', '+ Union', '+ ユニオン'), ('+ Pivot', '+ Pivot', '+ ピボット'), ('+ Unpivot', '+ Unpivot', '+ アンピボット'),
+    ('+ Hasil', '+ Result', '+ 結果'),
+    ('Sumber', 'Source', 'ソース'), ('Gabung', 'Join', '結合'), ('Hasil', 'Result', '結果'),
+    ('Rapikan', 'Tidy up', '整列'), ('Hapus node', 'Delete node', 'ノードを削除'), ('Muat graf', 'Load graph', 'グラフを読み込む'),
+    ('Muat dari dataset…', 'Load from dataset…', 'データセットから読み込む…'),
+    ('Alur baru', 'New flow', '新しいフロー'), ('Simpan hasil', 'Save result', '結果を保存'),
+    ('Simpan hasil terpilih', 'Save selected result', '選択した結果を保存'),
+    ('Simpan semua hasil', 'Save all results', 'すべての結果を保存'),
+    ('Properti', 'Properties', 'プロパティ'), ('Validasi', 'Validation', '検証'), ('Pratinjau node', 'Node preview', 'ノードのプレビュー'),
+    ('Alur valid', 'Flow is valid', 'フローは有効です'),
+    ('Sambungan', 'Connections', '接続'), ('Masuk', 'Input', '入力'), ('Masuk kiri', 'Left input', '左入力'), ('Masuk kanan', 'Right input', '右入力'),
+    ('(belum tersambung)', '(not connected)', '（未接続）'), ('(belum bernama)', '(unnamed)', '（名前なし）'),
+    ('Dataset', 'Dataset', 'データセット'), ('Pilih dataset…', 'Choose a dataset…', 'データセットを選択…'),
+    ('Cara gabung', 'Join type', '結合方法'), ('Kolom kunci', 'Key columns', 'キー列'), ('Tambah kunci', 'Add key', 'キーを追加'),
+    ('Kolom diambil (kosong = semua)', 'Columns to take (empty = all)', '取り込む列（空 = すべて）'),
+    ('Pertahankan duplikat (UNION ALL)', 'Keep duplicates (UNION ALL)', '重複を保持（UNION ALL）'),
+    ('Kelompokkan per', 'Group by', 'グループ化'), ('Kolom pivot', 'Pivot column', 'ピボット列'),
+    ('Nilai jadi kolom (maks. 30, pisah koma)', 'Values to become columns (max. 30, comma-separated)', '列にする値（最大30、カンマ区切り）'),
+    ('Ukuran: kolom', 'Measure: column', 'メジャー：列'), ('Ukuran: agregasi', 'Measure: aggregation', 'メジャー：集計'),
+    ('Kolom tetap', 'Fixed columns', '固定列'), ('Kolom dijadikan baris', 'Columns turned into rows', '行に変換する列'),
+    ('Nama kolom atribut', 'Attribute column name', '属性列の名前'), ('Nama kolom nilai', 'Value column name', '値列の名前'),
+    ('Tipe nilai', 'Value type', '値の型'), ('Nama dataset hasil', 'Result dataset name', '結果データセット名'),
+    ('Belum ada langkah.', 'No steps yet.', 'ステップはまだありません。'), ('+ Tambah langkah…', '+ Add step…', '+ ステップを追加…'),
+    ('Pilih kolom…', 'Choose a column…', '列を選択…'), ('Kolom dipakai', 'Columns used', '使用する列'),
+    ('Nama baru', 'New name', '新しい名前'), ('Tipe', 'Type', '型'), ('Aksi', 'Action', '操作'), ('Nilai pengganti', 'Replacement value', '置換値'),
+    ('Operator', 'Operator', '演算子'), ('Nilai (IN: pisah koma)', 'Value (IN: comma-separated)', '値（IN：カンマ区切り）'),
+    ('Nama kolom', 'Column name', '列名'), ('Rumus', 'Formula', '数式'), ('Ukuran', 'Measures', 'メジャー'), ('Tambah ukuran', 'Add measure', 'メジャーを追加'),
+    ('Memuat kolom…', 'Loading columns…', '列を読み込み中…'), ('Memproses…', 'Processing…', '処理中…'),
+    ('Kolom belum diketahui (hubungkan sisi masuk).', 'Columns not known yet (connect the input).', '列はまだ不明です（入力を接続してください）。'),
+    ('Pilih node untuk mengatur isinya. Seret titik di sisi kanan node ke titik di sisi kiri node lain untuk menyambung.',
+     'Select a node to configure it. Drag the dot on a node\'s right edge to the dot on another node\'s left edge to connect them.',
+     'ノードを選択して設定します。ノード右端の点を別のノード左端の点へドラッグして接続します。'),
+    ('Kanvas kosong. Tambah node Sumber dari tombol di atas.', 'The canvas is empty. Add a Source node with the buttons above.', 'キャンバスは空です。上のボタンでソースノードを追加してください。'),
+    ('Klik sebuah node untuk melihat contoh barisnya.', 'Click a node to see its sample rows.', 'ノードをクリックするとサンプル行が表示されます。'),
+    ('Tidak ada masalah. Alur siap dipratinjau dan disimpan.', 'No problems. The flow is ready to preview and save.', '問題はありません。フローはプレビューと保存の準備ができています。'),
+    ('Hanya dataset di database yang sama dengan sumber lain yang bisa dipakai.', 'Only datasets in the same database as the other sources can be used.', '他のソースと同じデータベースのデータセットのみ使用できます。'),
+    ('Semua sumber dalam satu alur harus berada di database yang sama.', 'All sources in one flow must be in the same database.', '1つのフロー内のソースはすべて同じデータベースにある必要があります。'),
+    ('Alur butuh minimal satu node Hasil.', 'The flow needs at least one Result node.', 'フローには少なくとも1つの結果ノードが必要です。'),
+    ('Sambungan ini membuat alur berputar (siklus). Alur harus searah.', 'This connection makes the flow loop (a cycle). The flow must be one-directional.', 'この接続によりフローが循環します。フローは一方向である必要があります。'),
+    ('Hasil adalah ujung alur: tidak punya sisi keluar.', 'A Result is the end of the flow: it has no outgoing edge.', '結果はフローの終端です。出力側のエッジはありません。'),
+    ('Sumber tidak punya sisi masuk.', 'A Source has no incoming edge.', 'ソースには入力側のエッジがありません。'),
+    ('Pilih node Hasil yang akan disimpan.', 'Select the Result node to save.', '保存する結果ノードを選択してください。'),
+    ('Seret dari sini ke sisi masuk node lain', 'Drag from here to another node\'s input', 'ここから別のノードの入力へドラッグ'),
+]
+POLA_FASE3 = [
+    (r'^(\d+) masalah$', '$1 problems', '$1 件の問題'),
+    (r'^(\d+) catatan$', '$1 notes', '$1 件のメモ'),
+    (r'^(\d+) langkah$', '$1 steps', '$1 ステップ'),
+    (r'^(\d+) kolom jadi baris$', '$1 columns become rows', '$1 列を行に変換'),
+    (r'^(left|inner) · (\d+) kunci$', '$1 · $2 keys', '$1 · キー $2 個'),
+    (r'^([A-Za-z][A-Za-z0-9_]*) · ([\d.,]+) kolom · ([\d.,]+) baris contoh \(sesuai hak akses Anda\)$',
+     '$1 · $2 columns · $3 sample rows (based on your access)', '$1 · $2 列・サンプル $3 行（あなたの権限に基づく）'),
+    (r'^Alur punya (\d+) node; batasnya (\d+)\.$', 'The flow has $1 nodes; the limit is $2.', 'フローのノード数は $1 です。上限は $2 です。'),
+    (r'^Maksimal (\d+) node dalam satu alur\.$', 'At most $1 nodes in one flow.', '1つのフローには最大 $1 ノードまでです。'),
+]
+POLA_FASE2 += POLA_FASE3          # sps_uji.py menghitung len(POLA_FASE2): pola Fase 3 ikut dihitung dan diuji lewat CONTOH_POLA
+CONTOH_POLA += ['3 masalah', '2 catatan', '3 langkah', '2 kolom jadi baris', 'left · 1 kunci',
+                's1 · 4 kolom · 5 baris contoh (sesuai hak akses Anda)', 'Alur punya 21 node; batasnya 20.', 'Maksimal 20 node dalam satu alur.']
+
+DAFTAR = CANGKANG + STUDIO + KUERI + ASISTEN + PUSAT + TAHAP2 + TAHAP3 + FASE2 + FASE3
 FOLDER = Path(__file__).resolve().parent / "static" / "bahasa"
 
 
