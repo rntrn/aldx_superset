@@ -41,7 +41,7 @@ langkah yang sama, SQL alur lama **identik** (diuji di `alur_uji.py`, dijalankan
 
 ## Belum dikerjakan (paket berikut)
 
-3.5 profil kolom; 3.6 saran AI; 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
+3.5 profil kolom dan 3.6 saran AI (selesai, lihat bawah); 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
 3.8-3.9 kanvas; 3.10 format .ald/.aldx.
 
 ## Hak akses pada cabang
@@ -77,3 +77,18 @@ ke dataset beraturan RLS biasa lewat kunci gabung menyaring baris kiri (pratinja
 
 Gabung bersarang di cabang: dataset di dalam cabang yang berpasangan dengan kolom cabang (mis. `target.KD = cabang.kd_cabang`)
 ikut berpasangan dengan kolom kiri yang berpasangan dengan cabang itu, sehingga aturan akses `target` terpenuhi lewat `kd_cabang` kiri.
+
+## Profil kolom dan saran AI (PK 3.5 + 3.6)
+
+`POST /studio/api/alur/profil` `{graf, node, kolom?}` (kode: `profil.py`) memberi profil tiap kolom keluaran SATU node: `tipe`
+(angka/tanggal/teks/boolean/lain), `terisi`, `null` + `persen_null`, `unik`, `semua_unik`, `min`, `maks`, `teratas` (5 nilai + jumlah;
+dilewati untuk kolom serba unik). Dihitung dari SELECT node yang sama dengan pratinjau, jadi RLS pengguna berlaku untuk tiap sumber.
+Batas: 100.000 baris pertama (`terpotong`), 60 kolom (`tidak_lengkap`), 20 detik (nilai teratas yang tak sempat dihitung ->
+`tidak_lengkap`). Satu kolom yang gagal dihitung (mis. min() pada boolean) hanya diberi `galat`, kolom lain tetap terisi.
+
+`POST /studio/api/alur/saran` `{graf, node, kolom?, nilai?}` (kode: `saran_ai.py`) menghitung profil di server lalu meminta model
+(lokal lebih dulu, pola `perintah_ai.py`) mengusulkan langkah `bersihkan`/`ubah_tipe`/`filter` (TIDAK KOSONG, KOSONG, == / != dari
+nilai teratas). Model hanya menerima nama kolom + statistik; nilai sel (min/maks/teratas) hanya bila `nilai: true` DAN model lokal.
+Tiap usulan diperiksa daftar putih + dicoba disusun lewat `prep.terapkan`; yang tak sah dibuang. Hasil `{saran: [{langkah, kolom, alasan}],
+model, nilai_dikirim}`; tanpa usulan sah `saran: []` + `pesan`. Langkah tidak pernah dipasang otomatis: kanvas yang menampilkannya sebagai
+usulan untuk diterima/ditolak pengguna.

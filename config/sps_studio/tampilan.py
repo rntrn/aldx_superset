@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, g, jsonify, redirect, render_template_string, request
 
 from sps_ai import alat
-from sps_studio import alur, bidang, dasbor, definisi, jelaskan, lembar, objek, perintah, perintah_ai, prep, templat
+from sps_studio import alur, bidang, dasbor, definisi, jelaskan, lembar, objek, perintah, perintah_ai, prep, profil, saran_ai, templat
 
 log = logging.getLogger(__name__)
 FOLDER = Path(__file__).resolve().parent
@@ -306,6 +306,26 @@ def api_alur_simpan():
     if d.get("semua"):
         return jsonify(alur.simpan_semua(d.get("graf")))
     return jsonify(alur.simpan(d.get("graf"), d.get("hasil"), d.get("nama")))
+
+
+@bp.route("/api/alur/profil", methods=["POST"])
+@_login()
+def api_alur_profil():
+    """Profil kolom pada node mana pun (PK 3.5): baris, null, unik, min/maks, 5 nilai teratas; dibaca lewat RLS pengguna."""
+    d = _data()
+    return jsonify(profil.profil(d.get("graf"), d.get("node"), d.get("kolom")))
+
+
+@bp.route("/api/alur/saran", methods=["POST"])
+@_login()
+def api_alur_saran():
+    """Saran AI langkah pembersihan untuk satu node (PK 3.6). Profil dihitung ulang di server (RLS); tanpa usulan sah -> daftar kosong + pesan jujur."""
+    d = _data()
+    p = profil.profil(d.get("graf"), d.get("node"), d.get("kolom"))
+    hasil = saran_ai.sarankan(p, g.user.username, bool(d.get("nilai")))
+    if not hasil:
+        return jsonify(node=p["node"], saran=[], pesan="Tidak ada saran: model AI belum aktif, gagal menjawab, atau datanya sudah tampak bersih.")
+    return jsonify(node=p["node"], **hasil)
 
 
 @bp.route("/api/alur/muat", methods=["GET"])
