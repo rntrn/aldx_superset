@@ -41,6 +41,7 @@
 "Cari halaman, dashboard, chart, dataset, atau perintah…": "Search pages, dashboards, charts, datasets, or commands…",
 "Cari & perintah": "Search & commands",
 "Halaman": "Pages",
+"Tujuan": "Destinations",
 "Perintah": "Commands",
 "Cara pakai halaman ini": "How to use this page",
 "Cara pakai halaman ini (?)": "How to use this page (?)",
@@ -813,6 +814,94 @@
 "Berkas .aldx boleh membawa data": ".aldx files may carry data",
 "Berkas .aldx: baris maksimal per dataset": ".aldx files: max rows per dataset",
 "Komentar perlu disetujui Superadmin": "Comments need Superadmin approval",
+"Analisis": "Analysis",
+"Studio Bebas": "Free Studio",
+"Panduan": "Guide",
+"SQL Lab": "SQL Lab",
+"Dashboard ini": "This dashboard",
+"Sematkan ke web lain": "Embed elsewhere",
+"Ekspor dashboard ke PowerPoint": "Export dashboard to PowerPoint",
+"Ekspor dashboard ke berkas .aldx": "Export dashboard to .aldx file",
+"Langganan laporan dashboard": "Dashboard report subscriptions",
+"Peringatan data dashboard": "Dashboard data alerts",
+"Siapkan ALDx": "Set up ALDx",
+"langkah selesai. Bisa dikerjakan kapan saja.": "steps done. You can do them any time.",
+"Sembunyikan": "Hide",
+"Mulai": "Start",
+"Selesai": "Done",
+"Sambungkan Asisten AI": "Connect the AI Assistant",
+"Model lokal (Ollama, LM Studio) terdeteksi otomatis, atau tempel key cloud gratis.": "Local models (Ollama, LM Studio) are detected automatically, or paste a free cloud key.",
+"Hubungkan data kantor": "Connect your office data",
+"Database, data warehouse, atau berkas Excel/Access/CSV.": "A database, data warehouse, or Excel/Access/CSV files.",
+"Tambahkan pengguna": "Add users",
+"Akun rekan kerja dan perannya (Pengguna, Analis, Admin).": "Colleagues' accounts and their roles (User, Analyst, Admin).",
+"Pasang nama & logo": "Set name & logo",
+"Nama perusahaan, logo, dan warna tampil di semua halaman.": "Company name, logo and colors appear on every page.",
+"Jadwalkan cadangan": "Schedule backups",
+"Sekali saja: scripts\\jadwal-cadangan.ps1 (Run as administrator).": "Only once: scripts\\jadwal-cadangan.ps1 (Run as administrator).",
+"Urungkan": "Undo",
+"Cari chart…": "Search charts…",
+"Chart tersimpan": "Saved charts",
+"Data lembar kerja": "Worksheet data",
+"Hapus chart": "Delete chart",
+"Lipat / bentangkan rak data": "Collapse / expand the data shelf",
+"Hapus chart ini (hanya pemilik/Admin)": "Delete this chart (owner/Admin only)",
+"Buka chart ini di editor lanjutan (Explore): pengaturan rinci yang tidak ada di Studio": "Open this chart in the advanced editor (Explore): detailed settings not available in Studio",
+"Lipat rak data": "Collapse data shelf",
+"Mode lanjutan": "Advanced mode",
+"Pilih sumber data, lalu seret": "Choose a data source, then drag",
+"Pilih sumber data.": "Choose a data source.",
+"Susun lembar kerja untuk melihat temuan dari datanya.": "Build a worksheet to see findings from its data.",
+"Simulasi aktif: wawasan memakai data asli, bukan angka simulasi.": "Simulation is on: insights use the real data, not simulated numbers.",
+"Dihitung dari baris yang sama dengan tabel Lihat data.": "Calculated from the same rows as the View data table.",
+"Lepas dari lembar": "Remove from worksheet",
+"Pasang ke lembar": "Add to worksheet",
+"Pasang": "Attach",
+"Pie": "Pie",
+"Area": "Area",
+"Treemap": "Treemap",
+"Radar": "Radar",
+"Gauge": "Gauge",
+"Sankey": "Sankey",
+"Waterfall": "Waterfall",
+"Box plot": "Box plot",
+"Sunburst": "Sunburst",
+"Perintah cepat untuk lembar ini": "Quick command for this worksheet",
+"Perintah cepat: \"urutkan dari terbesar\", \"5 teratas\", \"jadikan garis\", \"hanya Jawa Barat\"…": "Quick command: \"sort largest first\", \"top 5\", \"make it a line\", \"only West Java\"…",
+"Dilakukan": "Done",
+"Disarankan AI": "Suggested by AI",
+"disarankan AI": "suggested by AI",
+"Pilih sumber data dulu.": "Choose a data source first.",
+"Memproses… (kalimat bebas bisa memakai AI, beberapa detik)": "Working… (free-form sentences may use AI, a few seconds)",
+"Dikembalikan seperti semula.": "Restored to how it was.",
+"Urut dari terbesar": "Sort largest first",
+"Urut dari terkecil": "Sort smallest first",
+"Bandingkan dengan tahun lalu": "Compare with last year",
+"Tampilkan label": "Show labels",
+"Sembunyikan label": "Hide labels",
+"Hapus semua filter": "Clear all filters",
+"Usulan AI.": "AI suggestion.",
+"Perbandingan tahun lalu butuh chart Garis/Area/Batang dengan satu dimensi waktu.": "Comparing with last year needs a Line/Area/Bar chart with one time dimension.",
+"AI: Jenis chart diubah": "AI: chart type changed",
+"AI: Rak Kolom diubah": "AI: Columns shelf changed",
+"AI: Rak Baris diubah": "AI: Rows shelf changed",
+"AI: Warna diubah": "AI: Color changed",
+"AI: Ukuran diubah": "AI: Measure changed",
+"AI: Label diubah": "AI: Labels changed",
+"AI: Filter diubah": "AI: Filter changed",
+"AI: Urutan diubah": "AI: Sort order changed",
+"AI: Batas baris diubah": "AI: Row limit changed",
+"AI: Kalkulasi diubah": "AI: Calculation changed",
+"Wawasan tidak dapat dihitung untuk susunan ini.": "Insights cannot be calculated for this layout.",
+"Wawasan muncul bila ada minimal satu dimensi dan satu ukuran di lembar.": "Insights appear when the worksheet has at least one dimension and one measure.",
+"Wawasan dimatikan selama \"Hitung\" bukan Nilai asli, karena nilainya sudah diubah.": "Insights are off while \"Calculate\" is not Original value, because the values were changed.",
+"Data belum cukup untuk wawasan: hanya ada satu baris.": "Not enough data for insights: there is only one row.",
+"Data belum cukup untuk membandingkan periode: baru satu periode.": "Not enough data to compare periods: only one period so far.",
+"Tidak ada kategori yang cukup data untuk dibandingkan antar periode.": "No category has enough data to compare between periods.",
+"Wawasan tersedia untuk satu dimensi, atau satu dimensi waktu + satu dimensi kategori.": "Insights are available for one dimension, or one time dimension + one category dimension.",
+"Belum ada temuan yang menonjol dari data ini.": "No standout findings in this data yet.",
+"Perubahan terakhir": "Latest change",
+"Pertumbuhan tercepat": "Fastest growth",
 "_pola": [
 [
 "^(\\d+) skema dipilih$",
@@ -889,6 +978,114 @@
 [
 "^(\\d+) tugas menunggu$",
 "$1 tasks waiting"
+],
+[
+"^Porsi terbesar · (.+)$",
+"Largest share · $1"
+],
+[
+"^Tertinggi · (.+)$",
+"Highest · $1"
+],
+[
+"^Puncak · (.+)$",
+"Peak · $1"
+],
+[
+"^Pertumbuhan tercepat · (.+)$",
+"Fastest growth · $1"
+],
+[
+"^(.+?) adalah (.+?) terbesar pada (.+?): (\\S+(?: (?:triliun|miliar|juta))?) atau (\\S+%) dari total (\\S+(?: (?:triliun|miliar|juta))?)\\. Tiga teratas menyumbang (\\S+%)\\.$",
+"$1 is the largest $2 in $3: $4, or $5 of the total $6. The top three contribute $7."
+],
+[
+"^(.+?) adalah (.+?) terbesar: (\\S+(?: (?:triliun|miliar|juta))?) atau (\\S+%) dari total (\\S+(?: (?:triliun|miliar|juta))?)\\. Tiga teratas menyumbang (\\S+%)\\.$",
+"$1 is the largest $2: $3, or $4 of the total $5. The top three contribute $6."
+],
+[
+"^(.+?) adalah (.+?) terbesar pada (.+?): (\\S+(?: (?:triliun|miliar|juta))?) atau (\\S+%) dari total (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$1 is the largest $2 in $3: $4, or $5 of the total $6."
+],
+[
+"^(.+?) adalah (.+?) terbesar: (\\S+(?: (?:triliun|miliar|juta))?) atau (\\S+%) dari total (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$1 is the largest $2: $3, or $4 of the total $5."
+],
+[
+"^(.+?) adalah (.+?) dengan (.+?) tertinggi pada (.+?): (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$1 is the $2 with the highest $3 in $4: $5."
+],
+[
+"^(.+?) adalah (.+?) dengan (.+?) tertinggi: (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$1 is the $2 with the highest $3: $4."
+],
+[
+"^(.+?) tertinggi ada di (.+?): (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"Highest $1 is in $2: $3."
+],
+[
+"^(.+?) naik (\\S+%) dari (.+?) \\((.+?)\\) ke (.+?) \\((.+?)\\)\\.$",
+"$1 rose $2 from $3 ($4) to $5 ($6)."
+],
+[
+"^(.+?) turun (\\S+%) dari (.+?) \\((.+?)\\) ke (.+?) \\((.+?)\\)\\.$",
+"$1 fell $2 from $3 ($4) to $5 ($6)."
+],
+[
+"^Lonjakan terbesar: (\\S+%) dari (.+?) \\((.+?)\\) ke (.+?) \\((.+?)\\)\\.$",
+"Biggest jump: $1 from $2 ($3) to $4 ($5)."
+],
+[
+"^(.+?) tumbuh tercepat: (\\S+%) dari (.+?) \\((.+?)\\) ke (.+?) \\((.+?)\\)\\.$",
+"$1 grew fastest: $2 from $3 ($4) to $5 ($6)."
+],
+[
+"^Hasil dibatasi (.+?) baris; wawasan hanya dari baris yang tampil\\.$",
+"Results are limited to $1 rows; insights come only from the rows shown."
+],
+[
+"^Porsi tidak dihitung: (.+?) bukan agregat yang bisa dijumlahkan \\(SUM/COUNT\\)\\.$",
+"Share not calculated: $1 is not an additive aggregate (SUM/COUNT)."
+],
+[
+"^Data belum cukup untuk tren: baru (\\d+) periode \\(butuh minimal (\\d+)\\)\\.$",
+"Not enough data for a trend: only $1 periods so far (at least $2 needed)."
+],
+[
+"^Tampilkan (\\d+) teratas$",
+"Show top $1"
+],
+[
+"^Jenis chart: (.+)$",
+"Chart type: $1"
+],
+[
+"^Sudah ([A-Z].*)$",
+"Already $1"
+],
+[
+"^Nilai '(.+)' tidak ditemukan di kolom lembar ini\\.$",
+"Value '$1' was not found in this worksheet's columns."
+],
+[
+"^Nilai '(.+)' tidak ditemukan di kolom (.+)\\.$",
+"Value '$1' was not found in column $2."
+],
+[
+"^'(.+)' ada di beberapa kolom\\. Pilih satu:$",
+"'$1' appears in several columns. Choose one:"
+],
+[
+"^(.+) butuh (\\d+)–(\\d+) dimensi dan (\\d+)–(\\d+) ukuran \\(sekarang (\\d+) dimensi, (\\d+) ukuran\\)\\.$",
+"$1 needs $2–$3 dimensions and $4–$5 measures (currently $6 dimensions, $7 measures)."
+],
+[
+"^Belum dikenali \\(AI juga tidak punya usulan yang sah\\)\\. Coba:$",
+"Not recognized (the AI has no valid suggestion either). Try:"
+],
+[
+"^Belum dikenali\\. Coba:$",
+"Not recognized. Try:"
 ]
 ]
 }

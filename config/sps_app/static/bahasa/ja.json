@@ -41,6 +41,7 @@
 "Cari halaman, dashboard, chart, dataset, atau perintah…": "ページ、ダッシュボード、チャート、データセット、コマンドを検索…",
 "Cari & perintah": "検索とコマンド",
 "Halaman": "ページ",
+"Tujuan": "移動先",
 "Perintah": "コマンド",
 "Cara pakai halaman ini": "このページの使い方",
 "Cara pakai halaman ini (?)": "このページの使い方 (?)",
@@ -813,6 +814,94 @@
 "Berkas .aldx boleh membawa data": ".aldx ファイルにデータを含める",
 "Berkas .aldx: baris maksimal per dataset": ".aldx ファイル: データセットあたりの最大行数",
 "Komentar perlu disetujui Superadmin": "コメントはスーパー管理者の承認が必要",
+"Analisis": "分析",
+"Studio Bebas": "フリースタジオ",
+"Panduan": "ガイド",
+"SQL Lab": "SQL Lab",
+"Dashboard ini": "このダッシュボード",
+"Sematkan ke web lain": "埋め込み",
+"Ekspor dashboard ke PowerPoint": "ダッシュボードを PowerPoint に書き出し",
+"Ekspor dashboard ke berkas .aldx": "ダッシュボードを .aldx ファイルに書き出し",
+"Langganan laporan dashboard": "ダッシュボードのレポート購読",
+"Peringatan data dashboard": "ダッシュボードのデータアラート",
+"Siapkan ALDx": "ALDx を準備",
+"langkah selesai. Bisa dikerjakan kapan saja.": "ステップ完了。いつでも進められます。",
+"Sembunyikan": "非表示",
+"Mulai": "開始",
+"Selesai": "完了",
+"Sambungkan Asisten AI": "AI アシスタントを接続",
+"Model lokal (Ollama, LM Studio) terdeteksi otomatis, atau tempel key cloud gratis.": "ローカルモデル（Ollama、LM Studio）は自動検出されます。無料のクラウドキーを貼り付けることもできます。",
+"Hubungkan data kantor": "社内データを接続",
+"Database, data warehouse, atau berkas Excel/Access/CSV.": "データベース、データウェアハウス、または Excel/Access/CSV ファイル。",
+"Tambahkan pengguna": "ユーザーを追加",
+"Akun rekan kerja dan perannya (Pengguna, Analis, Admin).": "同僚のアカウントとロール（ユーザー、アナリスト、管理者）。",
+"Pasang nama & logo": "名称とロゴを設定",
+"Nama perusahaan, logo, dan warna tampil di semua halaman.": "会社名、ロゴ、色がすべてのページに表示されます。",
+"Jadwalkan cadangan": "バックアップを予約",
+"Sekali saja: scripts\\jadwal-cadangan.ps1 (Run as administrator).": "一度だけ：scripts\\jadwal-cadangan.ps1（管理者として実行）。",
+"Urungkan": "元に戻す",
+"Cari chart…": "チャートを検索…",
+"Chart tersimpan": "保存済みチャート",
+"Data lembar kerja": "ワークシートのデータ",
+"Hapus chart": "チャートを削除",
+"Lipat / bentangkan rak data": "データシェルフを折りたたむ／展開",
+"Hapus chart ini (hanya pemilik/Admin)": "このチャートを削除（所有者／管理者のみ）",
+"Buka chart ini di editor lanjutan (Explore): pengaturan rinci yang tidak ada di Studio": "このチャートを詳細エディタ（Explore）で開く：スタジオにない詳細設定",
+"Lipat rak data": "データシェルフを折りたたむ",
+"Mode lanjutan": "詳細モード",
+"Pilih sumber data, lalu seret": "データソースを選んでドラッグ",
+"Pilih sumber data.": "データソースを選択してください。",
+"Susun lembar kerja untuk melihat temuan dari datanya.": "ワークシートを作成すると、データからの発見が表示されます。",
+"Simulasi aktif: wawasan memakai data asli, bukan angka simulasi.": "シミュレーション中：インサイトはシミュレーション値ではなく実データを使用します。",
+"Dihitung dari baris yang sama dengan tabel Lihat data.": "「データを表示」の表と同じ行から計算しています。",
+"Lepas dari lembar": "ワークシートから外す",
+"Pasang ke lembar": "ワークシートに追加",
+"Pasang": "追加",
+"Pie": "円グラフ",
+"Area": "エリア",
+"Treemap": "ツリーマップ",
+"Radar": "レーダー",
+"Gauge": "ゲージ",
+"Sankey": "サンキー",
+"Waterfall": "ウォーターフォール",
+"Box plot": "箱ひげ図",
+"Sunburst": "サンバースト",
+"Perintah cepat untuk lembar ini": "このワークシートのクイックコマンド",
+"Perintah cepat: \"urutkan dari terbesar\", \"5 teratas\", \"jadikan garis\", \"hanya Jawa Barat\"…": "クイックコマンド：「大きい順」「上位5件」「折れ線にする」「西ジャワのみ」…",
+"Dilakukan": "実行しました",
+"Disarankan AI": "AI の提案",
+"disarankan AI": "AI の提案",
+"Pilih sumber data dulu.": "先にデータソースを選択してください。",
+"Memproses… (kalimat bebas bisa memakai AI, beberapa detik)": "処理中…（自由文は AI を使うため数秒かかります）",
+"Dikembalikan seperti semula.": "元の状態に戻しました。",
+"Urut dari terbesar": "大きい順に並べ替え",
+"Urut dari terkecil": "小さい順に並べ替え",
+"Bandingkan dengan tahun lalu": "前年と比較",
+"Tampilkan label": "ラベルを表示",
+"Sembunyikan label": "ラベルを非表示",
+"Hapus semua filter": "すべてのフィルターを解除",
+"Usulan AI.": "AI の提案です。",
+"Perbandingan tahun lalu butuh chart Garis/Area/Batang dengan satu dimensi waktu.": "前年比較には、時間ディメンションが1つの折れ線／エリア／棒グラフが必要です。",
+"AI: Jenis chart diubah": "AI：チャート種類を変更",
+"AI: Rak Kolom diubah": "AI：列シェルフを変更",
+"AI: Rak Baris diubah": "AI：行シェルフを変更",
+"AI: Warna diubah": "AI：色を変更",
+"AI: Ukuran diubah": "AI：メジャーを変更",
+"AI: Label diubah": "AI：ラベルを変更",
+"AI: Filter diubah": "AI：フィルターを変更",
+"AI: Urutan diubah": "AI：並び順を変更",
+"AI: Batas baris diubah": "AI：行数の上限を変更",
+"AI: Kalkulasi diubah": "AI：計算を変更",
+"Wawasan tidak dapat dihitung untuk susunan ini.": "この構成ではインサイトを計算できません。",
+"Wawasan muncul bila ada minimal satu dimensi dan satu ukuran di lembar.": "ワークシートにディメンションとメジャーが1つ以上あるとインサイトが表示されます。",
+"Wawasan dimatikan selama \"Hitung\" bukan Nilai asli, karena nilainya sudah diubah.": "「計算」が元の値でない間は、値が変更されているためインサイトは無効です。",
+"Data belum cukup untuk wawasan: hanya ada satu baris.": "インサイトに十分なデータがありません：行が1つだけです。",
+"Data belum cukup untuk membandingkan periode: baru satu periode.": "期間を比較するにはデータが不足しています：期間が1つだけです。",
+"Tidak ada kategori yang cukup data untuk dibandingkan antar periode.": "期間間で比較できるだけのデータを持つカテゴリがありません。",
+"Wawasan tersedia untuk satu dimensi, atau satu dimensi waktu + satu dimensi kategori.": "インサイトは、ディメンション1つ、または時間ディメンション1つ＋カテゴリディメンション1つで利用できます。",
+"Belum ada temuan yang menonjol dari data ini.": "このデータには目立った発見はまだありません。",
+"Perubahan terakhir": "直近の変化",
+"Pertumbuhan tercepat": "最も速い成長",
 "_pola": [
 [
 "^(\\d+) skema dipilih$",
@@ -889,6 +978,114 @@
 [
 "^(\\d+) tugas menunggu$",
 "待機中のタスク $1 件"
+],
+[
+"^Porsi terbesar · (.+)$",
+"最大シェア · $1"
+],
+[
+"^Tertinggi · (.+)$",
+"最高 · $1"
+],
+[
+"^Puncak · (.+)$",
+"ピーク · $1"
+],
+[
+"^Pertumbuhan tercepat · (.+)$",
+"最も速い成長 · $1"
+],
+[
+"^(.+?) adalah (.+?) terbesar pada (.+?): (\\S+(?: (?:triliun|miliar|juta))?) atau (\\S+%) dari total (\\S+(?: (?:triliun|miliar|juta))?)\\. Tiga teratas menyumbang (\\S+%)\\.$",
+"$3の最大の $2 は $1：$4（合計 $6 の $5）。上位3件で $7 を占めます。"
+],
+[
+"^(.+?) adalah (.+?) terbesar: (\\S+(?: (?:triliun|miliar|juta))?) atau (\\S+%) dari total (\\S+(?: (?:triliun|miliar|juta))?)\\. Tiga teratas menyumbang (\\S+%)\\.$",
+"$1 が最大の $2：$3（合計 $5 の $4）。上位3件で $6 を占めます。"
+],
+[
+"^(.+?) adalah (.+?) terbesar pada (.+?): (\\S+(?: (?:triliun|miliar|juta))?) atau (\\S+%) dari total (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$3の最大の $2 は $1：$4（合計 $6 の $5）。"
+],
+[
+"^(.+?) adalah (.+?) terbesar: (\\S+(?: (?:triliun|miliar|juta))?) atau (\\S+%) dari total (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$1 が最大の $2：$3（合計 $5 の $4）。"
+],
+[
+"^(.+?) adalah (.+?) dengan (.+?) tertinggi pada (.+?): (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$4で $3 が最も高い $2 は $1：$5。"
+],
+[
+"^(.+?) adalah (.+?) dengan (.+?) tertinggi: (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$1 は $3 が最も高い $2：$4。"
+],
+[
+"^(.+?) tertinggi ada di (.+?): (\\S+(?: (?:triliun|miliar|juta))?)\\.$",
+"$1 の最高値は $2：$3。"
+],
+[
+"^(.+?) naik (\\S+%) dari (.+?) \\((.+?)\\) ke (.+?) \\((.+?)\\)\\.$",
+"$1 は $3（$4）から $5（$6）へ $2 上昇。"
+],
+[
+"^(.+?) turun (\\S+%) dari (.+?) \\((.+?)\\) ke (.+?) \\((.+?)\\)\\.$",
+"$1 は $3（$4）から $5（$6）へ $2 下落。"
+],
+[
+"^Lonjakan terbesar: (\\S+%) dari (.+?) \\((.+?)\\) ke (.+?) \\((.+?)\\)\\.$",
+"最大の伸び：$2（$3）から $4（$5）へ $1。"
+],
+[
+"^(.+?) tumbuh tercepat: (\\S+%) dari (.+?) \\((.+?)\\) ke (.+?) \\((.+?)\\)\\.$",
+"$1 の成長が最速：$3（$4）から $5（$6）へ $2。"
+],
+[
+"^Hasil dibatasi (.+?) baris; wawasan hanya dari baris yang tampil\\.$",
+"結果は $1 行に制限されています。インサイトは表示中の行のみから算出されます。"
+],
+[
+"^Porsi tidak dihitung: (.+?) bukan agregat yang bisa dijumlahkan \\(SUM/COUNT\\)\\.$",
+"シェアは計算されません：$1 は合計可能な集計（SUM/COUNT）ではありません。"
+],
+[
+"^Data belum cukup untuk tren: baru (\\d+) periode \\(butuh minimal (\\d+)\\)\\.$",
+"トレンドにはデータが不足しています：$1 期間のみ（最低 $2 期間必要）。"
+],
+[
+"^Tampilkan (\\d+) teratas$",
+"上位 $1 件を表示"
+],
+[
+"^Jenis chart: (.+)$",
+"チャート種類：$1"
+],
+[
+"^Sudah ([A-Z].*)$",
+"既に $1 です"
+],
+[
+"^Nilai '(.+)' tidak ditemukan di kolom lembar ini\\.$",
+"値 '$1' はこのワークシートの列に見つかりません。"
+],
+[
+"^Nilai '(.+)' tidak ditemukan di kolom (.+)\\.$",
+"値 '$1' は列 $2 に見つかりません。"
+],
+[
+"^'(.+)' ada di beberapa kolom\\. Pilih satu:$",
+"'$1' は複数の列にあります。1つ選んでください："
+],
+[
+"^(.+) butuh (\\d+)–(\\d+) dimensi dan (\\d+)–(\\d+) ukuran \\(sekarang (\\d+) dimensi, (\\d+) ukuran\\)\\.$",
+"$1 には $2～$3 個のディメンションと $4～$5 個のメジャーが必要です（現在 ディメンション $6、メジャー $7）。"
+],
+[
+"^Belum dikenali \\(AI juga tidak punya usulan yang sah\\)\\. Coba:$",
+"認識できませんでした（AI にも有効な提案がありません）。次を試してください："
+],
+[
+"^Belum dikenali\\. Coba:$",
+"認識できませんでした。次を試してください："
 ]
 ]
 }
