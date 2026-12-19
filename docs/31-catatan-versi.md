@@ -19,6 +19,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | Versi | Isi utama |
 |---|---|
 | 2026.12.19.12 | **Fase 3 (PK 3.8)**: *kanvas graf* alur persiapan data v2 di Studio (tab Persiapan data > Kanvas graf): node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, sisi disambung dengan seret, panel properti, pratinjau baris per node, validasi jelas, simpan hasil & muat kembali graf; id/en/ja |
+| 2026.12.19.11 | **Fase 3 (PK 3.5 + 3.6)**: profil kolom pada node mana pun di alur v2 (jumlah baris, kosong, unik, min/maks, 5 nilai teratas, tipe; dibaca lewat hak akses pengguna, dibatasi 100.000 baris / 60 kolom / 20 detik) dan saran AI untuk langkah pembersihan (model lokal lebih dulu, hanya nama kolom + statistik, nilai sel hanya bila diminta dan modelnya lokal; usulan divalidasi daftar putih; gagal = daftar kosong, jujur). API `/studio/api/alur/profil` dan `/studio/api/alur/saran`. Belum ada perubahan tampilan |
 | 2026.12.19.10 | **Fase 3 (PK 3.7)**: API alur v2 per hasil: pratinjau sampai node mana pun, simpan satu/semua hasil sebagai dataset (hak akses semua sumber diwariskan, graf dicatat di dataset), muat graf kembali. Belum ada perubahan tampilan |
 | 2026.12.19.9 | **Fase 3 (PK 3.4)**: uji matriks hak akses alur persiapan data v2 terhadap Superset sungguhan (role Admin/Alpha/Gamma, profil cabang, aturan RLS biasa x 10 bentuk graf, hasil ganda); perbaikan: gabung bersarang di cabang kanan tidak lagi ditolak keliru bila kolom akses dataset dalam cabang berpasangan lewat kunci gabung. Belum ada perubahan tampilan |
 | 2026.12.19.8 | **Studio Bebas (paket 2)**: *variabel hidup* (klik kartu, peta, atau batang: judul, angka, grafik garis, dan narasi ikut berubah; token {nama} {porsi} {total} {tumbuh} {tempo}; data variabel bisa diedit) dan *AI Direktur Kreatif* (tulis suasana/cerita: AI mengusulkan palet, huruf, judul, dan varian Gelap/Terang/Kontras; hanya kolom dataset nyata, kontras teks >= 4,5:1 dijamin server, satu klik bisa diurungkan; tanpa model AI jatuh ke mode kata kunci dengan keterangan jujur) |
@@ -84,6 +85,13 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 - Belum: profil kolom berhistogram & kartu saran AI (PK 3.5/3.6/3.9 bagian bawah), konversi alur klasik -> kanvas, format .ald/.aldx (PK 3.10).
 
 **Perlu dilakukan setelah memperbarui:** tidak ada (git: `git pull`, lalu `docker compose restart superset`).
+
+## 2026.12.19.11 · Fase 3 (PK 3.5 + 3.6): profil kolom dan saran AI pembersihan
+
+- **Profil kolom** (`sps_studio/profil.py`, `POST /studio/api/alur/profil` `{graf, node, kolom?}`): untuk node mana pun, per kolom: tipe, terisi, kosong (jumlah + persen), unik, min, maks, 5 nilai teratas. SELECT-nya sama dengan pratinjau node dan dibaca lewat RLS pengguna yang membuka (diuji di Superset sungguhan untuk tiap pengguna x bentuk graf). Batas: 100.000 baris pertama (`terpotong` bila mungkin lebih), 60 kolom, 20 detik (`tidak_lengkap` bila nilai teratas tak sempat dihitung).
+- **Saran AI** (`sps_studio/saran_ai.py`, `POST /studio/api/alur/saran` `{graf, node, kolom?, nilai?}`): model lokal lebih dulu; hanya nama kolom + statistik yang dikirim, nilai sel (min/maks/teratas) hanya bila `nilai: true` dan modelnya lokal. Usulan dibatasi daftar putih (trim/besar/kecil/isi kosong, ubah tipe, filter kosong/tidak kosong) dan harus bisa disusun atas kolom node; tidak ada yang dipasang otomatis. Gagal/model mati/data bersih = `saran: []` dengan pesan jujur. Tercatat di audit AI.
+- Belum ada perubahan tampilan; kanvas akan memakai kedua API ini.
+- **Perlu dilakukan setelah memperbarui**: tidak ada.
 
 ## 2026.12.19.10 · Fase 3 (PK 3.7): API alur v2 per hasil
 

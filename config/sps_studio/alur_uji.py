@@ -10,7 +10,7 @@ from sqlalchemy import column, table
 
 from sps_ai import alat
 
-from . import alur, prep
+from . import alur, prep, profil, saran_ai
 
 LAMA = [
     {"jenis": "bersihkan", "kolom": "kd", "aksi": "trim"},
@@ -89,7 +89,9 @@ def jalankan() -> str:
         raise RuntimeError("urutan topologis salah")
     n3 = _uji_node()
     n4 = _uji_api()
-    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}"
+    n5 = _uji_profil()
+    n6 = _uji_saran()
+    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}; {n5}; {n6}"
 
 
 # --- PK 3.3: cabang kanan, union, pivot, unpivot ---------------------------------------------------
@@ -345,6 +347,153 @@ def _uji_api() -> str:
     finally:
         alat._dataset = lama
     return "API alur: pilih hasil/node, tolak alur lama, muat graf"
+# --- PK 3.5: profil kolom; PK 3.6: saran AI -------------------------------------------------------------------------------
+class _Db:
+    """Database tiruan: menjalankan SQL di SQLite memori berisi tabel uji (get_df seperti Superset)."""
+    def __init__(self, tabel: dict):
+        import sqlite3
+        self.sambungan = sqlite3.connect(":memory:")
+        for nama, (kolom, baris) in tabel.items():
+            self.sambungan.execute(f"create table {nama} ({', '.join(kolom)})")
+            self.sambungan.executemany(f"insert into {nama} values ({', '.join('?' * len(kolom))})", baris)
+        self.sql = []
+
+    def get_dialect(self):
+        from sqlalchemy.dialects import sqlite
+        return sqlite.dialect()
+
+    def get_df(self, sql, catalog=None, schema=None):
+        import pandas as pd
+        self.sql.append(sql)
+        return pd.read_sql_query(sql, self.sambungan)
+
+
+def _uji_profil() -> str:
+    import json
+    kolom = ["kd", "nm", "total", "tgl"]
+    baris = [("A", "Alfa", 10, "2026-01-01"), ("A", " alfa", 20, "2026-01-02"), ("B", None, None, "2026-01-02"),
+             ("C", "Beta", 5, None), ("A", "Alfa", 10, "2026-01-03"), ("D", "Gama", 7, "2026-01-03")]
+    db = _Db({"u1": (kolom, baris)})
+    t = _Ds(1, kolom)
+    t.database, t.catalog = db, None
+    dasar = table("u1", *[column(x) for x in kolom]).alias("dasar")
+    a = prep.terapkan(dasar, kolom, [])
+    p = profil.profil_alur(t, a)
+    _yakin(p["baris"] == 6 and not p["terpotong"] and not p["tidak_lengkap"], f"baris/terpotong salah: {p}")
+    k = {x["nama"]: x for x in p["kolom"]}
+    _yakin(k["kd"]["unik"] == 4 and k["kd"]["null"] == 0 and k["kd"]["tipe"] == "teks", f"kd salah: {k['kd']}")
+    _yakin(k["kd"]["teratas"][0] == {"nilai": "A", "jumlah": 3}, f"nilai teratas kd salah: {k['kd']['teratas']}")
+    _yakin(len(k["kd"]["teratas"]) <= profil.TOP, "teratas melebihi batas")
+    _yakin(k["nm"]["null"] == 1 and k["nm"]["persen_null"] == 16.7 and k["nm"]["unik"] == 4, f"nm salah: {k['nm']}")
+    _yakin(k["total"]["min"] == 5 and k["total"]["maks"] == 20 and k["total"]["tipe"] == "angka" and k["total"]["null"] == 1,
+           f"total salah: {k['total']}")
+    _yakin(k["tgl"]["min"] == "2026-01-01" and k["tgl"]["maks"] == "2026-01-03", f"tgl salah: {k['tgl']}")
+    json.dumps(p)                                                 # harus aman di JSON
+    # kolom tertentu saja; nama tak ada ditolak
+    p2 = profil.profil_alur(t, a, ["TOTAL"])
+    _yakin([x["nama"] for x in p2["kolom"]] == ["total"], "pilihan kolom tidak dihormati")
+    try:
+        profil.profil_alur(t, a, ["tidak_ada"])
+    except alat.InputSalah:
+        pass
+    else:
+        raise RuntimeError("kolom tak ada harus ditolak")
+    # batas baris: hanya sekian baris pertama dihitung dan ditandai terpotong
+    p3 = profil.profil_alur(t, a, batas_baris=3)
+    _yakin(p3["baris"] == 3 and p3["terpotong"], f"batas baris tidak jalan: {p3['baris']}")
+    # profil node setelah langkah (filter) memakai SQL node itu; kolom serba unik tidak mengisi nilai teratas
+    a2 = prep.terapkan(dasar, kolom, [{"jenis": "filter", "kolom": "total", "op": ">", "nilai": 6}])
+    p4 = profil.profil_alur(t, a2)
+    _yakin(p4["baris"] == 4, f"profil node bersaring salah: {p4['baris']}")
+    _yakin({x["nama"]: x for x in p4["kolom"]}["total"]["min"] == 7, "min setelah filter salah")
+    # anggaran waktu habis: nilai teratas dilewati dan dilaporkan jujur
+    p5 = profil.profil_alur(t, a, batas_detik=-1)
+    _yakin(p5["tidak_lengkap"] and all(not x["teratas"] for x in p5["kolom"]), "anggaran waktu habis harus tidak_lengkap")
+    # API: hanya graf v2 & kolom daftar teks
+    for buruk in ([{"jenis": "filter"}], None):
+        try:
+            profil.profil(buruk)
+        except alat.InputSalah:
+            pass
+        else:
+            raise RuntimeError("alur lama/kosong harus ditolak profil")
+    try:
+        profil.profil(alur.dari_langkah(1, []), None, "total")
+    except alat.InputSalah:
+        pass
+    else:
+        raise RuntimeError("'kolom' bukan daftar harus ditolak")
+    return "profil kolom: baris/null/unik/min/maks/5 teratas/tipe benar, node bersaring, batas baris & waktu jujur, kolom tak ada ditolak"
+
+
+def _uji_saran() -> str:
+    from sps_ai import llm, pengaturan
+    p = {"baris": 100, "kolom": [
+        {"nama": "nm", "tipe": "teks", "terisi": 90, "null": 10, "persen_null": 10.0, "unik": 5, "teratas": [{"nilai": "Alfa", "jumlah": 40}]},
+        {"nama": "total", "tipe": "teks", "terisi": 100, "null": 0, "persen_null": 0.0, "unik": 50, "teratas": []},
+        {"nama": "n", "tipe": "angka", "terisi": 100, "null": 0, "persen_null": 0.0, "unik": 9, "teratas": []}]}
+    sah = [
+        {"langkah": {"jenis": "bersihkan", "kolom": "NM", "aksi": "trim"}, "alasan": "Spasi berlebih."},
+        {"langkah": {"jenis": "bersihkan", "kolom": "nm", "aksi": "isi_kosong", "nilai": "Tanpa nama"}, "alasan": "10% kosong."},
+        {"langkah": {"jenis": "ubah_tipe", "kolom": "total", "tipe": "angka"}, "alasan": "Teks berisi angka."},
+        {"langkah": {"jenis": "filter", "kolom": "nm", "op": "tidak kosong"}, "alasan": "Buang kosong."},
+        {"langkah": {"jenis": "filter", "kolom": "nm", "op": "==", "nilai": "Alfa"}, "alasan": "Hanya Alfa."},
+    ]
+    ok = saran_ai.periksa_saran(sah, p, True)
+    _yakin(len(ok) == 5 and ok[0]["langkah"] == {"jenis": "bersihkan", "kolom": "nm", "aksi": "trim"}, f"saran sah ditolak: {ok}")
+    _yakin(ok[3]["langkah"]["op"] == "TIDAK KOSONG", "op harus dinormalkan")
+    tanpa_nilai = saran_ai.periksa_saran(sah, p, False)
+    _yakin(len(tanpa_nilai) == 4 and all(s["langkah"].get("op") != "==" for s in tanpa_nilai), "filter nilai harus ditolak bila nilai tak dikirim")
+    buruk = [
+        {"langkah": {"jenis": "hitung", "nama": "x", "rumus": "1"}},                                  # jenis di luar daftar putih
+        {"langkah": {"jenis": "agregasi", "kelompok": ["nm"], "ukuran": []}},
+        {"langkah": {"jenis": "bersihkan", "kolom": "gaji", "aksi": "trim"}},                          # kolom karangan
+        {"langkah": {"jenis": "bersihkan", "kolom": "n", "aksi": "trim"}},                              # trim pada angka
+        {"langkah": {"jenis": "bersihkan", "kolom": "total", "aksi": "isi_kosong", "nilai": "0"}},      # tidak ada yang kosong
+        {"langkah": {"jenis": "bersihkan", "kolom": "nm", "aksi": "isi_kosong", "nilai": "x" * 60}},
+        {"langkah": {"jenis": "ubah_tipe", "kolom": "n", "tipe": "angka"}},                             # tipe sama
+        {"langkah": {"jenis": "ubah_tipe", "kolom": "nm", "tipe": "json"}},
+        {"langkah": {"jenis": "filter", "kolom": "nm", "op": "==", "nilai": "Mars"}},                   # nilai karangan
+        {"langkah": {"jenis": "filter", "kolom": "nm", "op": "LIKE", "nilai": "%"}},
+        {"langkah": "bukan dict"}, "bukan dict", None,
+    ]
+    _yakin(saran_ai.periksa_saran(buruk, p, True) == [], f"usulan tak sah lolos: {saran_ai.periksa_saran(buruk, p, True)}")
+    _yakin(saran_ai.periksa_saran("x", p, True) == [] and len(saran_ai.periksa_saran(sah * 5, p, True)) == 5, "dobel harus disaring")
+    # jalur model (stub): hanya nama+statistik dikirim; nilai hanya bila diminta DAN model lokal
+    dikirim = []
+    asli = (pengaturan.muat, llm.chat)
+    lokal = pengaturan.ModelAI("m", "Stub", "http://x", "x", "", True)
+    pengaturan.muat = lambda *a, **k: type("A", (), {"model": [lokal], "batas_untuk": lambda s, m: 5})()
+    try:
+        def jawab(*a, **k):
+            dikirim.append(a[1][1]["content"])
+            return {"content": '```json\n{"saran": [{"langkah": {"jenis": "bersihkan", "kolom": "nm", "aksi": "trim"}, "alasan": "Rapikan."},'
+                               ' {"langkah": {"jenis": "bersihkan", "kolom": "ngawur", "aksi": "trim"}}]}\n```'}
+        llm.chat = jawab
+        h = saran_ai.sarankan(p, "uji")
+        _yakin(h and len(h["saran"]) == 1 and h["model"] == "Stub" and h["nilai_dikirim"] is False, f"jalur AI stub gagal: {h}")
+        _yakin("Alfa" not in dikirim[-1], "nilai sel terkirim padahal tidak diminta")
+        h = saran_ai.sarankan(p, "uji", kirim_nilai=True)
+        _yakin(h["nilai_dikirim"] is True and "Alfa" in dikirim[-1], "nilai harus terkirim ke model lokal bila diminta")
+        awan = pengaturan.ModelAI("c", "Awan", "http://x", "x", "kunci", True)
+        pengaturan.muat = lambda *a, **k: type("A", (), {"model": [awan], "batas_untuk": lambda s, m: 5})()
+        h = saran_ai.sarankan(p, "uji", kirim_nilai=True)
+        _yakin(h["nilai_dikirim"] is False and "Alfa" not in dikirim[-1], "nilai sel tidak boleh keluar ke model cloud")
+        for jw in ("bukan json", '{"saran": []}', '{"saran": [{"langkah": {"jenis": "hitung"}}]}'):
+            llm.chat = lambda *a, _j=jw, **k: {"content": _j}
+            _yakin(saran_ai.sarankan(p, "uji") is None, f"jawaban buruk harus None: {jw}")
+
+        def mati(*a, **k):
+            raise llm.GagalModel("timeout")
+        llm.chat = mati
+        _yakin(saran_ai.sarankan(p, "uji") is None, "model gagal harus None")
+        pengaturan.muat = lambda *a, **k: type("A", (), {"model": [], "batas_untuk": lambda s, m: 5})()
+        _yakin(saran_ai.sarankan(p, "uji") is None, "tanpa model harus None")
+    finally:
+        pengaturan.muat, llm.chat = asli
+    return "saran AI: daftar putih + validasi, nilai sel hanya ke model lokal bila diminta, JSON rusak/model gagal/tanpa model -> None"
+
+
 # --- PK 3.4: matriks hak akses terhadap Superset sungguhan --------------------------------------------------------------
 JUAL = ["kd_cabang", "total", "tgl"]
 _DATA_NYATA = {                      # nama dataset -> (kolom, baris, aturan akses sps_akses {atribut: kolom} | None)
@@ -574,6 +723,10 @@ def jalankan_nyata() -> str:
                     _yakin(kolom_p == a.kolom, f"[{nama}] kolom pratinjau beda: {kolom_p} vs {a.kolom}")
                     kelebihan = [b for b in tersimpan if b not in lihat]
                     _yakin(not kelebihan, f"[{nama}] {peng}: dataset tersimpan memuat baris yang tidak terlihat di pratinjau: {kelebihan[:3]}")
+                    with sebagai(peng):             # PK 3.5: profil kolom dibaca lewat RLS pengguna yang sama dengan pratinjau
+                        pr = profil.profil_alur(ds[utama], alur.susun(ds[utama], graf, id_hasil, pakai_rls=True))
+                    _yakin(pr["baris"] == len(lihat) and [x["nama"] for x in pr["kolom"]] == a.kolom,
+                           f"[{nama}] {peng}: profil {pr['baris']} baris, pratinjau {len(lihat)} (RLS tidak dihormati)")
                 total_sel += 1
             # role yang tidak memegang SEMUA sumber tidak diberi dataset hasil; role penuh diberi
             perm = sm.find_permission_view_menu("datasource_access", baru.get_perm())
