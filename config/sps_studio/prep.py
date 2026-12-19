@@ -108,7 +108,12 @@ def terapkan(dasar, kolom_dasar: list[str], langkah: list[dict], sumber=None) ->
     sumber(dataset_id, alias) -> (FROM-clause, kolom): dataset kanan untuk langkah gabung.
     """
     alur = Alur(select(*[dasar.c[k] for k in kolom_dasar]), list(kolom_dasar), {k: k for k in kolom_dasar})
-    for i, l in enumerate(langkah, 1):
+    return lanjutkan(alur, langkah, sumber)
+
+
+def lanjutkan(alur: Alur, langkah: list[dict], sumber=None, mulai: int = 1) -> Alur:
+    """Terapkan `langkah` di atas `alur`; penomoran alias subquery (l<i>, g<i>) dimulai dari `mulai`."""
+    for i, l in enumerate(langkah, mulai):
         try:
             alur = _satu_langkah(alur, l, i, sumber)
         except alat.InputSalah as exc:

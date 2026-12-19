@@ -2043,6 +2043,11 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"{nama}.json usang (belum dibangun ulang dari terjemahan.py): {salah[:3]}")
         return f"{len(tj.FASE2)} teks tetap + {len(tj.POLA_FASE2)} pola, {len(tj.CONTOH_POLA)} kalimat contoh lulus id>en/ja"
 
+    @uji("Persiapan data", "Alur v2 (graf): alur lama terbaca sebagai graf & SQL identik, validasi asiklik/maks 20 node/gabung 2 sisi")
+    def _():
+        from sps_studio import alur_uji
+        return alur_uji.jalankan()
+
     @uji("Dokumentasi", "Catatan versi untuk VERSI ini ada (dipakai rilis v<VERSI>); tanpa perbandingan merek produk lain")
     def _():
         import re as _re

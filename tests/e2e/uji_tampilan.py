@@ -236,7 +236,7 @@ def uji_studio_bebas_variabel_ai(hal: Page) -> str:
     periksa(g.locator("#infoDirektur").inner_text().strip() != "", "mode usulan (AI/kata kunci) tidak diberitahukan")
     kontras = g.evaluate("() => Object.values(window.StudioBebas.S.usul.varian).map(v => v.kontras_min)")
     periksa(all(k >= 4.5 for k in kontras), f"kontras usulan < 4,5:1: {kontras}")
-    g.locator('#usulan [data-varian="gelap"] button').click()
+    g.locator('#usulan [data-varian="kontras"] button').click()           # tema bawaan template bisa sama dengan Gelap
     sesudah = g.evaluate("() => JSON.stringify(window.StudioBebas.S.k.tema)")
     periksa(sesudah != awal, "usulan tidak diterapkan")
     g.click("#urungTema")
