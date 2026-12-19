@@ -19,6 +19,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | Versi | Isi utama |
 |---|---|
 | 2026.12.19.5 | **Studio Bebas (paket 2)**: *variabel hidup* (klik kartu, peta, atau batang: judul, angka, grafik garis, dan narasi ikut berubah; token {nama} {porsi} {total} {tumbuh} {tempo}; data variabel bisa diedit) dan *AI Direktur Kreatif* (tulis suasana/cerita: AI mengusulkan palet, huruf, judul, dan varian Gelap/Terang/Kontras; hanya kolom dataset nyata, kontras teks >= 4,5:1 dijamin server, satu klik bisa diurungkan; tanpa model AI jatuh ke mode kata kunci dengan keterangan jujur) |
+| 2026.12.19.4 | **README disegarkan**: rel 6 tujuan & Ctrl K, tema Lumen, Studio tiga bagian + perintah cepat + Wawasan, Studio Bebas, panel Asisten AI melayang; tautan ke docs |
 | 2026.12.19.3 | **terjemahan Fase 2 lengkap (PK 2.10)**: teks baru rel 6 tujuan, Ctrl K, menu ⋯, Beranda (Siapkan ALDx), Studio (bilah perintah cepat, Wawasan, popover) kini tampil dalam English & 日本語; uji otomatis gagal bila ada teks Fase 2 tanpa terjemahan |
 | 2026.12.19.1 | **Studio Bebas (paket 1)**: kanvas objek bebas seret & ubah ukuran (teks, angka, chart, peta, filter, gambar), 4 template, 6 tema x 3 varian, simpan/muat di /studio-bebas/ |
 | 2026.12.19 | **perbaikan konteks Asisten AI**: objek & filter global yang sedang dibuka kini benar-benar sampai ke asisten; filter rentang tampil benar; nilai filter tidak dikirim ke model tanpa izin data |
@@ -81,6 +82,20 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 |---|---|
 | ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
 | git | `git pull`, lalu `docker compose restart superset` |
+
+---
+
+## 2026.12.19.4 · README disegarkan
+
+### Diperbaiki
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Dokumentasi | `README.md` di akar repo disesuaikan dengan aplikasi saat ini: bagian *Navigasi: rel 6 tujuan* (isi tiap tujuan, `Ctrl + K`, kembali ke menu klasik), baris fitur Studio (tiga bagian, perintah cepat, popover jenis chart, Wawasan) dan Studio Bebas, preset tema **Lumen**, panel Asisten AI melayang, Beranda baru, serta ringkasan teknis & struktur folder (`sps_studio_bebas/`, `terjemahan.py`). Tidak ada perubahan perilaku aplikasi | [22](22-cangkang-aplikasi.md) |
+
+### Perlu dilakukan setelah memperbarui
+
+Tidak ada: hanya dokumentasi.
 
 ---
 
