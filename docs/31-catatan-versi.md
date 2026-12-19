@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.8 | **Studio Bebas (paket 2)**: *variabel hidup* (klik kartu, peta, atau batang: judul, angka, grafik garis, dan narasi ikut berubah; token {nama} {porsi} {total} {tumbuh} {tempo}; data variabel bisa diedit) dan *AI Direktur Kreatif* (tulis suasana/cerita: AI mengusulkan palet, huruf, judul, dan varian Gelap/Terang/Kontras; hanya kolom dataset nyata, kontras teks >= 4,5:1 dijamin server, satu klik bisa diurungkan; tanpa model AI jatuh ke mode kata kunci dengan keterangan jujur) |
 | 2026.12.19.7 | **Fase 3 (PK 3.3)**: alur persiapan data v2 mendapat cabang di sisi kanan gabung, node **union** (kolom dicocokkan nama, tipe disamakan), **pivot** dan **unpivot**, serta hasil ganda dari cabang bersama; hak akses/RLS semua sumber cabang ikut diwariskan. Belum ada perubahan tampilan |
 | 2026.12.19.6 | **Fase 3 awal (PK 3.1 + 3.2)**: alur persiapan data v2 sebagai graf node (skema, validasi asiklik / maks. 20 node / satu database, konversi alur lama, kompilator); belum ada perubahan tampilan |
 | 2026.12.19.4 | **README disegarkan**: rel 6 tujuan & Ctrl K, tema Lumen, Studio tiga bagian + perintah cepat + Wawasan, Studio Bebas, panel Asisten AI melayang; tautan ke docs |
@@ -65,6 +66,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.19.8 · Studio Bebas, paket 2: variabel hidup + AI Direktur Kreatif
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Dashboard & Story | **Variabel hidup**: klik kartu, peta, atau batang yang terikat mengubah judul, angka (KPI), grafik garis, dan narasi (token `{nama} {porsi} {total} {tumbuh} {tempo}`). Pilihan aktif tersimpan bersama kanvas; klik variabel tidak masuk riwayat urungkan | |
+| Dashboard & Story | **AI Direktur Kreatif**: dari suasana/cerita yang ditulis pengguna, AI mengusulkan palet, font, dan judul dengan varian Gelap/Terang/Kontras. Hanya kolom dataset yang nyata, kontras teks dikoreksi server hingga ≥ 4,5:1, model lokal lebih dulu, tanpa model memakai mode kata kunci, satu klik bisa diurungkan | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
