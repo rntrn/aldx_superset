@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, g, jsonify, redirect, render_template_string, request
 
 from sps_ai import alat
-from sps_studio import bidang, dasbor, definisi, jelaskan, lembar, objek, perintah, perintah_ai, prep, templat
+from sps_studio import alur, bidang, dasbor, definisi, jelaskan, lembar, objek, perintah, perintah_ai, prep, templat
 
 log = logging.getLogger(__name__)
 FOLDER = Path(__file__).resolve().parent
@@ -290,6 +290,28 @@ def api_prep_pratinjau():
 def api_prep_simpan():
     d = _data()
     return jsonify(prep.simpan(int(d.get("dataset_id") or 0), d.get("langkah") or [], str(d.get("nama", ""))))
+
+
+@bp.route("/api/alur/pratinjau", methods=["POST"])
+@_login()
+def api_alur_pratinjau():
+    d = _data()
+    return jsonify(alur.pratinjau(d.get("graf"), d.get("node")))
+
+
+@bp.route("/api/alur/simpan", methods=["POST"])
+@_login()
+def api_alur_simpan():
+    d = _data()
+    if d.get("semua"):
+        return jsonify(alur.simpan_semua(d.get("graf")))
+    return jsonify(alur.simpan(d.get("graf"), d.get("hasil"), d.get("nama")))
+
+
+@bp.route("/api/alur/muat", methods=["GET"])
+@_login()
+def api_alur_muat():
+    return jsonify(alur.muat(int(request.args.get("dataset_id") or 0)))
 
 
 # --- Pemasangan --------------------------------------------------------------------------

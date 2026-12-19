@@ -329,3 +329,72 @@ def langkah_setara(alur: Any, dataset_id: int | None = None, id_hasil: str | Non
     """Alur bentuk apa pun -> (dataset utama, langkah linear) untuk hasil terpilih (cabang ditulis sebagai id node)."""
     graf = normalkan(alur, dataset_id)
     return jalur_hasil(graf, id_hasil)
+
+
+# --- API pratinjau / simpan / muat per hasil (PK 3.7) ----------------------------------------
+KUNCI_EKSTRA = "aldx_alur"          # graf asal dicatat di `extra` dataset hasil agar bisa dimuat lagi
+
+
+def _siapkan(graf: Any, id_node: str | None, hanya_hasil: bool) -> tuple[dict, dict, str, Any]:
+    """Validasi graf (termasuk satu database) -> (graf, indeks, id node, dataset utama)."""
+    if not adalah_graf(graf):
+        raise alat.InputSalah("Alur bukan graf versi 2.")
+    ind = periksa(graf, lambda i: alat._dataset(i).database_id)
+    id_node = id_node or ind["hasil"][0]
+    pilihan = ind["hasil"] if hanya_hasil else list(ind["node"])
+    if id_node not in pilihan:
+        raise alat.InputSalah(f"{'Hasil' if hanya_hasil else 'Node'} '{id_node}' tidak ada.")
+    utama, _, _ = _jalur(ind, id_node)
+    return graf, ind, id_node, alat._dataset(utama)
+
+
+def pratinjau(graf: Any, id_node: str | None = None) -> dict:
+    """Contoh baris sampai node mana pun (untuk kanvas: klik node -> lihat datanya), lewat RLS user yang membuka."""
+    graf, ind, id_node, t = _siapkan(graf, id_node, hanya_hasil=False)
+    aman = _alur_node(t, ind, id_node, True, [0])
+    hasil = prep.pratinjau_alur(t, aman, lambda: _alur_node(t, ind, id_node, False, [0]))
+    return {**hasil, "node": id_node}
+
+
+def simpan(graf: Any, id_hasil: str | None = None, nama: str | None = None) -> dict:
+    """Simpan SATU hasil sebagai dataset virtual (hak akses semua sumber diwariskan); graf dicatat di extra dataset."""
+    graf, ind, id_hasil, t = _siapkan(graf, id_hasil, hanya_hasil=True)
+    nama = nama or ind["node"][id_hasil].get("nama")
+    if not nama:
+        raise alat.InputSalah("Beri nama dataset hasil.")
+    return {**prep.simpan_alur(t, str(nama), lambda: _alur_node(t, ind, id_hasil, False, [0]), graf=graf), "hasil": id_hasil}
+
+
+def simpan_semua(graf: Any) -> dict:
+    """Simpan semua hasil. Nama diperiksa dulu (kosong/dobel/sudah ada) supaya tidak setengah jadi karena nama."""
+    from superset import db
+    from superset.connectors.sqla.models import SqlaTable
+
+    graf, ind, _, t = _siapkan(graf, None, hanya_hasil=True)
+    nama = {}
+    for h in ind["hasil"]:
+        n = str(ind["node"][h].get("nama") or "").strip()
+        if not n:
+            raise alat.InputSalah(f"Hasil '{h}' belum diberi nama.")
+        if db.session.query(SqlaTable).filter_by(table_name=prep._nama(n).lower(), database_id=t.database_id).first():
+            raise alat.InputSalah(f"Dataset '{prep._nama(n).lower()}' sudah ada; pakai nama lain untuk hasil '{h}'.")
+        nama[h] = n
+    selesai = []
+    for h in ind["hasil"]:
+        try:
+            selesai.append(simpan(graf, h, nama[h]))
+        except alat.InputSalah as exc:
+            raise alat.InputSalah(f"{exc} (sudah tersimpan: {', '.join(s['nama'] for s in selesai) or 'tidak ada'}).") from None
+    return {"hasil": selesai}
+
+
+def muat(dataset_id: int) -> dict:
+    """Graf yang dicatat saat dataset dibuat dari alur v2; None bila dataset dibuat cara lain. Hanya bila user boleh membaca dataset."""
+    import json
+
+    t = alat._dataset(dataset_id)         # alat._dataset memeriksa akses datasource user
+    try:
+        graf = (json.loads(t.extra or "{}") or {}).get(KUNCI_EKSTRA)
+    except ValueError:
+        graf = None
+    return {"dataset_id": t.id, "nama": t.table_name, "graf": graf if adalah_graf(graf) else None}
