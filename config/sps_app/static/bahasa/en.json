@@ -902,6 +902,78 @@
 "Belum ada temuan yang menonjol dari data ini.": "No standout findings in this data yet.",
 "Perubahan terakhir": "Latest change",
 "Pertumbuhan tercepat": "Fastest growth",
+"Alur klasik": "Classic flow",
+"Kanvas graf": "Graph canvas",
+"+ Sumber": "+ Source",
+"+ Bersihkan": "+ Clean",
+"+ Gabung": "+ Join",
+"+ Union": "+ Union",
+"+ Pivot": "+ Pivot",
+"+ Unpivot": "+ Unpivot",
+"+ Hasil": "+ Result",
+"Sumber": "Source",
+"Gabung": "Join",
+"Hasil": "Result",
+"Rapikan": "Tidy up",
+"Hapus node": "Delete node",
+"Muat graf": "Load graph",
+"Muat dari dataset…": "Load from dataset…",
+"Alur baru": "New flow",
+"Simpan hasil": "Save result",
+"Simpan hasil terpilih": "Save selected result",
+"Simpan semua hasil": "Save all results",
+"Properti": "Properties",
+"Validasi": "Validation",
+"Pratinjau node": "Node preview",
+"Alur valid": "Flow is valid",
+"Sambungan": "Connections",
+"Masuk kiri": "Left input",
+"Masuk kanan": "Right input",
+"(belum tersambung)": "(not connected)",
+"(belum bernama)": "(unnamed)",
+"Pilih dataset…": "Choose a dataset…",
+"Cara gabung": "Join type",
+"Kolom kunci": "Key columns",
+"Tambah kunci": "Add key",
+"Kolom diambil (kosong = semua)": "Columns to take (empty = all)",
+"Pertahankan duplikat (UNION ALL)": "Keep duplicates (UNION ALL)",
+"Kelompokkan per": "Group by",
+"Kolom pivot": "Pivot column",
+"Nilai jadi kolom (maks. 30, pisah koma)": "Values to become columns (max. 30, comma-separated)",
+"Ukuran: kolom": "Measure: column",
+"Ukuran: agregasi": "Measure: aggregation",
+"Kolom tetap": "Fixed columns",
+"Kolom dijadikan baris": "Columns turned into rows",
+"Nama kolom atribut": "Attribute column name",
+"Nama kolom nilai": "Value column name",
+"Tipe nilai": "Value type",
+"Nama dataset hasil": "Result dataset name",
+"Belum ada langkah.": "No steps yet.",
+"+ Tambah langkah…": "+ Add step…",
+"Pilih kolom…": "Choose a column…",
+"Kolom dipakai": "Columns used",
+"Nama baru": "New name",
+"Tipe": "Type",
+"Nilai pengganti": "Replacement value",
+"Operator": "Operator",
+"Nilai (IN: pisah koma)": "Value (IN: comma-separated)",
+"Nama kolom": "Column name",
+"Tambah ukuran": "Add measure",
+"Memuat kolom…": "Loading columns…",
+"Memproses…": "Processing…",
+"Kolom belum diketahui (hubungkan sisi masuk).": "Columns not known yet (connect the input).",
+"Pilih node untuk mengatur isinya. Seret titik di sisi kanan node ke titik di sisi kiri node lain untuk menyambung.": "Select a node to configure it. Drag the dot on a node's right edge to the dot on another node's left edge to connect them.",
+"Kanvas kosong. Tambah node Sumber dari tombol di atas.": "The canvas is empty. Add a Source node with the buttons above.",
+"Klik sebuah node untuk melihat contoh barisnya.": "Click a node to see its sample rows.",
+"Tidak ada masalah. Alur siap dipratinjau dan disimpan.": "No problems. The flow is ready to preview and save.",
+"Hanya dataset di database yang sama dengan sumber lain yang bisa dipakai.": "Only datasets in the same database as the other sources can be used.",
+"Semua sumber dalam satu alur harus berada di database yang sama.": "All sources in one flow must be in the same database.",
+"Alur butuh minimal satu node Hasil.": "The flow needs at least one Result node.",
+"Sambungan ini membuat alur berputar (siklus). Alur harus searah.": "This connection makes the flow loop (a cycle). The flow must be one-directional.",
+"Hasil adalah ujung alur: tidak punya sisi keluar.": "A Result is the end of the flow: it has no outgoing edge.",
+"Sumber tidak punya sisi masuk.": "A Source has no incoming edge.",
+"Pilih node Hasil yang akan disimpan.": "Select the Result node to save.",
+"Seret dari sini ke sisi masuk node lain": "Drag from here to another node's input",
 "_pola": [
 [
 "^(\\d+) skema dipilih$",
@@ -1086,6 +1158,38 @@
 [
 "^Belum dikenali\\. Coba:$",
 "Not recognized. Try:"
+],
+[
+"^(\\d+) masalah$",
+"$1 problems"
+],
+[
+"^(\\d+) catatan$",
+"$1 notes"
+],
+[
+"^(\\d+) langkah$",
+"$1 steps"
+],
+[
+"^(\\d+) kolom jadi baris$",
+"$1 columns become rows"
+],
+[
+"^(left|inner) · (\\d+) kunci$",
+"$1 · $2 keys"
+],
+[
+"^([A-Za-z][A-Za-z0-9_]*) · ([\\d.,]+) kolom · ([\\d.,]+) baris contoh \\(sesuai hak akses Anda\\)$",
+"$1 · $2 columns · $3 sample rows (based on your access)"
+],
+[
+"^Alur punya (\\d+) node; batasnya (\\d+)\\.$",
+"The flow has $1 nodes; the limit is $2."
+],
+[
+"^Maksimal (\\d+) node dalam satu alur\\.$",
+"At most $1 nodes in one flow."
 ]
 ]
 }
