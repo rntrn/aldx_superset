@@ -2048,6 +2048,11 @@ def jalankan_semua() -> None:
         from sps_studio import alur_uji
         return alur_uji.jalankan()
 
+    @uji("Persiapan data", "Alur v2 (PK 3.4): matriks hak akses di Superset sungguhan (role Admin/Alpha/Gamma x bentuk graf); aturan semua sumber diwarisi (AND), role tanpa akses ditolak, kolom akses hilang ditolak")
+    def _():
+        from sps_studio import alur_uji
+        return alur_uji.jalankan_nyata()
+
     @uji("Dokumentasi", "Catatan versi untuk VERSI ini ada (dipakai rilis v<VERSI>); tanpa perbandingan merek produk lain")
     def _():
         import re as _re
