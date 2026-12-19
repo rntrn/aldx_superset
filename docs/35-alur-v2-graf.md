@@ -1,7 +1,7 @@
 # 35 · Alur data v2 (graf) — Fase 3
 
 Dokumen desain singkat untuk Fase 3 rencana ALDx Lumen (PK 3.1 - 3.4). Kode: `config/sps_studio/alur.py`.
-Belum terhubung ke tampilan; alur lama di Studio tetap berjalan lewat `prep.py` seperti biasa.
+Tampilan: **Kanvas graf** (PK 3.8, bagian bawah); alur lama di Studio tetap berjalan lewat `prep.py` seperti biasa.
 
 ## Skema
 
@@ -42,7 +42,7 @@ langkah yang sama, SQL alur lama **identik** (diuji di `alur_uji.py`, dijalankan
 ## Belum dikerjakan (paket berikut)
 
 3.5 profil kolom dan 3.6 saran AI (selesai, lihat bawah); 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
-3.8-3.9 kanvas; 3.10 format .ald/.aldx.
+3.8 kanvas (selesai, lihat di bawah); 3.9 panel profil/saran di kanvas (belum); 3.10 format .ald/.aldx.
 
 ## Hak akses pada cabang
 
@@ -77,6 +77,21 @@ ke dataset beraturan RLS biasa lewat kunci gabung menyaring baris kiri (pratinja
 
 Gabung bersarang di cabang: dataset di dalam cabang yang berpasangan dengan kolom cabang (mis. `target.KD = cabang.kd_cabang`)
 ikut berpasangan dengan kolom kiri yang berpasangan dengan cabang itu, sehingga aturan akses `target` terpenuhi lewat `kd_cabang` kiri.
+
+## Kanvas graf (PK 3.8)
+
+Studio > Persiapan data > **Kanvas graf** (`static/alurgraf.js`, hook `#modeAlur`/`#prepGraf` di `halaman.html`). Graf disimpan di
+memori halaman sebagai `{versi: 2, node: [...], sisi: [...]}`; tiap node membawa `x`/`y` (posisi di kanvas, diabaikan
+kompilator, ikut tersimpan di dataset hasil sehingga **Muat graf** memulihkan tata letak).
+
+- Pratinjau dan simpan memakai API PK 3.7. Pratinjau mengirim *subgraf hulu* node terpilih (+ hasil sementara `hpratinjau`),
+  jadi cabang lain yang belum lengkap tidak menghalangi. **Simpan hasil** mengirim hanya hulu hasil itu.
+- Validasi klien (`validasi()` di alurgraf.js) mencerminkan `alur.periksa` supaya pesan muncul seketika; server tetap penentu
+  dan galatnya ditampilkan di panel Validasi (node yang disebut di pesan disorot).
+- Sambungan yang membuat siklus ditolak saat diseret; graf yang dimuat bersiklus tetap dilaporkan.
+- Papan ketik: Delete (hapus node/sisi), Esc (batal), panah (geser), Enter (pilih); jalur tanpa mouse untuk menyambung ada di
+  panel properti ("Masuk kiri/kanan").
+- Mode gelap: halaman Studio dibalik warnanya oleh `bingkai.js`, jadi kanvas hanya memakai token CSS halaman.
 
 ## Profil kolom dan saran AI (PK 3.5 + 3.6)
 

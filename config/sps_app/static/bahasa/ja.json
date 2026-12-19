@@ -902,6 +902,78 @@
 "Belum ada temuan yang menonjol dari data ini.": "このデータには目立った発見はまだありません。",
 "Perubahan terakhir": "直近の変化",
 "Pertumbuhan tercepat": "最も速い成長",
+"Alur klasik": "クラシックフロー",
+"Kanvas graf": "グラフキャンバス",
+"+ Sumber": "+ ソース",
+"+ Bersihkan": "+ クレンジング",
+"+ Gabung": "+ 結合",
+"+ Union": "+ ユニオン",
+"+ Pivot": "+ ピボット",
+"+ Unpivot": "+ アンピボット",
+"+ Hasil": "+ 結果",
+"Sumber": "ソース",
+"Gabung": "結合",
+"Hasil": "結果",
+"Rapikan": "整列",
+"Hapus node": "ノードを削除",
+"Muat graf": "グラフを読み込む",
+"Muat dari dataset…": "データセットから読み込む…",
+"Alur baru": "新しいフロー",
+"Simpan hasil": "結果を保存",
+"Simpan hasil terpilih": "選択した結果を保存",
+"Simpan semua hasil": "すべての結果を保存",
+"Properti": "プロパティ",
+"Validasi": "検証",
+"Pratinjau node": "ノードのプレビュー",
+"Alur valid": "フローは有効です",
+"Sambungan": "接続",
+"Masuk kiri": "左入力",
+"Masuk kanan": "右入力",
+"(belum tersambung)": "（未接続）",
+"(belum bernama)": "（名前なし）",
+"Pilih dataset…": "データセットを選択…",
+"Cara gabung": "結合方法",
+"Kolom kunci": "キー列",
+"Tambah kunci": "キーを追加",
+"Kolom diambil (kosong = semua)": "取り込む列（空 = すべて）",
+"Pertahankan duplikat (UNION ALL)": "重複を保持（UNION ALL）",
+"Kelompokkan per": "グループ化",
+"Kolom pivot": "ピボット列",
+"Nilai jadi kolom (maks. 30, pisah koma)": "列にする値（最大30、カンマ区切り）",
+"Ukuran: kolom": "メジャー：列",
+"Ukuran: agregasi": "メジャー：集計",
+"Kolom tetap": "固定列",
+"Kolom dijadikan baris": "行に変換する列",
+"Nama kolom atribut": "属性列の名前",
+"Nama kolom nilai": "値列の名前",
+"Tipe nilai": "値の型",
+"Nama dataset hasil": "結果データセット名",
+"Belum ada langkah.": "ステップはまだありません。",
+"+ Tambah langkah…": "+ ステップを追加…",
+"Pilih kolom…": "列を選択…",
+"Kolom dipakai": "使用する列",
+"Nama baru": "新しい名前",
+"Tipe": "型",
+"Nilai pengganti": "置換値",
+"Operator": "演算子",
+"Nilai (IN: pisah koma)": "値（IN：カンマ区切り）",
+"Nama kolom": "列名",
+"Tambah ukuran": "メジャーを追加",
+"Memuat kolom…": "列を読み込み中…",
+"Memproses…": "処理中…",
+"Kolom belum diketahui (hubungkan sisi masuk).": "列はまだ不明です（入力を接続してください）。",
+"Pilih node untuk mengatur isinya. Seret titik di sisi kanan node ke titik di sisi kiri node lain untuk menyambung.": "ノードを選択して設定します。ノード右端の点を別のノード左端の点へドラッグして接続します。",
+"Kanvas kosong. Tambah node Sumber dari tombol di atas.": "キャンバスは空です。上のボタンでソースノードを追加してください。",
+"Klik sebuah node untuk melihat contoh barisnya.": "ノードをクリックするとサンプル行が表示されます。",
+"Tidak ada masalah. Alur siap dipratinjau dan disimpan.": "問題はありません。フローはプレビューと保存の準備ができています。",
+"Hanya dataset di database yang sama dengan sumber lain yang bisa dipakai.": "他のソースと同じデータベースのデータセットのみ使用できます。",
+"Semua sumber dalam satu alur harus berada di database yang sama.": "1つのフロー内のソースはすべて同じデータベースにある必要があります。",
+"Alur butuh minimal satu node Hasil.": "フローには少なくとも1つの結果ノードが必要です。",
+"Sambungan ini membuat alur berputar (siklus). Alur harus searah.": "この接続によりフローが循環します。フローは一方向である必要があります。",
+"Hasil adalah ujung alur: tidak punya sisi keluar.": "結果はフローの終端です。出力側のエッジはありません。",
+"Sumber tidak punya sisi masuk.": "ソースには入力側のエッジがありません。",
+"Pilih node Hasil yang akan disimpan.": "保存する結果ノードを選択してください。",
+"Seret dari sini ke sisi masuk node lain": "ここから別のノードの入力へドラッグ",
 "_pola": [
 [
 "^(\\d+) skema dipilih$",
@@ -1086,6 +1158,38 @@
 [
 "^Belum dikenali\\. Coba:$",
 "認識できませんでした。次を試してください："
+],
+[
+"^(\\d+) masalah$",
+"$1 件の問題"
+],
+[
+"^(\\d+) catatan$",
+"$1 件のメモ"
+],
+[
+"^(\\d+) langkah$",
+"$1 ステップ"
+],
+[
+"^(\\d+) kolom jadi baris$",
+"$1 列を行に変換"
+],
+[
+"^(left|inner) · (\\d+) kunci$",
+"$1 · キー $2 個"
+],
+[
+"^([A-Za-z][A-Za-z0-9_]*) · ([\\d.,]+) kolom · ([\\d.,]+) baris contoh \\(sesuai hak akses Anda\\)$",
+"$1 · $2 列・サンプル $3 行（あなたの権限に基づく）"
+],
+[
+"^Alur punya (\\d+) node; batasnya (\\d+)\\.$",
+"フローのノード数は $1 です。上限は $2 です。"
+],
+[
+"^Maksimal (\\d+) node dalam satu alur\\.$",
+"1つのフローには最大 $1 ノードまでです。"
 ]
 ]
 }

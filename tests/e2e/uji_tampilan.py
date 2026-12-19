@@ -245,7 +245,64 @@ def uji_studio_bebas_variabel_ai(hal: Page) -> str:
     return "kartu/batang/peta mengubah judul-KPI-narasi; Direktur Kreatif: 3 varian, kontras >= 4,5, terapkan & urungkan"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai]
+def uji_alur_graf(hal: Page) -> str:
+    """Fase 3 (PK 3.8): kanvas graf alur data v2 di Studio (di dalam bingkai /app/ dengan CSP bernonce): node, sambung dengan
+    seret, validasi, hapus dengan Delete, Esc, pratinjau node lewat API sungguhan, simpan hasil lalu muat kembali grafnya."""
+    hal.goto(f"{URL}/studio/?tab=prep")
+    f = bingkai(hal, "/studio/")
+    # Di cangkang /app/ tab internal Studio disembunyikan (nav.tab tidak kelihatan); ?tab=prep sudah mengaktifkan Persiapan data.
+    f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.click('#modeAlur button[data-mode="graf"]')
+    f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
+    jumlah = lambda: f.locator("#agDunia .agNode").count()  # noqa: E731
+    periksa(jumlah() == 2, f"kanvas awal harus berisi sumber + hasil, ada {jumlah()}")
+    periksa(f.get_attribute("#modeAlur button[data-mode='graf']", "aria-selected") == "true", "tab mode graf tidak ditandai terpilih (ARIA)")
+    f.wait_for_selector("#agTabel table.data tr", timeout=TUNGGU_MS)       # pratinjau node terpilih (sumber) dari API sungguhan
+    periksa("nama" in f.inner_text("#agValidasi").lower(), "validasi tidak meminta nama hasil")
+    # + Bersihkan otomatis tersambung dari node terpilih (sumber)
+    f.click('.agTambah[data-jenis="bersihkan"]')
+    periksa(jumlah() == 3, "node Bersihkan tidak bertambah")
+    periksa("belum tersambung" in f.inner_text("#agValidasi"), "node bersihkan yang menggantung tidak dilaporkan")
+    # seret sisi: keluaran Bersihkan -> masukan Hasil (menggantikan sisi lama sumber -> hasil)
+    asal = f.locator('#agDunia .agNode[data-id="b1"] .agPort.keluar').bounding_box()
+    tujuan = f.locator('#agDunia .agNode[data-id="h1"] .agPort.masuk').bounding_box()
+    hal.mouse.move(asal["x"] + asal["width"] / 2, asal["y"] + asal["height"] / 2)
+    hal.mouse.down()
+    hal.mouse.move(tujuan["x"] + 20, tujuan["y"] + 20, steps=8)
+    hal.mouse.move(tujuan["x"] + tujuan["width"] / 2, tujuan["y"] + tujuan["height"] / 2, steps=4)
+    hal.mouse.up()
+    sisi = f.evaluate("() => JSON.stringify(window.alurGraf.G.graf.sisi)")
+    periksa('"dari":"b1","ke":"h1"' in sisi and '"dari":"s1","ke":"h1"' not in sisi, f"seret sisi tidak menyambung b1 -> h1: {sisi}")
+    periksa("belum tersambung" not in f.inner_text("#agValidasi"), "validasi masih mengeluh setelah node tersambung")
+    # gabung dengan satu sisi saja: validasi jelas; Delete menghapus; Esc membatalkan pilihan
+    f.click('.agTambah[data-jenis="gabung"]')
+    f.wait_for_selector('#agValidasi li.galat', timeout=TUNGGU_MS)
+    periksa("tepat 2 sisi masuk" in f.inner_text("#agValidasi"), "validasi gabung tanpa 2 sisi tidak tampil")
+    f.focus('#agDunia .agNode[data-id="g1"]')
+    hal.keyboard.press("Delete")
+    periksa(jumlah() == 3, "Delete tidak menghapus node terpilih")
+    f.click('#agDunia .agNode[data-id="b1"]')
+    hal.keyboard.press("Escape")
+    periksa(f.locator("#agDunia .agNode.pilih").count() == 0, "Escape tidak membatalkan pilihan node")
+    # simpan hasil, kosongkan, muat kembali dari dataset hasil
+    nama = f"uji_kanvas_{int(time.time())}"
+    f.click('#agDunia .agNode[data-id="h1"]')
+    f.fill('#agProps [data-f="nama"]', nama)
+    f.wait_for_selector("#agValidasi li.ok", timeout=TUNGGU_MS)
+    f.click("#agSimpan")
+    f.wait_for_selector(f'#agMuatPilih option:text-is("{nama}")', state="attached", timeout=TUNGGU_MS)
+    f.click("#agBaru")
+    periksa(jumlah() == 0, "Alur baru tidak mengosongkan kanvas")
+    f.select_option("#agMuatPilih", label=nama)
+    f.click("#agMuat")
+    f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
+    jenis = f.evaluate("() => window.alurGraf.G.graf.node.map(n => n.jenis).sort().join()")
+    periksa(jenis == "bersihkan,hasil,sumber", f"graf yang dimuat tidak sama dengan yang disimpan: {jenis}")
+    hal.screenshot(path=str(HASIL / "alur_graf.png"))
+    return f"3 node tersambung dengan seret, validasi, Delete/Esc, pratinjau, simpan '{nama}' & muat kembali"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf]
 
 
 def main() -> int:

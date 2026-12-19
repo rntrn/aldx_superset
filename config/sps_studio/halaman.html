@@ -207,6 +207,63 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 .pkartu .v:hover{background:var(--bg)}
 .pkartu .v .b{height:8px;background:var(--navy2);border-radius:0 4px 4px 0;flex:none}
 .pkartu .v .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- Kanvas alur data v2 (Fase 3, PK 3.8) ---------- */
+.pbungkus{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.pkolom[hidden]{display:none}
+.modeAlur{display:flex;gap:4px;padding:8px 16px 0}
+.modeAlur button{font:inherit;border:1px solid var(--garis);background:var(--panel);color:var(--redup);padding:5px 14px;cursor:pointer;border-radius:6px}
+.modeAlur button.aktif{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.modeAlur button:focus-visible,.agKanvas:focus-visible,.agNode:focus-visible{outline:2px solid var(--emas);outline-offset:2px}
+.agWadah{gap:8px}
+.agAlat{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.agGrup{display:inline-flex;gap:4px;align-items:center}
+.agTambah{padding:4px 9px;font-size:12px;border-left-width:4px}
+.agTengah{display:flex;gap:10px;flex:1;min-height:300px}
+.agKanvas{flex:1;min-width:0;position:relative;overflow:auto;border:1px solid var(--garis);border-radius:8px;background:var(--panel);
+  background-image:radial-gradient(var(--garis) 1px,transparent 1px);background-size:20px 20px}
+.agNol{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;pointer-events:none}
+.agNol[hidden]{display:none}
+#agDunia{position:relative;transform-origin:0 0;user-select:none;touch-action:none}
+#agSvg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.agSisi{fill:none;stroke:var(--redup);stroke-width:2}
+.agSisi.sementara{stroke:var(--emas);stroke-dasharray:5 4}
+.agPanah{fill:var(--redup)}
+.agHit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+.agSisiG:hover .agSisi,.agSisiG.pilih .agSisi{stroke:var(--emas);stroke-width:3}
+.agNode{position:absolute;box-sizing:border-box;background:var(--panel);border:1px solid var(--garis);border-left:5px solid var(--navy2);border-radius:8px;padding:7px 10px;cursor:grab;display:flex;flex-direction:column;justify-content:center;gap:2px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
+.agNode.pilih{border-color:var(--emas);border-left-color:var(--emas);box-shadow:0 0 0 2px var(--emas)}
+.agNode.galat{border-color:var(--merah)}.agNode.peringatan{border-style:dashed}
+.agNode.sasaran{box-shadow:0 0 0 2px var(--hijau)}
+.agJ{font-weight:700;font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.agId{font-weight:400;color:var(--redup);font-size:11px}
+.agR{font-size:11.5px;color:var(--redup);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.j-sumber{border-left-color:#2B5DB0}.j-bersihkan{border-left-color:#7A5AC0}.j-gabung{border-left-color:#1E7A4C}.j-union{border-left-color:#17877F}
+.j-pivot{border-left-color:#C9751D}.j-unpivot{border-left-color:#B5473A}.j-hasil{border-left-color:var(--emas)}
+.agPort{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--panel);border:2px solid var(--navy2);cursor:crosshair}
+.agPort.masuk{left:-11px}.agPort.keluar{right:-9px;background:var(--navy2)}
+.agPort:hover,.menyambung .agPort.masuk{border-color:var(--emas);background:var(--emas)}
+.menyambung,.menyambung .agNode{cursor:crosshair}
+.agSamping{width:310px;flex:none;border:1px solid var(--garis);border-radius:8px;background:var(--panel);padding:10px 12px;overflow:auto}
+.agSamping .judulPanel{margin-top:0}
+.agJudul{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.agJudulKecil{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--redup);margin:12px 0 6px}
+.agBaris{display:grid;grid-template-columns:1fr;gap:3px;margin-bottom:8px}.agBaris>label{font-size:11.5px;color:var(--redup);font-weight:600}
+.agCek{display:flex;flex-wrap:wrap;gap:3px 12px;max-height:130px;overflow:auto}
+.agPasang{display:flex;gap:6px;align-items:center;margin-bottom:4px}.agPasang select{flex:1;min-width:0}
+.agLs{border:1px solid var(--garis2);border-radius:6px;margin-bottom:6px;display:grid;grid-template-columns:1fr auto;align-items:center}
+.agLs.buka{border-color:var(--navy2)}.agLsKepala{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:none;font:inherit;cursor:pointer;padding:6px 8px;min-width:0;color:inherit}
+.agLsKepala .ket{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agLsAksi{display:flex;gap:3px;padding-right:6px}.agLsIsi{grid-column:1/-1;padding:0 8px}.agLs.buka .agLsIsi{padding:4px 8px 8px}
+.agBawah{display:flex;gap:10px;min-height:150px;max-height:36vh}
+.agValid{width:310px;flex:none;border:1px solid var(--garis);border-radius:8px;background:var(--panel);padding:8px 10px;overflow:auto}
+.agJudulBaris{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.agStatus{font-size:11px;font-weight:700;border-radius:10px;padding:2px 9px;background:var(--uk);color:var(--ukT)}
+.agStatus.galat{background:#FBE4E0;color:#8E2418}.agStatus.peringatan{background:#FFF3CD;color:#7A5B00}
+#agValidasi{list-style:none;margin:0;padding:0}#agValidasi li{font-size:12px}
+#agValidasi li.galat button{color:var(--merah)}#agValidasi li.peringatan button,#agValidasi li.simpan button{color:#8A6500}#agValidasi li.ok{color:var(--ukT)}
+#agValidasi button{text-align:left;padding:2px 0;display:block}
+.agHasil{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.agHasil .tabelData{flex:1;max-height:none}
+.agKosong{padding:10px;margin:0}
 .sqlbox{white-space:pre-wrap;font-family:'IBM Plex Mono',Consolas,monospace;font-size:11.5px;background:#0F1A33;color:#E6EBF1;border-radius:8px;padding:10px;display:none;max-height:220px;overflow:auto}
 .sqlbox.tampil{display:block}
 /* ---------- Tiga bagian (Fase 2, PK 2.6): rak data | kanvas | inspektur ---------- */
@@ -378,7 +435,12 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 
 <!-- ===================== PERSIAPAN DATA ===================== -->
 <section id="prep">
-  <div class="pkolom">
+  <div class="pbungkus">
+  <div class="modeAlur" id="modeAlur" role="tablist" aria-label="Cara menyusun alur">
+    <button type="button" role="tab" data-mode="klasik" class="aktif" aria-selected="true">Alur klasik</button>
+    <button type="button" role="tab" data-mode="graf" aria-selected="false" tabindex="-1">Kanvas graf</button>
+  </div>
+  <div class="pkolom" id="prepKlasik">
     <div class="alat">
       <label style="font-weight:600">Data asal</label>
       <select id="prepDataset" style="width:260px"></select>
@@ -394,6 +456,8 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
     <div class="profil" id="profil"></div>
     <div class="tabelData tampil" id="prepTabel" data-ekspor="Persiapan data" style="max-height:none;flex:1;min-height:160px"></div>
   </div>
+  <div class="pkolom agWadah" id="prepGraf" hidden></div>
+  </div>
 </section>
 
 <div class="latar" id="latar"><div class="dialog" id="dialog"></div></div>
@@ -407,6 +471,7 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 <script nonce="{{ csp_nonce() }}" src="/studio/static/perintah.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/dasbor.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/studio/static/prep.js"></script>
+<script nonce="{{ csp_nonce() }}" src="/studio/static/alurgraf.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/app/static/ekspor.js"></script>
 </body>
 </html>
