@@ -246,8 +246,9 @@ def uji_studio_bebas_variabel_ai(hal: Page) -> str:
 
 
 def uji_alur_graf(hal: Page) -> str:
-    """Fase 3 (PK 3.8): kanvas graf alur data v2 di Studio (di dalam bingkai /app/ dengan CSP bernonce): node, sambung dengan
-    seret, validasi, hapus dengan Delete, Esc, pratinjau node lewat API sungguhan, simpan hasil lalu muat kembali grafnya."""
+    """Fase 3 (PK 3.8 + 3.9): kanvas graf alur data v2 di Studio (di dalam bingkai /app/ dengan CSP bernonce): node, sambung dengan
+    seret, validasi, hapus dengan Delete, Esc, pratinjau node lewat API sungguhan, panel profil kolom & saran AI (terima/tolak),
+    simpan hasil lalu muat kembali grafnya."""
     hal.goto(f"{URL}/studio/?tab=prep")
     f = bingkai(hal, "/studio/")
     # Di cangkang /app/ tab internal Studio disembunyikan (nav.tab tidak kelihatan); ?tab=prep sudah mengaktifkan Persiapan data.
@@ -284,6 +285,23 @@ def uji_alur_graf(hal: Page) -> str:
     f.click('#agDunia .agNode[data-id="b1"]')
     hal.keyboard.press("Escape")
     periksa(f.locator("#agDunia .agNode.pilih").count() == 0, "Escape tidak membatalkan pilihan node")
+    # PK 3.9: panel profil kolom & saran AI di panel properti node terpilih
+    f.click('#agDunia .agNode[data-id="s1"]')
+    f.click('#agProps button:has-text("Tampilkan profil kolom")')
+    f.wait_for_selector("#agProfilSaran .profil .pkartu", timeout=TUNGGU_MS)
+    periksa(f.locator("#agProfilSaran .profil .pkartu").count() >= 1, "profil kolom (PK 3.9) tidak menampilkan kartu kolom")
+    f.click('#agDunia .agNode[data-id="b1"]')
+    f.click('#agProps button:has-text("Minta saran AI")')
+    f.wait_for_selector("#agProfilSaran .agSaranItem, #agProfilSaran p.ket", timeout=TUNGGU_MS)
+    if f.locator("#agProfilSaran .agSaranItem").count():
+        sebelum = f.evaluate("() => (window.alurGraf.G.graf.node.find(n => n.id === 'b1').langkah || []).length")
+        jml_saran = f.locator("#agProfilSaran .agSaranItem").count()
+        f.locator('#agProfilSaran .agSaranItem button:has-text("Terima")').first.click()
+        sesudah = f.evaluate("() => (window.alurGraf.G.graf.node.find(n => n.id === 'b1').langkah || []).length")
+        periksa(sesudah == sebelum + 1, f"Terima saran AI (PK 3.9) tidak menambah langkah bersihkan: {sebelum} -> {sesudah}")
+        periksa(f.locator("#agProfilSaran .agSaranItem").count() == jml_saran - 1, "usulan yang diterima tidak hilang dari daftar")
+    else:
+        periksa(bool(f.inner_text("#agProfilSaran p.ket").strip()), "tanpa usulan AI, pesan jujur tidak ditampilkan")
     # simpan hasil, kosongkan, muat kembali dari dataset hasil
     nama = f"uji_kanvas_{int(time.time())}"
     f.click('#agDunia .agNode[data-id="h1"]')
@@ -299,7 +317,7 @@ def uji_alur_graf(hal: Page) -> str:
     jenis = f.evaluate("() => window.alurGraf.G.graf.node.map(n => n.jenis).sort().join()")
     periksa(jenis == "bersihkan,hasil,sumber", f"graf yang dimuat tidak sama dengan yang disimpan: {jenis}")
     hal.screenshot(path=str(HASIL / "alur_graf.png"))
-    return f"3 node tersambung dengan seret, validasi, Delete/Esc, pratinjau, simpan '{nama}' & muat kembali"
+    return f"3 node tersambung dengan seret, validasi, Delete/Esc, pratinjau, profil kolom & saran AI, simpan '{nama}' & muat kembali"
 
 
 UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf]

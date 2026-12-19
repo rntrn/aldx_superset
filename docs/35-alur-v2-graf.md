@@ -41,7 +41,9 @@ langkah yang sama, SQL alur lama **identik** (diuji di `alur_uji.py`, dijalankan
 
 ## Belum dikerjakan (paket berikut)
 
-3.8 kanvas (selesai, lihat di bawah); 3.9 panel profil/saran di kanvas (belum); 3.11 uji regresi/RLS/kinerja; 3.12 terjemahan & docs.
+3.5 profil kolom dan 3.6 saran AI (selesai, lihat bawah); 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
+3.8 kanvas (selesai, lihat di bawah); 3.9 panel profil/saran di kanvas (selesai, lihat di bawah); 3.10 format .ald/.aldx (selesai, lihat
+di bawah); 3.11 uji regresi/RLS/kinerja; 3.12 terjemahan & docs.
 
 ## Berkas .ald (PK 3.10)
 
@@ -115,3 +117,20 @@ nilai teratas). Model hanya menerima nama kolom + statistik; nilai sel (min/maks
 Tiap usulan diperiksa daftar putih + dicoba disusun lewat `prep.terapkan`; yang tak sah dibuang. Hasil `{saran: [{langkah, kolom, alasan}],
 model, nilai_dikirim}`; tanpa usulan sah `saran: []` + `pesan`. Langkah tidak pernah dipasang otomatis: kanvas yang menampilkannya sebagai
 usulan untuk diterima/ditolak pengguna.
+
+## Panel profil & saran AI di kanvas (PK 3.9)
+
+Panel Properti (`static/alurgraf.js`, fungsi `renderProfilSaran`) menampilkan, untuk NODE APA PUN yang terpilih (sumber, bersihkan,
+gabung, union, pivot, unpivot, hasil):
+
+- **Profil kolom**: tombol "Tampilkan profil kolom" memanggil `/studio/api/alur/profil` atas subgraf hulu node itu (sama seperti
+  pratinjau). Tiap kolom jadi satu kartu (`.pkartu`, gaya sama dengan histogram `prep.js`): tipe, terisi/kosong (%)/unik (+ "semua
+  unik"), min/maks, dan histogram sederhana dari 5 nilai teratas (dilewati untuk kolom serba unik). Galat satu kolom tidak
+  menggagalkan kartu lain. Catatan `terpotong`/`tidak_lengkap` ditampilkan sebagai teks di atas kartu. "Perbarui" menghitung ulang.
+- **Saran AI**: tombol "Minta saran AI" (+ kotak centang opsional "Sertakan contoh nilai", hanya berarti bila model lokal) memanggil
+  `/studio/api/alur/saran`. Tiap usulan tampil sebagai kartu dengan kolom, ringkasan langkah, dan alasan; **Terima** atau **Tolak**
+  per usulan — tidak pernah dipasang otomatis. Menerima pada node `bersihkan` menambah langkah ke `n.langkah`; pada node lain,
+  membuat node `bersihkan` baru yang tersambung dari node terpilih (seperti tombol "+ Bersihkan") lalu memuat langkah itu. Node
+  `hasil` tidak punya sisi keluar untuk disisipi, jadi tombol Terima dinonaktifkan di situ (profil tetap bisa dilihat).
+- Kedua pemanggilan manual (tombol), bukan otomatis saat memilih node: mengikuti anggaran waktu/baris di `profil.py` (sampai 20
+  detik, 100.000 baris) dan menghindari pemanggilan AI tanpa diminta.

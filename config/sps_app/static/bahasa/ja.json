@@ -974,6 +974,22 @@
 "Sumber tidak punya sisi masuk.": "ソースには入力側のエッジがありません。",
 "Pilih node Hasil yang akan disimpan.": "保存する結果ノードを選択してください。",
 "Seret dari sini ke sisi masuk node lain": "ここから別のノードの入力へドラッグ",
+"Profil kolom & saran AI": "列プロファイルと AI 提案",
+"Tampilkan profil kolom": "列プロファイルを表示",
+"Minta saran AI": "AI に提案を依頼",
+"Meminta…": "依頼中…",
+"Memuat profil…": "プロファイルを読み込み中…",
+"Coba lagi": "再試行",
+"Tidak ada kolom.": "列はありません。",
+"Sertakan contoh nilai (hanya model AI lokal)": "サンプル値を含める（ローカル AI モデルのみ）",
+"Terima": "承認",
+"Tolak": "却下",
+"(semua unik)": "（すべて一意）",
+"nilai contoh dikirim": "サンプル値を送信済み",
+"Hanya sebagian baris pertama yang dibaca; alur mungkin punya lebih banyak data.": "最初の一部の行のみ読み取りました。フローにはさらにデータがある可能性があります。",
+"Sebagian kolom tidak lengkap (lewat batas waktu atau jumlah kolom).": "一部の列が不完全です（時間または列数の上限を超えました）。",
+"Pilih node sebelum Hasil untuk menerapkan saran.": "提案を適用するには結果の前のノードを選択してください。",
+"Tidak ada saran: model AI belum aktif, gagal menjawab, atau datanya sudah tampak bersih.": "提案はありません。AI モデルが有効でない、応答に失敗した、またはデータがすでにきれいに見えます。",
 "_pola": [
 [
 "^(\\d+) skema dipilih$",
@@ -1190,6 +1206,14 @@
 [
 "^Maksimal (\\d+) node dalam satu alur\\.$",
 "1つのフローには最大 $1 ノードまでです。"
+],
+[
+"^([\\d.,]+) terisi$",
+"入力 $1 件"
+],
+[
+"^([\\d.,]+) kosong \\(([\\d.,]+)%\\)$",
+"空 $1 件（$2%）"
 ]
 ]
 }

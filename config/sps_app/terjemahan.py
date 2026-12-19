@@ -1685,6 +1685,26 @@ FASE3 = [
     ('Sumber tidak punya sisi masuk.', 'A Source has no incoming edge.', 'ソースには入力側のエッジがありません。'),
     ('Pilih node Hasil yang akan disimpan.', 'Select the Result node to save.', '保存する結果ノードを選択してください。'),
     ('Seret dari sini ke sisi masuk node lain', 'Drag from here to another node\'s input', 'ここから別のノードの入力へドラッグ'),
+    # PK 3.9: panel profil kolom & saran AI di kanvas graf
+    ('Profil kolom & saran AI', 'Column profile & AI suggestions', '列プロファイルと AI 提案'),
+    ('Tampilkan profil kolom', 'Show column profile', '列プロファイルを表示'),
+    ('Minta saran AI', 'Ask AI for suggestions', 'AI に提案を依頼'),
+    ('Meminta…', 'Asking…', '依頼中…'),
+    ('Memuat profil…', 'Loading profile…', 'プロファイルを読み込み中…'),
+    ('Coba lagi', 'Try again', '再試行'),
+    ('Tidak ada kolom.', 'No columns.', '列はありません。'),
+    ('Sertakan contoh nilai (hanya model AI lokal)', 'Include sample values (local AI model only)', 'サンプル値を含める（ローカル AI モデルのみ）'),
+    ('Terima', 'Accept', '承認'), ('Tolak', 'Dismiss', '却下'),
+    ('(semua unik)', '(all unique)', '（すべて一意）'),
+    ('nilai contoh dikirim', 'sample values sent', 'サンプル値を送信済み'),
+    ('Hanya sebagian baris pertama yang dibaca; alur mungkin punya lebih banyak data.',
+     'Only the first part of the rows was read; the flow may have more data.', '最初の一部の行のみ読み取りました。フローにはさらにデータがある可能性があります。'),
+    ('Sebagian kolom tidak lengkap (lewat batas waktu atau jumlah kolom).',
+     'Some columns are incomplete (past the time or column-count limit).', '一部の列が不完全です（時間または列数の上限を超えました）。'),
+    ('Pilih node sebelum Hasil untuk menerapkan saran.', 'Select the node before the Result to apply a suggestion.', '提案を適用するには結果の前のノードを選択してください。'),
+    ('Tidak ada saran: model AI belum aktif, gagal menjawab, atau datanya sudah tampak bersih.',
+     'No suggestions: the AI model is not active, failed to answer, or the data already looks clean.',
+     '提案はありません。AI モデルが有効でない、応答に失敗した、またはデータがすでにきれいに見えます。'),
 ]
 POLA_FASE3 = [
     (r'^(\d+) masalah$', '$1 problems', '$1 件の問題'),
@@ -1696,10 +1716,13 @@ POLA_FASE3 = [
      '$1 · $2 columns · $3 sample rows (based on your access)', '$1 · $2 列・サンプル $3 行（あなたの権限に基づく）'),
     (r'^Alur punya (\d+) node; batasnya (\d+)\.$', 'The flow has $1 nodes; the limit is $2.', 'フローのノード数は $1 です。上限は $2 です。'),
     (r'^Maksimal (\d+) node dalam satu alur\.$', 'At most $1 nodes in one flow.', '1つのフローには最大 $1 ノードまでです。'),
+    (r'^([\d.,]+) terisi$', '$1 filled', '入力 $1 件'),
+    (r'^([\d.,]+) kosong \(([\d.,]+)%\)$', '$1 empty ($2%)', '空 $1 件（$2%）'),
 ]
 POLA_FASE2 += POLA_FASE3          # sps_uji.py menghitung len(POLA_FASE2): pola Fase 3 ikut dihitung dan diuji lewat CONTOH_POLA
 CONTOH_POLA += ['3 masalah', '2 catatan', '3 langkah', '2 kolom jadi baris', 'left · 1 kunci',
-                's1 · 4 kolom · 5 baris contoh (sesuai hak akses Anda)', 'Alur punya 21 node; batasnya 20.', 'Maksimal 20 node dalam satu alur.']
+                's1 · 4 kolom · 5 baris contoh (sesuai hak akses Anda)', 'Alur punya 21 node; batasnya 20.', 'Maksimal 20 node dalam satu alur.',
+                '120 terisi', '5 kosong (4.1%)']
 
 DAFTAR = CANGKANG + STUDIO + KUERI + ASISTEN + PUSAT + TAHAP2 + TAHAP3 + FASE2 + FASE3
 FOLDER = Path(__file__).resolve().parent / "static" / "bahasa"
