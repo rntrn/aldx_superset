@@ -974,6 +974,22 @@
 "Sumber tidak punya sisi masuk.": "A Source has no incoming edge.",
 "Pilih node Hasil yang akan disimpan.": "Select the Result node to save.",
 "Seret dari sini ke sisi masuk node lain": "Drag from here to another node's input",
+"Profil kolom & saran AI": "Column profile & AI suggestions",
+"Tampilkan profil kolom": "Show column profile",
+"Minta saran AI": "Ask AI for suggestions",
+"Meminta…": "Asking…",
+"Memuat profil…": "Loading profile…",
+"Coba lagi": "Try again",
+"Tidak ada kolom.": "No columns.",
+"Sertakan contoh nilai (hanya model AI lokal)": "Include sample values (local AI model only)",
+"Terima": "Accept",
+"Tolak": "Dismiss",
+"(semua unik)": "(all unique)",
+"nilai contoh dikirim": "sample values sent",
+"Hanya sebagian baris pertama yang dibaca; alur mungkin punya lebih banyak data.": "Only the first part of the rows was read; the flow may have more data.",
+"Sebagian kolom tidak lengkap (lewat batas waktu atau jumlah kolom).": "Some columns are incomplete (past the time or column-count limit).",
+"Pilih node sebelum Hasil untuk menerapkan saran.": "Select the node before the Result to apply a suggestion.",
+"Tidak ada saran: model AI belum aktif, gagal menjawab, atau datanya sudah tampak bersih.": "No suggestions: the AI model is not active, failed to answer, or the data already looks clean.",
 "_pola": [
 [
 "^(\\d+) skema dipilih$",
@@ -1190,6 +1206,14 @@
 [
 "^Maksimal (\\d+) node dalam satu alur\\.$",
 "At most $1 nodes in one flow."
+],
+[
+"^([\\d.,]+) terisi$",
+"$1 filled"
+],
+[
+"^([\\d.,]+) kosong \\(([\\d.,]+)%\\)$",
+"$1 empty ($2%)"
 ]
 ]
 }

@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.14 | **Fase 3 (PK 3.9)**: panel profil kolom & saran AI pembersihan di kanvas graf — Panel Properti node mana pun dapat menampilkan kartu profil (tipe, terisi/kosong/unik, min/maks, histogram 5 nilai teratas) lewat `/studio/api/alur/profil`, dan daftar saran AI pembersihan lewat `/studio/api/alur/saran` yang diterima/ditolak satu per satu (tidak pernah dipasang otomatis); menerima menambah langkah `bersihkan` ke node itu atau ke node `bersihkan` baru |
 | 2026.12.19.13 | **Fase 3 (PK 3.10)**: format `.ald` untuk ekspor/impor satu graf alur v2 antar instalasi ALDx (wadah biner sama dengan .ald/.aldx dashboard: AES-256-GCM + tanda tangan). API `POST /studio/api/alur/ekspor` dan `POST /studio/api/alur/impor`. Impor tidak pernah mempercayai `dataset_id`/nama dataset tercatat di berkas (hanya info/saran): tiap node sumber dipetakan eksplisit ke dataset tujuan, diverifikasi ulang (ada & boleh diakses pengimpor) sebelum graf diperiksa ulang penuh. Belum ada perubahan tampilan |
 | 2026.12.19.12 | **Fase 3 (PK 3.8)**: *kanvas graf* alur persiapan data v2 di Studio (tab Persiapan data > Kanvas graf): node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, sisi disambung dengan seret, panel properti, pratinjau baris per node, validasi jelas, simpan hasil & muat kembali graf; id/en/ja |
 | 2026.12.19.11 | **Fase 3 (PK 3.5 + 3.6)**: profil kolom pada node mana pun di alur v2 (jumlah baris, kosong, unik, min/maks, 5 nilai teratas, tipe; dibaca lewat hak akses pengguna, dibatasi 100.000 baris / 60 kolom / 20 detik) dan saran AI untuk langkah pembersihan (model lokal lebih dulu, hanya nama kolom + statistik, nilai sel hanya bila diminta dan modelnya lokal; usulan divalidasi daftar putih; gagal = daftar kosong, jujur). API `/studio/api/alur/profil` dan `/studio/api/alur/saran`. Belum ada perubahan tampilan |
@@ -73,6 +74,14 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.14 · Fase 3 (PK 3.9): panel profil kolom & saran AI di kanvas graf
+
+- **Panel Properti** (`static/alurgraf.js`, fungsi `renderProfilSaran`), untuk node apa pun yang terpilih di Kanvas graf: tombol "Tampilkan profil kolom" memanggil `/studio/api/alur/profil` (PK 3.5) dan menampilkan satu kartu per kolom (tipe, terisi, kosong + persen, unik, "(semua unik)", min/maks, histogram sederhana dari 5 nilai teratas); galat satu kolom tidak menggagalkan kartu lain; catatan bila baris/kolom dibatasi.
+- Tombol "Minta saran AI" (+ kotak centang opsional "Sertakan contoh nilai", hanya berarti bila model AI lokal) memanggil `/studio/api/alur/saran` (PK 3.6); tiap usulan tampil dengan kolom, ringkasan langkah, dan alasan, dengan **Terima** atau **Tolak** satu per satu — tidak pernah dipasang otomatis. **Terima** pada node Bersihkan menambah langkah ke node itu; pada node lain, membuat node Bersihkan baru yang tersambung dari node terpilih lalu memuat langkah itu. Node Hasil tidak punya sisi keluar untuk disisipi, jadi tombol Terima dinonaktifkan di situ.
+- Kedua pemanggilan manual lewat tombol (tidak otomatis saat memilih node), supaya anggaran waktu di `profil.py` dan pemanggilan AI di `saran_ai.py` hanya terjadi saat diminta pengguna.
+- Berkas: `config/sps_studio/static/alurgraf.js`, `halaman.html` (CSS panel), `terjemahan.py` (+ JSON en/ja), `tests/e2e/uji_tampilan.py` (`uji_alur_graf` diperluas), `docs/35`. Tidak ada perubahan backend (API PK 3.5/3.6 sudah ada).
+- **Perlu dilakukan setelah memperbarui**: tidak ada.
 
 ## 2026.12.19.13 · Fase 3 (PK 3.10): berkas .ald untuk alur v2
 
