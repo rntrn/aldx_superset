@@ -91,7 +91,8 @@ def jalankan() -> str:
     n4 = _uji_api()
     n5 = _uji_profil()
     n6 = _uji_saran()
-    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}; {n5}; {n6}"
+    n7 = _uji_berkas()
+    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}; {n5}; {n6}; {n7}"
 
 
 # --- PK 3.3: cabang kanan, union, pivot, unpivot ---------------------------------------------------
@@ -492,6 +493,110 @@ def _uji_saran() -> str:
     finally:
         pengaturan.muat, llm.chat = asli
     return "saran AI: daftar putih + validasi, nilai sel hanya ke model lokal bila diminta, JSON rusak/model gagal/tanpa model -> None"
+
+
+# --- PK 3.10: ekspor & impor berkas .ald alur v2 -----------------------------------------------------------------------
+def _bungkus_palsu(info_sumber: dict | None, graf: dict, jenis: str = "alur") -> bytes:
+    """Berkas .ald "tangan sendiri" (tanpa lewat `ekspor()`) untuk uji keamanan: manifest/graf berisi apa pun --
+    mewakili berkas dari mesin lain / pengguna jahat. `impor()`/`periksa()` tidak boleh mempercayainya begitu saja."""
+    import io
+    import json
+    import zipfile
+
+    from sps_berkas import alur as alur_berkas
+    from sps_berkas import sandi
+
+    manifest = {"format": alur_berkas.FORMAT, "jenis": jenis, "versi_format": 1, "judul": "jahat",
+                "sumber": [info_sumber] if info_sumber else []}
+    zbuf = io.BytesIO()
+    with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("manifest.json", json.dumps(manifest))
+        z.writestr("graf.json", json.dumps(graf))
+    return sandi.bungkus(zbuf.getvalue(), alur_berkas.FORMAT)
+
+
+def _uji_berkas() -> str:
+    from sps_berkas import alur as alur_berkas
+    from sps_berkas.sandi import GalatBerkas
+
+    s1 = {"id": "s1", "jenis": "sumber", "dataset_id": 1}
+    h1 = {"id": "h1", "jenis": "hasil", "nama": "hasil"}
+    graf = _graf([s1, h1], [{"dari": "s1", "ke": "h1"}])
+
+    def _dataset_aman(i):
+        if i not in DS:
+            raise alat.InputSalah(f"Dataset {i} tidak ada.")
+        return _Ds(i, DS[i])
+
+    lama_dataset, lama_daftar = alat._dataset, alat.daftar_dataset
+    alat._dataset = _dataset_aman
+    alat.daftar_dataset = lambda *a, **k: [{"id": i, "nama": f"t{i}"} for i in DS]
+    try:
+        # 1. ekspor -> .ald sah, ditandatangani, info sumber benar (HANYA info, lihat (4))
+        nama, isi, manifest = alur_berkas.ekspor(graf, "alur contoh", "tester")
+        _yakin(nama == "alur-contoh.ald" and manifest["jenis"] == "alur" and manifest["jumlah_node"] == 2,
+               f"manifest ekspor salah: {manifest}")
+        _yakin(manifest["sumber"] == [{"id_node": "s1", "dataset_id": 1, "nama": "t1", "skema": None}],
+               f"info sumber ekspor salah: {manifest['sumber']}")
+        ring = alur_berkas.periksa(isi)
+        _yakin(ring["terverifikasi"] and ring["jumlah_node"] == 2, f"periksa() salah: {ring}")
+
+        # 2. impor tanpa peta: belum selesai, tidak ada yang diubah, saran dataset ikut (tetap hanya saran)
+        belum = alur_berkas.impor(isi, None, {}, "tester")
+        _yakin(belum["selesai"] is False and len(belum["sumber"]) == 1 and belum["sumber"][0]["id_node"] == "s1"
+               and belum["sumber"][0]["saran_dataset_id"] == 1, f"pratinjau impor salah: {belum}")
+
+        # 3. impor dengan peta lengkap (sumber -> dataset ASAL, server yang sama): bolak-balik identik
+        selesai = alur_berkas.impor(isi, None, {"s1": 1}, "tester")
+        _yakin(selesai["selesai"] is True and selesai["graf"] == graf,
+               f"impor-ekspor tidak identik: {selesai['graf']} vs {graf}")
+
+        # 4. KEAMANAN: dataset_id (bahkan nama) yang tercatat DI BERKAS tidak pernah dipakai untuk memilih dataset --
+        #    hanya peta_dataset (pilihan eksplisit pengimpor, diverifikasi ulang) yang dipercaya.
+        palsu = _bungkus_palsu({"id_node": "s1", "dataset_id": 1, "nama": "t1"},
+                               {**graf, "node": [{**s1, "dataset_id": 999}, h1]})
+        hasil_palsu = alur_berkas.impor(palsu, None, {"s1": 7}, "tester")      # peta ke dataset 7 (bukan 1 atau 999)
+        node_sumber = next(n for n in hasil_palsu["graf"]["node"] if n["jenis"] == "sumber")
+        _yakin(node_sumber["dataset_id"] == 7, f"dataset_id di berkas seharusnya diabaikan: {node_sumber}")
+
+        # 5. KEAMANAN: dataset tujuan yang tidak ada / tidak boleh diakses pengimpor -> ditolak
+        try:
+            alur_berkas.impor(isi, None, {"s1": 404}, "tester")
+        except alat.InputSalah:
+            pass
+        else:
+            raise RuntimeError("dataset tujuan yang tidak ada seharusnya ditolak")
+
+        # 6. KEAMANAN: graf di berkas melebihi batas node ditolak sebelum diproses sama sekali
+        besar = {**graf, "node": [s1, h1] + [{"id": f"x{i}", "jenis": "bersihkan", "langkah": []} for i in range(25)]}
+        try:
+            alur_berkas.periksa(_bungkus_palsu(None, besar))
+        except GalatBerkas as exc:
+            _yakin("tidak sah" in str(exc), f"pesan galat tak terduga: {exc}")
+        else:
+            raise RuntimeError("graf melebihi batas node seharusnya ditolak")
+
+        # 7. KEAMANAN: berkas jenis lain (mis. .ald dashboard) ditolak sebagai berkas alur
+        try:
+            alur_berkas.periksa(_bungkus_palsu(None, graf, jenis="dashboard"))
+        except GalatBerkas as exc:
+            _yakin("bukan berkas alur" in str(exc), f"pesan galat tak terduga: {exc}")
+        else:
+            raise RuntimeError("berkas jenis lain seharusnya ditolak")
+
+        # 8. KEAMANAN: berkas yang diubah (satu byte) ditolak lewat tanda tangan (sandi.py)
+        rusak = bytearray(isi)
+        rusak[len(rusak) // 2] ^= 0xFF
+        try:
+            alur_berkas.periksa(bytes(rusak))
+        except GalatBerkas:
+            pass
+        else:
+            raise RuntimeError("berkas yang diubah seharusnya ditolak")
+    finally:
+        alat._dataset, alat.daftar_dataset = lama_dataset, lama_daftar
+    return ("ekspor/impor .ald alur: bolak-balik identik, dataset_id/nama di berkas tidak pernah dipercaya, "
+           "dataset tak ada/batas node/jenis salah/berkas diubah ditolak")
 
 
 # --- PK 3.4: matriks hak akses terhadap Superset sungguhan --------------------------------------------------------------

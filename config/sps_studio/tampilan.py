@@ -334,6 +334,48 @@ def api_alur_muat():
     return jsonify(alur.muat(int(request.args.get("dataset_id") or 0)))
 
 
+@bp.route("/api/alur/ekspor", methods=["POST"])
+@_login()
+def api_alur_ekspor():
+    """Ekspor graf alur v2 sebagai berkas .ald (PK 3.10): {graf, judul, sandi?, catatan?} -> unduhan berkas."""
+    import base64
+
+    from flask import Response
+    from sps_berkas import alur as alur_berkas
+
+    d = _data()
+    nama, isi, manifest = alur_berkas.ekspor(d.get("graf"), str(d.get("judul") or ""), g.user.username,
+                                             d.get("sandi") or None, str(d.get("catatan") or ""))
+    if d.get("base64"):          # klien yang tidak bisa membaca unduhan biner (mis. uji) boleh minta base64
+        return jsonify(nama=nama, isi=base64.b64encode(isi).decode(), manifest=manifest)
+    return Response(isi, mimetype="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{nama}"', "X-Nama-Berkas": nama})
+
+
+@bp.route("/api/alur/impor", methods=["POST"])
+@_login()
+def api_alur_impor():
+    """Impor berkas .ald alur v2 (PK 3.10): {isi (base64), sandi?, peta_dataset?, judul?}.
+
+    peta_dataset: {id_node_sumber: dataset_id_tujuan}, dipilih pengimpor sendiri. Tanpa pemetaan lengkap:
+    `selesai: false` + daftar sumber yang masih perlu dipetakan (dataset_id/nama di berkas HANYA saran,
+    tidak pernah dipercaya); dengan pemetaan lengkap: graf divalidasi ulang & dikembalikan (`selesai: true`)."""
+    import base64
+    import binascii
+
+    from sps_berkas import alur as alur_berkas
+
+    d = _data()
+    try:
+        data = base64.b64decode(str(d.get("isi") or ""), validate=True)
+    except (binascii.Error, ValueError):
+        raise alat.InputSalah("Berkas .ald tidak terbaca.") from None
+    peta = d.get("peta_dataset") or {}
+    if not isinstance(peta, dict):
+        raise alat.InputSalah("Pemetaan dataset tidak valid.")
+    return jsonify(alur_berkas.impor(data, d.get("sandi") or None, peta, g.user.username, d.get("judul")))
+
+
 # --- Pemasangan --------------------------------------------------------------------------
 def daftarkan(app) -> None:
     """FLASK_APP_MUTATOR: halaman /studio/ + menu navbar."""

@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.13 | **Fase 3 (PK 3.10)**: format `.ald` untuk ekspor/impor satu graf alur v2 antar instalasi ALDx (wadah biner sama dengan .ald/.aldx dashboard: AES-256-GCM + tanda tangan). API `POST /studio/api/alur/ekspor` dan `POST /studio/api/alur/impor`. Impor tidak pernah mempercayai `dataset_id`/nama dataset tercatat di berkas (hanya info/saran): tiap node sumber dipetakan eksplisit ke dataset tujuan, diverifikasi ulang (ada & boleh diakses pengimpor) sebelum graf diperiksa ulang penuh. Belum ada perubahan tampilan |
 | 2026.12.19.11 | **Fase 3 (PK 3.5 + 3.6)**: profil kolom pada node mana pun di alur v2 (jumlah baris, kosong, unik, min/maks, 5 nilai teratas, tipe; dibaca lewat hak akses pengguna, dibatasi 100.000 baris / 60 kolom / 20 detik) dan saran AI untuk langkah pembersihan (model lokal lebih dulu, hanya nama kolom + statistik, nilai sel hanya bila diminta dan modelnya lokal; usulan divalidasi daftar putih; gagal = daftar kosong, jujur). API `/studio/api/alur/profil` dan `/studio/api/alur/saran`. Belum ada perubahan tampilan |
 | 2026.12.19.10 | **Fase 3 (PK 3.7)**: API alur v2 per hasil: pratinjau sampai node mana pun, simpan satu/semua hasil sebagai dataset (hak akses semua sumber diwariskan, graf dicatat di dataset), muat graf kembali. Belum ada perubahan tampilan |
 | 2026.12.19.9 | **Fase 3 (PK 3.4)**: uji matriks hak akses alur persiapan data v2 terhadap Superset sungguhan (role Admin/Alpha/Gamma, profil cabang, aturan RLS biasa x 10 bentuk graf, hasil ganda); perbaikan: gabung bersarang di cabang kanan tidak lagi ditolak keliru bila kolom akses dataset dalam cabang berpasangan lewat kunci gabung. Belum ada perubahan tampilan |
@@ -71,6 +72,13 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.13 · Fase 3 (PK 3.10): berkas .ald untuk alur v2
+
+- **Ekspor/impor** (`sps_berkas/alur.py`, `POST /studio/api/alur/ekspor` `{graf, judul, sandi?, catatan?}`, `POST /studio/api/alur/impor` `{isi (base64), sandi?, peta_dataset?, judul?}`): satu graf alur v2 dibungkus sebagai berkas `.ald`, wadah biner yang sama dengan `.ald`/`.aldx` dashboard (`sandi.py`: AES-256-GCM + tanda tangan HMAC) — tanpa data, alamat server, atau koneksi.
+- **Keamanan impor**: `dataset_id`/nama dataset yang tercatat di berkas (dibuat di mesin lain) HANYA informasi/saran, tidak pernah dipercaya untuk memilih dataset. Tiap node sumber harus dipetakan eksplisit (`peta_dataset`) ke dataset tujuan yang diverifikasi ulang (ADA & BOLEH diakses pengimpor) sebelum graf hasil pemetaan diperiksa ulang penuh (`alur.periksa`: batas 20 node, asiklik, satu database). Tanpa pemetaan lengkap, impor belum mengubah apa pun (`selesai: false` + daftar yang perlu dipetakan).
+- Belum ada perubahan tampilan; kanvas (PK 3.8-3.9) akan memakai kedua API ini.
+- **Perlu dilakukan setelah memperbarui**: tidak ada.
 
 ## 2026.12.19.11 · Fase 3 (PK 3.5 + 3.6): profil kolom dan saran AI pembersihan
 
