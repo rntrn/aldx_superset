@@ -2043,7 +2043,7 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"{nama}.json usang (belum dibangun ulang dari terjemahan.py): {salah[:3]}")
         return f"{len(tj.FASE2)} teks tetap + {len(tj.POLA_FASE2)} pola, {len(tj.CONTOH_POLA)} kalimat contoh lulus id>en/ja"
 
-    @uji("Persiapan data", "Alur v2 (graf): alur lama SQL identik; cabang kanan, union, pivot, unpivot dijalankan; validasi asiklik/maks 20 node/2 sisi/satu database; RLS cabang")
+    @uji("Persiapan data", "Alur v2 (graf): alur lama SQL identik; cabang kanan, union, pivot, unpivot dijalankan; validasi asiklik/maks 20 node/2 sisi/satu database; RLS cabang; profil kolom (PK 3.5) + saran AI pembersihan (PK 3.6)")
     def _():
         from sps_studio import alur_uji
         return alur_uji.jalankan()
