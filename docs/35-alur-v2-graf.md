@@ -41,8 +41,16 @@ langkah yang sama, SQL alur lama **identik** (diuji di `alur_uji.py`, dijalankan
 
 ## Belum dikerjakan (paket berikut)
 
-3.5 profil kolom dan 3.6 saran AI (selesai, lihat bawah); 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
-3.8 kanvas (selesai, lihat di bawah); 3.9 panel profil/saran di kanvas (belum); 3.10 format .ald/.aldx.
+3.8 kanvas (selesai, lihat di bawah); 3.9 panel profil/saran di kanvas (belum); 3.11 uji regresi/RLS/kinerja; 3.12 terjemahan & docs.
+
+## Berkas .ald (PK 3.10)
+
+`config/sps_berkas/alur.py`, `POST /studio/api/alur/ekspor` dan `POST /studio/api/alur/impor`: graf dibungkus
+sebagai .ald memakai wadah biner yang sama dengan .ald/.aldx dashboard (`sps_berkas/sandi.py`). Berkas tidak
+pernah membawa data, alamat server, atau koneksi. Keamanan impor: `dataset_id`/nama yang tercatat di berkas
+(dibuat di mesin lain) HANYA informasi/saran; setiap node sumber harus dipetakan eksplisit ke dataset tujuan
+(`peta_dataset`) yang diverifikasi ulang lewat `alat._dataset` (ada & boleh diakses pengimpor) sebelum graf
+hasil pemetaan diperiksa ulang penuh (`alur.periksa`: batas node, asiklik, satu database, dst).
 
 ## Hak akses pada cabang
 
