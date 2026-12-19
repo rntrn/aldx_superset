@@ -84,7 +84,8 @@ def jalankan() -> str:
     if alur.urutan_topologis(g)[0] != "s1" or alur.urutan_topologis(g)[-1] != "h1":
         raise RuntimeError("urutan topologis salah")
     n3 = _uji_node()
-    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}"
+    n4 = _uji_api()
+    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}"
 
 
 # --- PK 3.3: cabang kanan, union, pivot, unpivot ---------------------------------------------------
@@ -296,3 +297,47 @@ def _uji_node() -> str:
     a2, _, b2 = _jalankan(ganda, "h2", t=9)
     _yakin(a2.kolom == ["KD", "total"] and len(b2) == 2, "hasil kedua dari cabang bersama salah")
     return "gabung cabang (bersarang), union, pivot, unpivot dijalankan di SQLite + RLS cabang/union + batas ekspansi"
+
+
+# --- PK 3.7: lapisan API (pilih node/hasil, muat) ---------------------------------------------------
+def _uji_api() -> str:
+    import json
+    s1 = {"id": "s1", "jenis": "sumber", "dataset_id": 1}
+    b = {"id": "b1", "jenis": "bersihkan", "langkah": [{"jenis": "filter", "kolom": "total", "op": ">", "nilai": 5}]}
+    h = {"id": "h1", "jenis": "hasil", "nama": "hasil"}
+    graf = _graf([s1, b, h], [{"dari": "s1", "ke": "b1"}, {"dari": "b1", "ke": "h1"}])
+    lama = alat._dataset
+    alat._dataset = lambda i: _Ds(i, DS[i])
+    try:
+        g, ind, nid, t = alur._siapkan(graf, None, hanya_hasil=True)
+        _yakin(nid == "h1" and t.id == 1, "hasil bawaan salah")
+        g, ind, nid, t = alur._siapkan(graf, "b1", hanya_hasil=False)      # pratinjau boleh sampai node tengah
+        a = alur._alur_node(t, ind, "b1", False, [0])
+        _yakin(a.kolom == ["kd", "total", "tgl"], "kolom node tengah salah")
+        for node, hanya, kata in (("b1", True, "Hasil 'b1' tidak ada"), ("zz", False, "Node 'zz' tidak ada")):
+            try:
+                alur._siapkan(graf, node, hanya)
+            except alat.InputSalah as exc:
+                _yakin(kata in str(exc), f"pesan salah: {exc}")
+            else:
+                raise RuntimeError("node yang tidak sah harus ditolak")
+        try:
+            alur._siapkan([{"jenis": "filter"}], None, True)
+        except alat.InputSalah:
+            pass
+        else:
+            raise RuntimeError("alur lama (daftar) harus ditolak oleh API v2")
+        # muat: graf kembali utuh; dataset biasa / extra rusak -> None
+        d = _Ds(5, DS[1])
+        d.extra = json.dumps({alur.KUNCI_EKSTRA: graf})
+        alat._dataset = lambda i: d
+        _yakin(alur.muat(5)["graf"] == graf, "muat tidak mengembalikan graf")
+        d.extra = "bukan json"
+        _yakin(alur.muat(5)["graf"] is None, "extra rusak harus jadi None")
+        d.extra = json.dumps({alur.KUNCI_EKSTRA: {"versi": 1}})
+        _yakin(alur.muat(5)["graf"] is None, "versi lain harus jadi None")
+        d.extra = None
+        _yakin(alur.muat(5)["graf"] is None, "tanpa extra harus None")
+    finally:
+        alat._dataset = lama
+    return "API alur: pilih hasil/node, tolak alur lama, muat graf"

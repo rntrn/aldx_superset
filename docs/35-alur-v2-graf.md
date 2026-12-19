@@ -41,7 +41,7 @@ langkah yang sama, SQL alur lama **identik** (diuji di `alur_uji.py`, dijalankan
 
 ## Belum dikerjakan (paket berikut)
 
-3.4 uji matriks RLS; 3.5 profil kolom; 3.6 saran AI; 3.7 API simpan per hasil;
+3.4 uji matriks RLS; 3.5 profil kolom; 3.6 saran AI; 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
 3.8-3.9 kanvas; 3.10 format .ald/.aldx.
 
 ## Hak akses pada cabang

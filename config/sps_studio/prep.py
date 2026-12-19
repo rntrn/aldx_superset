@@ -390,11 +390,15 @@ def _susun(t, langkah: list[dict], pakai_rls: bool) -> Alur:
 def pratinjau(dataset_id: int, langkah: list[dict]) -> dict:
     """Jalankan alur atas data yang boleh dilihat user; kembalikan contoh baris + SQL."""
     t = alat._dataset(dataset_id)
-    alur = _susun(t, langkah, pakai_rls=True)
+    return pratinjau_alur(t, _susun(t, langkah, pakai_rls=True), lambda: _susun(t, langkah, pakai_rls=False))
+
+
+def pratinjau_alur(t, alur: Alur, alur_mentah) -> dict:
+    """Jalankan `alur` (sudah lewat RLS user) dan kembalikan contoh baris; `alur_mentah()` -> Alur tanpa RLS untuk SQL yang ditampilkan."""
     df = t.database.get_df(_sql(t, alur.query.limit(BARIS_PRATINJAU)), catalog=t.catalog, schema=t.schema)
     df = df.astype(object).where(df.notna(), None)
     return {"kolom": alur.kolom, "baris": df.to_dict(orient="records"),
-            "asal": alur.asal, "sql": _sql(t, _susun(t, langkah, pakai_rls=False).query)}
+            "asal": alur.asal, "sql": _sql(t, alur_mentah().query)}
 
 
 # --- Simpan sebagai dataset baru ------------------------------------------------------------
@@ -511,24 +515,32 @@ def _pasang_salinan(baru, salinan: list[tuple[Any, str]]) -> None:
 
 
 def simpan(dataset_id: int, langkah: list[dict], nama: str) -> dict:
+    t = alat._dataset(dataset_id)
+    return simpan_alur(t, nama, lambda: _susun(t, langkah, pakai_rls=False))
+
+
+def simpan_alur(t, nama: str, susun_mentah, graf: dict | None = None) -> dict:
+    """Simpan alur sebagai dataset virtual baru + warisan RLS. `susun_mentah()` -> Alur tanpa RLS; `graf` (opsional) dicatat di extra dataset."""
+    import json
+
     from flask import g
     from superset import db, security_manager
     from superset.connectors.sqla.models import SqlaTable
 
     if not security_manager.can_access("can_write", "Dataset"):
         raise alat.IzinDitolak("Anda belum punya izin membuat dataset (kemampuan 'Kelola dataset').")
-    t = alat._dataset(dataset_id)
     nama = _nama(nama).lower()
     if db.session.query(SqlaTable).filter_by(table_name=nama, database_id=t.database_id).first():
         raise alat.InputSalah(f"Dataset '{nama}' sudah ada; pakai nama lain.")
 
-    alur = _susun(t, langkah, pakai_rls=False)
+    alur = susun_mentah()
     klausa = klausa_akses(t, alur)              # galat bila kolom hak akses hilang -> tidak tersimpan
     salinan = aturan_salinan(t, alur)           # aturan RLS biasa per role (galat bila kolomnya hilang)
 
     baru = SqlaTable(table_name=nama, database=t.database, schema=t.schema, sql=_sql(t, alur.query),
                      description=f"Dibuat di Studio (persiapan data) dari '{t.table_name}'.",
-                     owners=[g.user] if getattr(g, "user", None) else [])
+                     owners=[g.user] if getattr(g, "user", None) else [],
+                     extra=json.dumps({"aldx_alur": graf}) if graf else None)
     db.session.add(baru)
     db.session.flush()
     baru.fetch_metadata()
