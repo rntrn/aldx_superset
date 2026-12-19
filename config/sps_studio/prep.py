@@ -250,14 +250,20 @@ def _entri_cabang(cabang: Alur, tipe: str, pasang: list[tuple[str | None, str]])
     nilainya SAMA dengan kolom kiri pasangannya, jadi aturan akses D boleh dipenuhi lewat kolom kiri (seperti gabung biasa).
     Sisi kanan left join -> semua dataset cabang dianggap bisa kosong ('left'); union memakai tipe 'union'."""
     entri = [[i, t, dict(p)] for i, t, p in cabang.gabung]
+    terjemah: dict[str, str] = {}                # '#D:kolom' (kolom kanan) -> kolom kiri pasangannya
     for kiri, ka in pasang:
         m = cabang.asal.get(ka)
         if not kiri or not m or not m.startswith("#"):
             continue
         id_str, _, kol = m[1:].partition(":")
+        terjemah[m.lower()] = kiri
         for e in entri:
             if e[0] == int(id_str):
                 e[2][kol.lower()] = kiri
+    # gabung bersarang di cabang: dataset yang berpasangan dengan kolom '#D:kolom' (nilainya sama dengan kolom kiri) ikut
+    # berpasangan dengan kolom kiri itu, jadi aturan aksesnya terpenuhi lewat kunci yang sama (bukan ditolak)
+    for e in entri:
+        e[2] = {k: terjemah.get(str(v).lower(), v) for k, v in e[2].items()}
     return [(i, "left" if "left" in (tipe, t) else ("union" if tipe == "union" else t), p) for i, t, p in entri]
 
 
