@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.7 | **Fase 3 (PK 3.3)**: alur persiapan data v2 mendapat cabang di sisi kanan gabung, node **union** (kolom dicocokkan nama, tipe disamakan), **pivot** dan **unpivot**, serta hasil ganda dari cabang bersama; hak akses/RLS semua sumber cabang ikut diwariskan. Belum ada perubahan tampilan |
 | 2026.12.19.6 | **Fase 3 awal (PK 3.1 + 3.2)**: alur persiapan data v2 sebagai graf node (skema, validasi asiklik / maks. 20 node / satu database, konversi alur lama, kompilator); belum ada perubahan tampilan |
 | 2026.12.19.4 | **README disegarkan**: rel 6 tujuan & Ctrl K, tema Lumen, Studio tiga bagian + perintah cepat + Wawasan, Studio Bebas, panel Asisten AI melayang; tautan ke docs |
 | 2026.12.19.3 | **terjemahan Fase 2 lengkap (PK 2.10)**: teks baru rel 6 tujuan, Ctrl K, menu ⋯, Beranda (Siapkan ALDx), Studio (bilah perintah cepat, Wawasan, popover) kini tampil dalam English & 日本語; uji otomatis gagal bila ada teks Fase 2 tanpa terjemahan |
@@ -64,6 +65,25 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.19.7 · Fase 3: cabang, union, pivot, unpivot (PK 3.3)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Persiapan data | Alur v2 kini mendukung **cabang di sisi kanan gabung** (sumber, bersihkan, gabung lain, union, pivot...), node **union** (kolom dicocokkan nama tanpa membedakan huruf besar/kecil, tipe disamakan lewat peta `tipe`, UNION ALL atau UNION), node **pivot** (nilai terpilih menjadi kolom) dan **unpivot** (kolom menjadi baris). Validasi baru: batas penyusunan ulang per hasil (sisi yang dipakai berulang) dan larangan langkah gabung/union/pivot/unpivot di dalam node bersihkan. Alur lama tetap menghasilkan SQL yang sama persis. Belum ada perubahan tampilan | [35](35-alur-v2-graf.md) |
+| Hak akses | Dataset di cabang kanan ikut membatasi hasil (AND): aturan akses terpenuhi lewat kolom kunci gabung atau kolom bernama sama (union); hasil tanpa kolom akses ditolak seperti sebelumnya | [35](35-alur-v2-graf.md) |
+| Uji | `alur_uji.py` (dipanggil `sps_uji.py`): gabung cabang bersarang, union, pivot, unpivot dijalankan di SQLite sementara, pemetaan hak akses, batas ekspansi | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 

@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import sqlglot
-from sqlalchemy import Date, Float, String, and_, cast, column, func, literal, literal_column, select, text
+from sqlalchemy import Date, Float, String, and_, case, cast, column, func, literal, literal_column, select, text, union, union_all
 from sqlglot import exp
 
 from sps_ai import alat
@@ -193,23 +193,37 @@ def _satu_langkah(alur: Alur, l: dict, i: int, sumber=None) -> Alur:
     if jenis == "gabung":
         return _gabung(s, kolom, asal, l, i, sumber, alur.gabung)
 
+    if jenis == "union":
+        return _union(s, kolom, asal, l, i, alur.gabung)
+
+    if jenis == "pivot":
+        return _pivot(s, kolom, asal, l, alur.gabung)
+
+    if jenis == "unpivot":
+        return _unpivot(s, kolom, asal, l, i, alur.gabung)
+
     raise alat.InputSalah(f"Jenis langkah '{jenis}' tidak dikenal.")
 
 
 def _gabung(s, kolom: list[str], asal: dict, l: dict, i: int, sumber, gabung_lama: list) -> Alur:
     """JOIN dengan dataset lain (kanan). Kolom kanan yang namanya bentrok diberi akhiran _2."""
-    if sumber is None:
+    cabang = l.get("_cabang")                    # sisi kanan berupa alur (cabang graf), bukan dataset tunggal (PK 3.3)
+    if cabang is None and sumber is None:
         raise alat.InputSalah("Gabung tidak tersedia di sini.")
     tipe = str(l.get("tipe") or "inner").lower()
     if tipe not in ("inner", "left"):
         raise alat.InputSalah("Tipe gabung harus 'inner' atau 'left'.")
-    id_kanan = int(l.get("dataset_id") or 0)
-    dari_kanan, kolom_kanan = sumber(id_kanan, f"g{i}")
+    if cabang is not None:
+        id_kanan, dari_kanan, kolom_kanan = 0, cabang.query.subquery(f"g{i}"), list(cabang.kolom)
+    else:
+        id_kanan = int(l.get("dataset_id") or 0)
+        dari_kanan, kolom_kanan = sumber(id_kanan, f"g{i}")
     kunci = [(_cari(kolom, k.get("kiri")), _cari(kolom_kanan, k.get("kanan"))) for k in l.get("kunci") or []]
     if not kunci:
         raise alat.InputSalah("Tentukan minimal satu pasangan kolom kunci.")
     ambil = [_cari(kolom_kanan, k) for k in (l.get("kolom") or [])] or \
         [k for k in kolom_kanan if k not in {kn for _, kn in kunci}]
+    asal_lama = dict(asal)
     terpakai = {k.lower() for k in kolom}
     pilihan, label = [], []
     for k in ambil:
@@ -219,11 +233,115 @@ def _gabung(s, kolom: list[str], asal: dict, l: dict, i: int, sumber, gabung_lam
         terpakai.add(n.lower())
         pilihan.append(dari_kanan.c[k].label(n))
         label.append(n)
-        asal[n] = asal_kanan(id_kanan, k)
+        asal[n] = cabang.asal.get(k) if cabang is not None else asal_kanan(id_kanan, k)
     syarat = and_(*[s.c[ki] == dari_kanan.c[ka] for ki, ka in kunci])
     q = select(*[s.c[k] for k in kolom], *pilihan).select_from(s.join(dari_kanan, syarat, isouter=tipe == "left"))
+    if cabang is not None:
+        entri = _entri_cabang(cabang, tipe, [(asal_lama.get(ki), ka) for ki, ka in kunci])
+        return Alur(q, kolom + label, asal, [*gabung_lama, *entri])
     pasangan = {ka.lower(): asal.get(ki) for ki, ka in kunci if asal.get(ki)}
     return Alur(q, kolom + label, asal, [*gabung_lama, (id_kanan, tipe, pasangan)])
+
+
+def _entri_cabang(cabang: Alur, tipe: str, pasang: list[tuple[str | None, str]]) -> list[tuple[int, str, dict]]:
+    """Catatan hak akses semua dataset di dalam cabang kanan (gabung/union).
+
+    pasang: [(asal kolom kiri, kolom kanan)]. Bila kolom kanan berasal dari dataset D (penanda '#D:kolom'), kolom itu
+    nilainya SAMA dengan kolom kiri pasangannya, jadi aturan akses D boleh dipenuhi lewat kolom kiri (seperti gabung biasa).
+    Sisi kanan left join -> semua dataset cabang dianggap bisa kosong ('left'); union memakai tipe 'union'."""
+    entri = [[i, t, dict(p)] for i, t, p in cabang.gabung]
+    for kiri, ka in pasang:
+        m = cabang.asal.get(ka)
+        if not kiri or not m or not m.startswith("#"):
+            continue
+        id_str, _, kol = m[1:].partition(":")
+        for e in entri:
+            if e[0] == int(id_str):
+                e[2][kol.lower()] = kiri
+    return [(i, "left" if "left" in (tipe, t) else ("union" if tipe == "union" else t), p) for i, t, p in entri]
+
+
+def _bagi_tipe(tipe: Any, kolom: list[str]) -> dict[str, str]:
+    """{kolom: teks|angka|tanggal} untuk menyamakan tipe kolom (union/unpivot)."""
+    hasil = {}
+    for k, v in (tipe or {}).items():
+        if v not in TIPE:
+            raise alat.InputSalah(f"Tipe harus salah satu: {', '.join(TIPE)}.")
+        hasil[_cari(kolom, k)] = v
+    return hasil
+
+
+def _union(s, kolom: list[str], asal: dict, l: dict, i: int, gabung_lama: list) -> Alur:
+    """Susun baris sisi kiri + sisi kanan; kolom dicocokkan NAMA (huruf besar/kecil diabaikan), tipe disamakan lewat `tipe`."""
+    cabang = l.get("_cabang")
+    if not isinstance(cabang, Alur):
+        raise alat.InputSalah("Union butuh sisi kanan.")
+    bersama = [k for k in kolom if k.lower() in {c.lower() for c in cabang.kolom}]
+    if not bersama:
+        raise alat.InputSalah("Kedua sisi union tidak punya kolom bernama sama.")
+    tipe = _bagi_tipe(l.get("tipe"), bersama)
+    kanan = cabang.query.subquery(f"u{i}")
+
+    def ekspr(sub, nama_sub: str, k: str):
+        e = sub.c[nama_sub]
+        return cast(e, TIPE[tipe[k]]).label(k) if k in tipe else e.label(k)
+
+    kiri_q = select(*[ekspr(s, k, k) for k in bersama])
+    kanan_q = select(*[ekspr(kanan, _cari(cabang.kolom, k), k) for k in bersama])
+    u = (union if l.get("semua") is False else union_all)(kiri_q, kanan_q).subquery(f"v{i}")
+    entri = _entri_cabang(cabang, "union", [(asal.get(k), _cari(cabang.kolom, k)) for k in bersama])
+    baru_asal = {k: (None if k in tipe else asal[k]) for k in bersama}
+    return Alur(select(*[u.c[k] for k in bersama]), bersama, baru_asal, [*gabung_lama, *entri])
+
+
+def _nama_nilai(v: Any) -> str:
+    n = re.sub(r"\W", "_", str(v).strip())[:30]
+    return n if re.match(r"^[A-Za-z_]", n) else f"k_{n}"[:30]
+
+
+def _pivot(s, kolom: list[str], asal: dict, l: dict, gabung_lama: list) -> Alur:
+    """Pivot: tiap nilai di `nilai` (daftar eksplisit, maks. 30) pada kolom `kolom` menjadi kolom baru berisi agregat `ukuran`."""
+    kel = [_cari(kolom, k) for k in l.get("kelompok") or []]
+    pk = _cari(kolom, l.get("kolom"))
+    nilai = l.get("nilai")
+    if not isinstance(nilai, list) or not 1 <= len(nilai) <= 30:
+        raise alat.InputSalah("Pivot butuh daftar nilai (1-30) yang menjadi kolom baru.")
+    uk = l.get("ukuran") or {}
+    agg, ku = str(uk.get("agg", "SUM")).upper(), _cari(kolom, uk.get("kolom"))
+    if agg not in AGREGAT:
+        raise alat.InputSalah(f"Agregasi '{agg}' tidak dikenal.")
+    nama, terpakai = [], {k.lower() for k in kel}
+    for v in nilai:
+        n = _nama(_nama_nilai(v))
+        if n.lower() in terpakai:
+            raise alat.InputSalah(f"Nama kolom hasil pivot '{n}' bentrok.")
+        terpakai.add(n.lower())
+        nama.append(n)
+    ekspresi = [AGREGAT[agg](case((s.c[pk] == v, s.c[ku]))).label(n) for v, n in zip(nilai, nama)]
+    q = select(*[s.c[k] for k in kel], *ekspresi).group_by(*[s.c[k] for k in kel])
+    return Alur(q, kel + nama, {**{k: asal[k] for k in kel}, **{n: None for n in nama}}, list(gabung_lama))
+
+
+def _unpivot(s, kolom: list[str], asal: dict, l: dict, i: int, gabung_lama: list) -> Alur:
+    """Unpivot: kolom `kolom` menjadi baris (kolom `nama_kolom` = nama asal, `nama_nilai` = isinya, disamakan ke `tipe`)."""
+    tetap = [_cari(kolom, k) for k in l.get("tetap") or []]
+    lebur = [_cari(kolom, k) for k in l.get("kolom") or []]
+    if not lebur:
+        raise alat.InputSalah("Unpivot butuh minimal satu kolom yang dijadikan baris.")
+    if set(tetap) & set(lebur):
+        raise alat.InputSalah("Kolom tetap dan kolom yang dilebur tidak boleh sama.")
+    n_kolom, n_nilai = _nama(l.get("nama_kolom") or "atribut"), _nama(l.get("nama_nilai") or "nilai")
+    if n_kolom.lower() == n_nilai.lower() or {n_kolom.lower(), n_nilai.lower()} & {k.lower() for k in tetap}:
+        raise alat.InputSalah("Nama kolom hasil unpivot bentrok.")
+    tipe = l.get("tipe") or "teks"
+    if tipe not in TIPE:
+        raise alat.InputSalah(f"Tipe harus salah satu: {', '.join(TIPE)}.")
+    bagian = [select(*[s.c[k] for k in tetap], literal(c).label(n_kolom), cast(s.c[c], TIPE[tipe]).label(n_nilai))
+              for c in lebur]
+    u = union_all(*bagian).subquery(f"v{i}")
+    hasil = tetap + [n_kolom, n_nilai]
+    return Alur(select(*[u.c[k] for k in hasil]), hasil,
+                {**{k: asal[k] for k in tetap}, n_kolom: None, n_nilai: None}, list(gabung_lama))
 
 
 # --- SQL dataset asal ----------------------------------------------------------------------
