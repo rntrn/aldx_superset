@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.6 | **Fase 3 awal (PK 3.1 + 3.2)**: alur persiapan data v2 sebagai graf node (skema, validasi asiklik / maks. 20 node / satu database, konversi alur lama, kompilator); belum ada perubahan tampilan |
 | 2026.12.19.3 | **terjemahan Fase 2 lengkap (PK 2.10)**: teks baru rel 6 tujuan, Ctrl K, menu ⋯, Beranda (Siapkan ALDx), Studio (bilah perintah cepat, Wawasan, popover) kini tampil dalam English & 日本語; uji otomatis gagal bila ada teks Fase 2 tanpa terjemahan |
 | 2026.12.19.1 | **Studio Bebas (paket 1)**: kanvas objek bebas seret & ubah ukuran (teks, angka, chart, peta, filter, gambar), 4 template, 6 tema x 3 varian, simpan/muat di /studio-bebas/ |
 | 2026.12.19 | **perbaikan konteks Asisten AI**: objek & filter global yang sedang dibuka kini benar-benar sampai ke asisten; filter rentang tampil benar; nilai filter tidak dikirim ke model tanpa izin data |
@@ -62,6 +63,24 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 | 2026.11.13 | telusuri lewat klik kanan; versi wajib naik tiap pembaruan |
 
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
+
+---
+
+## 2026.12.19.6 · Fase 3 awal: alur data v2 sebagai graf (PK 3.1 + 3.2)
+
+### Baru
+
+| Area | Perubahan | Dokumen |
+|---|---|---|
+| Persiapan data | Fondasi **alur v2**: alur disimpan sebagai graf node (sumber, bersihkan, gabung, hasil) dengan validasi (asiklik, maks. 20 node, gabung tepat 2 sisi masuk, satu database). Alur lama (daftar langkah) otomatis terbaca sebagai graf satu garis dan menghasilkan SQL yang sama persis. Belum ada perubahan tampilan; kanvas alur, union, pivot, dan hasil ganda menyusul di paket berikutnya | [35](35-alur-v2-graf.md) |
+| Uji | `sps_uji.py` kelompok *Persiapan data*: konversi alur lama → graf → SQL identik, dan aturan validasi | |
+
+### Perlu dilakukan setelah memperbarui
+
+| Cara memasang | Langkah |
+|---|---|
+| ALDx-Setup.exe / Offline | jalankan installer versi baru di atas instalasi lama |
+| git | `git pull`, lalu `docker compose restart superset` |
 
 ---
 
