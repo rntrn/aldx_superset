@@ -9,7 +9,7 @@ from pathlib import Path
 
 from flask import Blueprint, g, jsonify, redirect, render_template_string, request
 
-from sps_studio_bebas import model, simpanan, tema, templat
+from sps_studio_bebas import direktur, model, simpanan, tema, templat
 
 log = logging.getLogger(__name__)
 FOLDER = Path(__file__).resolve().parent
@@ -37,6 +37,34 @@ def _data() -> dict:
     return request.get_json(silent=True) or {}
 
 
+def _dengan_hitung(j: dict) -> dict:
+    """Tema kustom (AI Direktur Kreatif) dihitung server (kontras dijamin) dan dikirim bersama kanvas."""
+    k = j["kanvas"]["tema"].get("kustom")
+    return {**j, "hitung": tema.semua_kustom(k) if k else None}
+
+
+def _kolom_chart(chart_ids: list[int]) -> list[str]:
+    """Nama kolom NYATA dari dataset chart yang dipasang di kanvas (hanya yang boleh dibuka pengguna ini)."""
+    from sps_ai import alat
+    from sps_studio import lembar
+    hasil: dict[str, str] = {}
+    dataset_dilihat: set[int] = set()
+    for cid in chart_ids[:20]:
+        try:
+            did = int(lembar.buka(int(cid)).get("dataset_id") or 0)
+            if not did or did in dataset_dilihat:
+                continue
+            dataset_dilihat.add(did)
+            t = alat._dataset(did)
+            for c in t.columns:
+                hasil.setdefault(c.column_name.lower(), c.column_name)
+            for m in t.metrics:
+                hasil.setdefault(m.metric_name.lower(), m.metric_name)
+        except Exception:  # noqa: BLE001 - chart tak terbaca/tanpa akses: lewati, jangan bocorkan
+            continue
+    return sorted(hasil.values())[:direktur.MAKS_KOLOM * 2]
+
+
 @bp.route("/")
 @_login(halaman=True)
 def beranda():
@@ -62,8 +90,21 @@ def api_awal():
 def api_templat(kunci: str):
     from sps_ai import alat
     try:
-        return jsonify(kanvas=templat.buat(kunci))
+        return jsonify(_dengan_hitung({"kanvas": templat.buat(kunci)}))
     except model.DataSalah as exc:
+        raise alat.InputSalah(str(exc)) from None
+
+
+@bp.route("/api/direktur", methods=["POST"])
+@_login()
+def api_direktur():
+    """{"cerita": "tenang seperti laut", "chart_ids": [..]} -> usulan tema (palet, huruf, headline, 3 varian). Tidak menyimpan apa pun."""
+    from sps_ai import alat
+    d = _data()
+    ids = [int(x) for x in (d.get("chart_ids") if isinstance(d.get("chart_ids"), list) else []) if str(x).isdigit()]
+    try:
+        return jsonify(direktur.usulkan(str(d.get("cerita") or ""), _kolom_chart(ids), g.user.username))
+    except ValueError as exc:
         raise alat.InputSalah(str(exc)) from None
 
 
@@ -83,7 +124,7 @@ def api_simpan():
 @bp.route("/api/kanvas/<int:kanvas_id>")
 @_login()
 def api_buka(kanvas_id: int):
-    return jsonify(simpanan.buka(kanvas_id))
+    return jsonify(_dengan_hitung(simpanan.buka(kanvas_id)))
 
 
 @bp.route("/api/kanvas/<int:kanvas_id>/hapus", methods=["POST"])

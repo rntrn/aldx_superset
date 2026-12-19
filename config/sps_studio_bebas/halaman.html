@@ -32,9 +32,31 @@
       <div id="daftarVarian" class="segmen" role="group" aria-label="Varian tema"></div>
       <p id="infoTema" class="ket"></p>
     </section>
+    <section id="panelDirektur">
+      <h2>3. AI Direktur Kreatif</h2>
+      <p class="ket">Tulis suasana atau cerita; AI mengusulkan palet, huruf, judul, dan tiga varian. Kontras teks dijaga &ge; 4,5:1.</p>
+      <label for="cerita" class="ket">Suasana / cerita</label>
+      <textarea id="cerita" rows="3" maxlength="400" placeholder="mis. tenang seperti laut"></textarea>
+      <div id="contohCerita" class="baris"></div>
+      <div class="baris" style="margin-top:6px">
+        <button id="minta" class="mini" type="button">Minta usulan</button>
+        <button id="urungTema" class="mini" type="button">Urungkan</button>
+      </div>
+      <p id="infoDirektur" class="ket" aria-live="polite"></p>
+      <div id="usulan"></div>
+    </section>
     <section>
-      <h2>3. Tambah objek</h2>
+      <h2>4. Tambah objek</h2>
       <div id="daftarTambah" class="baris"></div>
+    </section>
+    <section id="panelVar">
+      <h2>5. Variabel hidup</h2>
+      <p id="infoVar" class="ket"></p>
+      <p class="ket">Klik kartu, peta, atau batang yang <b>terikat</b> (centang di inspektur): judul, angka, grafik garis, dan narasi ikut berubah. Token di teks: <code>{nama}</code> <code>{porsi}</code> <code>{total}</code> <code>{tumbuh}</code> <code>{tempo}</code>.</p>
+      <label for="dataVar" class="ket">Data (satu pilihan per baris)</label>
+      <textarea id="dataVar" rows="6" spellcheck="false"></textarea>
+      <p class="ket">Format: <code>nama; porsi; total; tumbuh; seri dipisah spasi</code></p>
+      <button id="terapkanVar" class="mini" type="button">Terapkan data</button>
     </section>
   </aside>
   <main class="tengah">

@@ -2120,6 +2120,87 @@ def jalankan_semua() -> None:
                 pass
         return f"{len(templat.TEMPLAT)} template, {len(tema.SUASANA)} suasana x {len(tema.VARIAN)} varian"
 
+    @uji("Studio Bebas", "Variabel hidup & tema kustom: data dibersihkan, template berisi token & ikat, kustom tak bisa menurunkan kontras")
+    def _():
+        from sps_studio_bebas import model, templat, tema
+        for k in templat.TEMPLAT:
+            kv = templat.buat(k)
+            if len(kv["variabel"]["data"]) != 5 or not any(o.get("ikat") for o in kv["objek"]):
+                raise RuntimeError(f"template {k} belum punya variabel hidup & objek terikat")
+            if not any("{nama}" in (o.get("judul") or "") + (o.get("teks") or "") for o in kv["objek"]):
+                raise RuntimeError(f"template {k} tidak memakai token {{nama}}")
+        v = model.bersihkan_variabel({"nama": "BURUK nama!", "aktif": 99, "data": [
+            {"n": "A", "porsi": 500, "total": "x", "tumbuh": float("nan"), "seri": [1, "b", 3] + [9] * 30}, {"n": ""}, "x"] + [{"n": f"w{i}"} for i in range(30)]})
+        d0 = v["data"][0]
+        if v["nama"] != "wilayah" or not 0 < len(v["data"]) <= model.MAKS_VARIABEL or v["aktif"] != len(v["data"]) - 1 or d0["porsi"] != 100 \
+                or d0["total"] != 0 or d0["tumbuh"] != 0 or len(d0["seri"]) != model.MAKS_SERI or d0["seri"][1] != 0:
+            raise RuntimeError(f"variabel tidak dibersihkan: {v}")
+        if model.bersihkan({"objek": [{"id": "a", "jenis": "filter", "ikat": "ya"}, {"id": "b", "jenis": "chart", "ikat": True}]})["objek"][0]["ikat"] is not False:
+            raise RuntimeError("ikat harus boolean sungguhan")
+        # tema kustom: palet jahat (latar putih untuk varian gelap, aksen sama dengan latar) tetap menghasilkan kontras >= 4,5:1
+        jahat = {"nama": "<b>x</b>", "huruf": "Comic Sans", "aksen": ["#ffffff", "#000000"], "gelap": ["#ffffff", "#eeeeee"], "terang": ["#000000", "#222222"]}
+        for var in tema.VARIAN:
+            t = tema.tema("kustom", var, jahat)
+            if t["kontras_min"] < tema.MIN_KONTRAS or t["huruf"] != "Inter" or "<" in t["nama"]:
+                raise RuntimeError(f"palet kustom jahat lolos tanpa dikoreksi ({var}): {t}")
+            if tema.rasio(t["a1"], t["di1"]) < tema.MIN_KONTRAS:
+                raise RuntimeError("teks di atas aksen tidak terbaca")
+        if tema.kustom_sah({"aksen": ["merah", "#fff"], "gelap": ["#000000", "#000000"], "terang": ["#ffffff", "#ffffff"]}) is not None:
+            raise RuntimeError("warna bukan #rrggbb harus ditolak")
+        for s_ in tema.SUASANA:                      # 6 suasana bawaan x 3 varian juga lolos 4,5:1
+            for var in tema.VARIAN:
+                if tema.tema(s_, var)["kontras_min"] < tema.MIN_KONTRAS:
+                    raise RuntimeError(f"suasana bawaan {s_}/{var} kontras kurang")
+        kv = model.bersihkan({"objek": [], "tema": {"suasana": "kustom", "varian": "gelap", "kustom": jahat}})
+        if kv["tema"]["suasana"] != "kustom" or model.bersihkan(kv) != kv:
+            raise RuntimeError("kanvas bertema kustom tidak stabil setelah dibersihkan")
+        if model.bersihkan({"objek": [], "tema": {"suasana": "kustom", "kustom": {"aksen": 1}}})["tema"] != tema.BAWAAN:
+            raise RuntimeError("tema kustom rusak harus kembali ke bawaan")
+        return "token & ikat di 4 template; variabel, palet jahat & kontras dikoreksi server"
+
+    @uji("Studio Bebas", "AI Direktur Kreatif: mode kata kunci tanpa model, jawaban model divalidasi (kolom karangan, palet, headline)")
+    def _():
+        from sps_studio_bebas import direktur, tema
+        u = direktur.usulkan_kata_kunci("Tenang seperti laut: penjualan pantai")
+        if u["mode"] != "kata_kunci" or u["suasana"] != "samudra" or u["headline"] != "Tenang seperti laut" or set(u["varian"]) != set(tema.VARIAN):
+            raise RuntimeError(f"mode kata kunci salah: {u['suasana']} / {u['headline']}")
+        if direktur.usulkan_kata_kunci("kopi hangat")["suasana"] != "senja" or direktur.usulkan_kata_kunci("xyz")["suasana"] != "biru":
+            raise RuntimeError("aturan kata kunci salah")
+        if any(v["kontras_min"] < tema.MIN_KONTRAS for v in u["varian"].values()):
+            raise RuntimeError("varian usulan kontrasnya kurang")
+        kolom = ["wilayah", "Penjualan"]
+        j = direktur.periksa_jawaban({"suasana": "kustom", "headline": "  Senja <script>di</script> Teluk  ", "kolom": ["WILAYAH", "karangan", "penjualan"],
+                                      "palet": {"nama": "Lembayung", "huruf": "Lora", "aksen": ["#ffff66", "#00e5ff"], "gelap": ["#101020", "#202030"], "terang": ["#f5f0ff", "#ffffff"]},
+                                      "varian": "ngawur"}, kolom)
+        if j["kolom"] != ["wilayah", "Penjualan"] or j["kolom_ditolak"] != ["karangan"] or "<" in j["headline"] or j["disarankan"] != "terang" or j["kustom"] is None:
+            raise RuntimeError(f"jawaban model tidak divalidasi: {j}")
+        b = direktur._bentuk(j, "ai", "m", "")
+        if any(v["kontras_min"] < tema.MIN_KONTRAS for v in b["varian"].values()) or b["huruf"] != "Lora":
+            raise RuntimeError("usulan palet kustom tidak sah")
+        for buruk in ({"suasana": "neraka", "headline": "x"}, {"suasana": "biru", "headline": "   "}, {"suasana": "kustom", "headline": "x", "palet": {"aksen": ["#fff"]}}):
+            try:
+                direktur.periksa_jawaban(buruk, kolom)
+                raise RuntimeError(f"jawaban buruk lolos: {buruk}")
+            except ValueError:
+                pass
+        if direktur._json("```json\n{\"a\": 1}\n```") != {"a": 1} or direktur._json("bukan json") is not None:
+            raise RuntimeError("pengurai JSON model salah")
+        # tanpa model/gagal -> kata kunci + catatan jujur (usulkan() tidak boleh melempar karena model mati)
+        asli = direktur._tanya_model
+        direktur._tanya_model = lambda c, k, u_: (None, "", "model uji mati")
+        try:
+            r = direktur.usulkan("hutan hijau lestari", [], "uji")
+            if r["mode"] != "kata_kunci" or r["suasana"] != "hutan" or "model uji mati" not in r["catatan"]:
+                raise RuntimeError(f"fallback tidak jujur: {r['mode']} / {r['catatan']}")
+            try:
+                direktur.usulkan("   ", [], "uji")
+                raise RuntimeError("cerita kosong harus ditolak")
+            except ValueError:
+                pass
+        finally:
+            direktur._tanya_model = asli
+        return "kata kunci, validasi jawaban model, fallback jujur"
+
     @uji("Studio Bebas", "Simpan/muat kanvas: hanya pemilik & Admin, tersimpan di metadb, bisa dihapus")
     def _():
         from flask import g
