@@ -1,4 +1,8 @@
-"""Uji alur v2 (PK 3.1 - 3.3) tanpa database Superset (hasil node dijalankan di SQLite sementara): dipakai sps_uji.py dan bisa dijalankan sendiri di container."""
+"""Uji alur v2: PK 3.1 - 3.3 tanpa database Superset (`jalankan`, SQLite sementara) dan PK 3.4 matriks hak akses terhadap
+Superset sungguhan (`jalankan_nyata`: role/user/RLS asli, data di SQLite sementara). Dipakai sps_uji.py; bisa dijalankan sendiri:
+
+    docker exec <kontainer> python -m sps_studio.alur_uji      (di folder /app/pythonpath, dalam konteks aplikasi Superset)
+"""
 
 from __future__ import annotations
 
@@ -341,3 +345,314 @@ def _uji_api() -> str:
     finally:
         alat._dataset = lama
     return "API alur: pilih hasil/node, tolak alur lama, muat graf"
+# --- PK 3.4: matriks hak akses terhadap Superset sungguhan --------------------------------------------------------------
+JUAL = ["kd_cabang", "total", "tgl"]
+_DATA_NYATA = {                      # nama dataset -> (kolom, baris, aturan akses sps_akses {atribut: kolom} | None)
+    "jual": (JUAL, [("C01", 10, "2026-01-01"), ("C01", 5, "2026-01-02"), ("C02", 20, "2026-01-01"),
+                    ("C02", 7, "2026-01-02"), ("C03", 30, "2026-01-01")], {"cabang": "kd_cabang"}),
+    "jual2": (JUAL, [("C02", 1, "2026-01-03"), ("C03", 2, "2026-01-03")], {"cabang": "kd_cabang"}),
+    "cabang": (["kd_cabang", "nm"], [("C01", "Alfa"), ("C02", "Beta"), ("C03", "Gama")], {"cabang": "kd_cabang"}),
+    "target": (["KD", "tgt"], [("C01", 100), ("C02", 200), ("C03", 300)], None),          # hanya aturan RLS biasa per role
+    "ref": (["id", "kd_cabang", "ket"], [(10, "C01", "a"), (20, "C02", "b"), (7, "C03", "c")], {"cabang": "kd_cabang"}),
+    "kode": (["kode", "kd_cabang", "ket"], [("k1", "C01", "p"), ("k2", "C02", "q")], {"cabang": "kd_cabang"}),
+    "jual3": (JUAL + ["kode_x"], [("C02", 4, "2026-01-04", "C02"), ("C03", 6, "2026-01-04", "C03")], {"cabang": "kode_x"}),
+}
+_ALUR_KOSONG = {"versi": 2, "node": [], "sisi": []}
+
+
+def _bentuk(i: dict) -> list[tuple]:
+    """Bentuk graf yang diuji: (nama, graf, id hasil, dataset utama, {pengguna: jumlah baris dataset tersimpan}).
+
+    Pengguna: admin (semua), c02 & alpha_c02 (profil cabang C02; alpha_c02 = role Alpha), c01, tanpa_profil (tanpa profil -> 0 baris)."""
+    def s(n, d):
+        return {"id": n, "jenis": "sumber", "dataset_id": i[d]}
+
+    h = {"id": "h1", "jenis": "hasil", "nama": "hasil"}
+    e = lambda a, b, **x: {"dari": a, "ke": b, **x}          # noqa: E731
+    gab = lambda **x: {"id": "g1", "jenis": "gabung", "tipe": "inner", **x}      # noqa: E731
+    k_cab = [{"kiri": "kd_cabang", "kanan": "kd_cabang"}]
+    nol = {"tanpa_profil": 0}
+
+    def uji(c02, c01, admin):
+        return {"admin": admin, "c02": c02, "alpha_c02": c02, "c01": c01, **nol}
+
+    f_total = {"id": "b1", "jenis": "bersihkan", "langkah": [{"jenis": "filter", "kolom": "total", "op": ">", "nilai": 6}]}
+    f_nm = {"id": "b8", "jenis": "bersihkan", "langkah": [{"jenis": "filter", "kolom": "nm", "op": "!=", "nilai": "Gama"}]}
+    bentuk = [
+        ("sumber langsung", _graf([s("s1", "jual"), h], [e("s1", "h1")]), None, "jual", uji(2, 2, 5)),
+        ("bersihkan (filter)", _graf([s("s1", "jual"), f_total, h], [e("s1", "b1"), e("b1", "h1")]), None, "jual", uji(2, 1, 4)),
+        ("gabung inner, kanan sumber", _graf([s("s1", "jual"), s("s2", "cabang"), gab(kolom=["nm"], kunci=k_cab), h],
+                                              [e("s1", "g1", sisi="kiri"), e("s2", "g1", sisi="kanan"), e("g1", "h1")]), None, "jual", uji(2, 2, 5)),
+        ("gabung left ke dataset beraturan RLS biasa", _graf([s("s1", "jual"), s("s3", "target"),
+                                                             gab(tipe="left", kolom=["tgt"], kunci=[{"kiri": "kd_cabang", "kanan": "KD"}]), h],
+                                                            [e("s1", "g1", sisi="kiri"), e("s3", "g1", sisi="kanan"), e("g1", "h1")]),
+         None, "jual", uji(2, 0, 5)),
+        ("gabung left, kolom akses kanan bukan kunci", _graf([s("s1", "jual"), s("s5", "ref"),
+                                                              gab(tipe="left", kolom=["kd_cabang", "ket"], kunci=[{"kiri": "total", "kanan": "id"}]), h],
+                                                             [e("s1", "g1", sisi="kiri"), e("s5", "g1", sisi="kanan"), e("g1", "h1")]),
+         None, "jual", uji(1, 2, 5)),
+        ("gabung, kanan cabang (bersihkan)", _graf([s("s1", "jual"), s("s2", "cabang"), f_nm, gab(kolom=["nm"], kunci=k_cab), h],
+                                                   [e("s1", "g1", sisi="kiri"), e("s2", "b8"), e("b8", "g1", sisi="kanan"), e("g1", "h1")]),
+         None, "jual", uji(2, 2, 4)),
+        ("gabung, kanan cabang bersarang (gabung di cabang)", _graf(
+            [s("s1", "jual"), s("s2", "cabang"), s("s3", "target"),
+             {"id": "g2", "jenis": "gabung", "tipe": "inner", "kunci": [{"kiri": "kd_cabang", "kanan": "KD"}], "kolom": ["tgt"]},
+             gab(kolom=["nm", "tgt"], kunci=k_cab), h],
+            [e("s2", "g2", sisi="kiri"), e("s3", "g2", sisi="kanan"), e("s1", "g1", sisi="kiri"), e("g2", "g1", sisi="kanan"), e("g1", "h1")]),
+         None, "jual", uji(2, 0, 5)),
+        ("union dua dataset", _graf([s("s1", "jual"), s("s4", "jual2"), {"id": "u1", "jenis": "union"}, h],
+                                    [e("s1", "u1", sisi="kiri"), e("s4", "u1", sisi="kanan"), e("u1", "h1")]), None, "jual", uji(3, 2, 7)),
+        ("pivot", _graf([s("s1", "jual"), {"id": "pv", "jenis": "pivot", "kelompok": ["kd_cabang"], "kolom": "tgl",
+                                           "nilai": ["2026-01-01", "2026-01-02"], "ukuran": {"kolom": "total", "agg": "SUM"}}, h],
+                        [e("s1", "pv"), e("pv", "h1")]), None, "jual", uji(1, 1, 3)),
+        ("unpivot", _graf([s("s1", "jual"), {"id": "up", "jenis": "unpivot", "tetap": ["kd_cabang"], "kolom": ["total"],
+                                             "nama_kolom": "ukuran", "nama_nilai": "isi"}, h],
+                          [e("s1", "up"), e("up", "h1")]), None, "jual", uji(2, 2, 5)),
+    ]
+    ganda = _graf([s("s1", "jual"), s("s2", "cabang"), gab(kolom=["nm"], kunci=k_cab), h, {"id": "h2", "jenis": "hasil", "nama": "dua"}],
+                  [e("s1", "g1", sisi="kiri"), e("s2", "g1", sisi="kanan"), e("g1", "h1"), e("s1", "h2")])
+    bentuk.append(("hasil ganda: hasil pertama (gabung)", ganda, "h1", "jual", uji(2, 2, 5)))
+    bentuk.append(("hasil ganda: hasil kedua (sumber langsung)", ganda, "h2", "jual", uji(2, 2, 5)))
+    return bentuk
+
+
+def _tolak_nyata(i: dict) -> list[tuple]:
+    """Graf yang HARUS ditolak saat disimpan karena kolom hak akses sebuah dataset sumber tidak terbawa ke hasil."""
+    def s(n, d):
+        return {"id": n, "jenis": "sumber", "dataset_id": i[d]}
+    h = {"id": "h1", "jenis": "hasil", "nama": "hasil"}
+    e = lambda a, b, **x: {"dari": a, "ke": b, **x}          # noqa: E731
+    k_cab = [{"kiri": "kd_cabang", "kanan": "kd_cabang"}]
+    return [
+        ("pivot membuang kolom akses", _graf([s("s1", "jual"), {"id": "pv", "jenis": "pivot", "kelompok": ["tgl"], "kolom": "kd_cabang",
+                                                                "nilai": ["C01"], "ukuran": {"kolom": "total", "agg": "SUM"}}, h],
+                                             [e("s1", "pv"), e("pv", "h1")]), "kd_cabang"),
+        ("unpivot tanpa kolom akses di kolom tetap", _graf([s("s1", "jual"), {"id": "up", "jenis": "unpivot", "tetap": ["tgl"], "kolom": ["total"]}, h],
+                                                           [e("s1", "up"), e("up", "h1")]), "kd_cabang"),
+        ("bersihkan mengubah kolom akses sisi kiri", _graf([s("s1", "jual"), {"id": "b", "jenis": "bersihkan", "langkah": [
+            {"jenis": "bersihkan", "kolom": "kd_cabang", "aksi": "besar"}]}, h], [e("s1", "b"), e("b", "h1")]), "kd_cabang"),
+        ("union: kolom akses dataset kanan tidak ikut hasil", _graf([s("s1", "jual"), s("s7", "jual3"), {"id": "u1", "jenis": "union"}, h],
+                                                                  [e("s1", "u1", sisi="kiri"), e("s7", "u1", sisi="kanan"), e("u1", "h1")]), "kode_x"),
+        ("gabung, kanan cabang membuang kolom akses", _graf(
+            [s("s1", "jual"), s("s6", "kode"), {"id": "p", "jenis": "bersihkan", "langkah": [{"jenis": "pilih", "kolom": ["kode", "ket"]}]},
+             {"id": "g1", "jenis": "gabung", "tipe": "inner", "kunci": [{"kiri": "tgl", "kanan": "kode"}], "kolom": ["ket"]}, h],
+            [e("s1", "g1", sisi="kiri"), e("s6", "p"), e("p", "g1", sisi="kanan"), e("g1", "h1")]), "kd_cabang"),
+        ("gabung, kanan cabang mengubah kolom akses", _graf(
+            [s("s1", "jual"), s("s2", "cabang"), {"id": "p", "jenis": "bersihkan", "langkah": [{"jenis": "bersihkan", "kolom": "kd_cabang", "aksi": "besar"}]},
+             {"id": "g1", "jenis": "gabung", "tipe": "inner", "kunci": k_cab, "kolom": ["nm"]}, h],
+            [e("s1", "g1", sisi="kiri"), e("s2", "p"), e("p", "g1", sisi="kanan"), e("g1", "h1")]), "kd_cabang"),
+    ]
+
+
+def jalankan_nyata() -> str:
+    """Matriks PK 3.4 di Superset sungguhan. Harus dipanggil di dalam konteks aplikasi Superset (create_app().app_context()).
+
+    Membuat database SQLite sementara, 7 dataset sumber (aturan sps_akses + satu aturan RLS biasa), 3 role dan 5 pengguna,
+    menyusun tiap bentuk graf lewat `alur.susun`, menyimpannya persis seperti `prep.simpan` (klausa_akses + aturan_salinan +
+    _salin_akses), lalu membaca dataset tersimpan SEBAGAI tiap pengguna dan membandingkannya:
+      1. jumlah baris sesuai hitungan tangan, 2. baris tersimpan tidak pernah lebih banyak dari pratinjau pengguna itu
+      (pratinjau = tiap sumber dibaca lewat RLS pengguna), 3. role tanpa akses sebuah sumber (juga di cabang kanan) ditolak,
+      4. role yang tidak punya SEMUA sumber tidak diberi dataset hasil, 5. graf yang membuang/mengubah kolom akses ditolak."""
+    import os
+    import tempfile
+    from sqlalchemy import create_engine, text
+
+    from flask import g
+    from superset import db, security_manager as sm
+    from superset.connectors.sqla.models import RowLevelSecurityFilter, SqlaTable
+    from superset.models.core import Database
+    from superset.utils.core import RowLevelSecurityFilterType, override_user
+
+    import sps_akses
+    from sps_dashboard_builder import rls_clause
+
+    akhiran = os.urandom(3).hex()
+    berkas = os.path.join(tempfile.gettempdir(), f"uji_alur_pk34_{akhiran}.db")
+    nama_db, awalan = f"uji_alur_pk34_{akhiran}", f"uji34{akhiran}_"
+    dibuat: dict[str, list] = {"dataset": [], "rls": [], "user": [], "role": [], "profil": []}
+    aturan_lama, g_lama = sps_akses.muat_aturan, getattr(g, "user", None)
+    sps_akses.muat_aturan = lambda: {"aturan": [{"nama": "uji", "kapan": {}, "lingkup": ["cabang"], "peran": []}]}
+    try:
+        admin = sm.find_user(username=os.environ.get("ADMIN_USERNAME", "admin"))
+        _yakin(admin is not None, "pengguna admin tidak ditemukan")
+        g.user = admin
+        # --- data, database, dataset, aturan RLS
+        eng = create_engine(f"sqlite:///{berkas}")
+        with eng.begin() as c:
+            for nama, (kolom, baris, _) in _DATA_NYATA.items():
+                c.execute(text(f"create table {awalan}{nama} ({', '.join(kolom)})"))
+                for b in baris:
+                    c.execute(text(f"insert into {awalan}{nama} values ({', '.join(':p%d' % n for n in range(len(kolom)))})"),
+                              {f"p{n}": v for n, v in enumerate(b)})
+        database = Database(database_name=nama_db, sqlalchemy_uri=f"sqlite:///{berkas}")
+        db.session.add(database)
+        db.session.flush()
+        ds: dict[str, SqlaTable] = {}
+        for nama, (kolom, _, akses) in _DATA_NYATA.items():
+            t = SqlaTable(table_name=f"{awalan}{nama}", database=database, owners=[admin])
+            db.session.add(t)
+            db.session.flush()
+            t.fetch_metadata()
+            ds[nama] = t
+            if akses:
+                r = RowLevelSecurityFilter(name=f"{awalan}akses_{nama}", filter_type=RowLevelSecurityFilterType.BASE, roles=[],
+                                           tables=[t], clause=rls_clause(akses))
+                db.session.add(r)
+        db.session.flush()
+        # --- role & pengguna
+        role_penuh = sm.add_role(f"{awalan}penuh")
+        role_sebagian = sm.add_role(f"{awalan}sebagian")
+        role_nol = sm.add_role(f"{awalan}nol")
+        for nama, t in ds.items():
+            pv = sm.add_permission_view_menu("datasource_access", t.get_perm())
+            sm.add_permission_role(role_penuh, pv)
+            if nama == "jual":
+                sm.add_permission_role(role_sebagian, pv)
+        db.session.add(RowLevelSecurityFilter(name=f"{awalan}aturan_target", filter_type=RowLevelSecurityFilterType.REGULAR,
+                                              roles=[role_penuh], tables=[ds["target"]], clause="KD = 'C02'"))
+        gamma, alpha = sm.find_role("Gamma"), sm.find_role("Alpha")
+        pengguna = {}
+        for nama, peran, cabang in (("c02", [gamma, role_penuh], "C02"), ("c01", [gamma, role_penuh], "C01"),
+                                    ("alpha_c02", [alpha, role_penuh], "C02"), ("tanpa_profil", [gamma, role_penuh], None),
+                                    ("sebagian", [gamma, role_sebagian], "C02"), ("tanpa_akses", [gamma, role_nol], "C02")):
+            u = sm.add_user(f"{awalan}{nama}", nama, "uji", f"{awalan}{nama}@uji.local", peran[0], password=os.urandom(8).hex())
+            for r in peran[1:]:
+                u.roles.append(r)
+            if cabang:
+                sps_akses._simpan(u.username, {"username": u.username, "cabang": cabang})
+                dibuat["profil"].append(u.username)
+            pengguna[nama] = u
+        pengguna["admin"] = admin
+        db.session.commit()
+        i = {nama: t.id for nama, t in ds.items()}
+
+        def sebagai(nama: str):
+            g.user = pengguna[nama]
+            g._sps_akses = None
+            return override_user(pengguna[nama])
+
+        def baca_dataset(t, kolom: list[str], nama: str) -> list[tuple]:
+            with sebagai(nama):
+                q = t.get_sqla_query(columns=kolom, is_timeseries=False, metrics=[], filter=[], extras={}, row_limit=None, groupby=None)
+                sql = t.database.compile_sqla_query(q.sqla_query, catalog=t.catalog, schema=t.schema)
+                df = t.database.get_df(sql, catalog=t.catalog, schema=t.schema)
+            return [tuple(None if v != v else v for v in r) for r in df.itertuples(index=False, name=None)]
+
+        def pratinjau(t, graf, id_hasil, nama):
+            with sebagai(nama):
+                a = alur.susun(t, graf, id_hasil, pakai_rls=True)
+                df = t.database.get_df(prep._sql(t, a.query), catalog=t.catalog, schema=t.schema)
+            return a.kolom, [tuple(None if v != v else v for v in r) for r in df.itertuples(index=False, name=None)]
+
+        def simpan_hasil(t, graf, id_hasil, nomor: str):
+            """Persis tahapan prep.simpan (tanpa cek izin): susun mentah -> klausa -> salinan -> dataset virtual -> RLS -> izin role."""
+            with sebagai("admin"):
+                a = alur.susun(t, graf, id_hasil, pakai_rls=False)
+                klausa, salinan = prep.klausa_akses(t, a), prep.aturan_salinan(t, a)
+                baru = SqlaTable(table_name=f"{awalan}hasil{nomor}", database=t.database, sql=prep._sql(t, a.query), owners=[admin])
+                db.session.add(baru)
+                db.session.flush()
+                baru.fetch_metadata()
+                if klausa:
+                    prep._pasang_rls(baru, klausa)
+                prep._pasang_salinan(baru, salinan)
+                prep._salin_akses([t] + [db.session.get(SqlaTable, k) for k, _, _ in a.gabung], baru)
+                db.session.flush()
+            return baru, a, klausa
+
+        # --- 1. matriks: bentuk graf x pengguna
+        total_sel, tanpa_izin = 0, 0
+        for n, (nama, graf, id_hasil, utama, harapan) in enumerate(_bentuk(i)):
+            graf = _graf(graf["node"], graf["sisi"])
+            baru, a, klausa = simpan_hasil(ds[utama], graf, id_hasil, str(n))
+            dibuat["dataset"].append(baru)
+            for peng, jumlah in harapan.items():
+                tersimpan = baca_dataset(baru, a.kolom, peng)
+                _yakin(len(tersimpan) == jumlah, f"[{nama}] {peng}: dataset tersimpan {len(tersimpan)} baris, seharusnya {jumlah} (klausa: {klausa})")
+                if peng not in ("tanpa_profil",):
+                    kolom_p, lihat = pratinjau(ds[utama], graf, id_hasil, peng)
+                    _yakin(kolom_p == a.kolom, f"[{nama}] kolom pratinjau beda: {kolom_p} vs {a.kolom}")
+                    kelebihan = [b for b in tersimpan if b not in lihat]
+                    _yakin(not kelebihan, f"[{nama}] {peng}: dataset tersimpan memuat baris yang tidak terlihat di pratinjau: {kelebihan[:3]}")
+                total_sel += 1
+            # role yang tidak memegang SEMUA sumber tidak diberi dataset hasil; role penuh diberi
+            perm = sm.find_permission_view_menu("datasource_access", baru.get_perm())
+            _yakin(perm in role_penuh.permissions, f"[{nama}] role dengan semua sumber tidak diberi akses dataset hasil")
+            jumlah_sumber = len({k for k, _, _ in a.gabung} | {ds[utama].id})
+            _yakin((perm in role_sebagian.permissions) is (jumlah_sumber == 1), f"[{nama}] role sebagian salah diberi/ditolak dataset hasil")
+            _yakin(perm not in role_nol.permissions, f"[{nama}] role tanpa akses diberi dataset hasil")
+            # pengguna tanpa akses sumber (juga yang ada di cabang kanan) ditolak saat menyusun
+            for peng in ("tanpa_akses", "sebagian"):
+                if peng == "sebagian" and jumlah_sumber == 1:
+                    continue
+                with sebagai(peng):
+                    try:
+                        alur.susun(ds[utama], graf, id_hasil, pakai_rls=True)
+                    except alat.IzinDitolak:
+                        tanpa_izin += 1
+                    else:
+                        raise RuntimeError(f"[{nama}] {peng} seharusnya ditolak (tidak punya akses ke sumber)")
+        # --- 2. penyimpanan ditolak bila kolom akses tak terbawa
+        with sebagai("admin"):
+            for nama, graf, kata in _tolak_nyata(i):
+                a = alur.susun(ds["jual"], graf, None, pakai_rls=False)
+                try:
+                    prep.klausa_akses(ds["jual"], a)
+                    prep.aturan_salinan(ds["jual"], a)
+                except alat.InputSalah as exc:
+                    _yakin(kata in str(exc), f"[{nama}] galat tak terduga: {exc}")
+                else:
+                    raise RuntimeError(f"[{nama}] penyimpanan seharusnya ditolak")
+        return (f"{len(_bentuk(i))} bentuk graf x 5 pengguna ({total_sel} sel) di Superset sungguhan: jumlah baris sesuai, tidak ada baris di luar "
+                f"pratinjau pengguna; {tanpa_izin} penolakan tanpa akses sumber; {len(_tolak_nyata(i))} graf tanpa kolom akses ditolak")
+    finally:
+        sps_akses.muat_aturan = aturan_lama
+        db.session.rollback()
+        _bersihkan(awalan, nama_db, berkas)
+        g.user = g_lama
+
+
+def _bersihkan(awalan: str, nama_db: str, berkas: str) -> None:
+    """Hapus semua yang dibuat jalankan_nyata (dataset, aturan RLS, pengguna, role, profil, database, berkas)."""
+    import os
+    from sqlalchemy import delete
+
+    from superset import db, security_manager as sm
+    from superset.connectors.sqla.models import RowLevelSecurityFilter, SqlaTable
+    from superset.models.core import Database
+
+    import sps_akses
+
+    for r in db.session.query(RowLevelSecurityFilter).filter(RowLevelSecurityFilter.name.like(f"{awalan}%")).all():
+        db.session.delete(r)
+    for r in db.session.query(RowLevelSecurityFilter).all():
+        if r.name.endswith(f"› {awalan}hasil") or any(t.table_name.startswith(awalan) for t in r.tables):
+            db.session.delete(r)
+    db.session.flush()
+    for t in db.session.query(SqlaTable).filter(SqlaTable.table_name.like(f"{awalan}%")).all():
+        pv = sm.find_permission_view_menu("datasource_access", t.get_perm())
+        for role in sm.get_all_roles():
+            if pv in role.permissions:
+                role.permissions.remove(pv)
+        db.session.delete(t)
+    for u in db.session.query(sm.user_model).filter(sm.user_model.username.like(f"{awalan}%")).all():
+        db.session.execute(delete(sps_akses.PROFIL_TABLE).where(sps_akses.PROFIL_TABLE.c.username == u.username))
+        db.session.delete(u)
+    for r in sm.get_all_roles():
+        if r.name.startswith(awalan):
+            db.session.delete(r)
+    d = db.session.query(Database).filter_by(database_name=nama_db).one_or_none()
+    if d is not None:
+        db.session.delete(d)
+    db.session.commit()
+    try:
+        os.remove(berkas)
+    except OSError:
+        pass
+
+
+if __name__ == "__main__":
+    from superset.app import create_app
+    with create_app().app_context():
+        print(jalankan())
+        print(jalankan_nyata())

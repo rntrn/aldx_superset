@@ -1,6 +1,6 @@
 # 35 · Alur data v2 (graf) — Fase 3
 
-Dokumen desain singkat untuk Fase 3 rencana ALDx Lumen (PK 3.1 - 3.3). Kode: `config/sps_studio/alur.py`.
+Dokumen desain singkat untuk Fase 3 rencana ALDx Lumen (PK 3.1 - 3.4). Kode: `config/sps_studio/alur.py`.
 Belum terhubung ke tampilan; alur lama di Studio tetap berjalan lewat `prep.py` seperti biasa.
 
 ## Skema
@@ -41,7 +41,7 @@ langkah yang sama, SQL alur lama **identik** (diuji di `alur_uji.py`, dijalankan
 
 ## Belum dikerjakan (paket berikut)
 
-3.4 uji matriks RLS; 3.5 profil kolom; 3.6 saran AI; 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
+3.5 profil kolom; 3.6 saran AI; 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
 3.8-3.9 kanvas; 3.10 format .ald/.aldx.
 
 ## Hak akses pada cabang
@@ -50,3 +50,30 @@ Cabang kanan disusun sebagai alur sendiri, lalu `Alur.asal` dan `Alur.gabung` di
 cabang tercatat dengan penanda `#id:kolom`, sehingga `klausa_akses` dan `aturan_salinan` (prep.py) tetap mewarisi aturan
 SEMUA sumber (AND). Aturan dataset kanan dipenuhi lewat kolom kunci gabung, atau (union) kolom yang namanya sama di sisi
 kiri; bila tidak ada pasangan, penyimpanan ditolak seperti alur lama. Sisi kanan left join: baris tanpa pasangan tetap boleh.
+
+## Uji matriks hak akses (PK 3.4)
+
+`alur_uji.jalankan_nyata()` (dipanggil `sps_uji.py`; sendiri: `python -m sps_studio.alur_uji` di folder `/app/pythonpath`)
+berjalan di Superset sungguhan dengan database SQLite sementara, lalu membersihkan semuanya. Tiap bentuk graf disimpan
+persis seperti `prep.simpan` (`klausa_akses` + `aturan_salinan` + `_salin_akses`) dan dataset tersimpan dibaca SEBAGAI tiap pengguna:
+
+| Pengguna | Role | Profil |
+|---|---|---|
+| admin | Admin | semua data |
+| c02 / c01 | Gamma + role akses | cabang C02 / C01 |
+| alpha_c02 | Alpha + role akses | cabang C02 (Alpha tetap dibatasi RLS) |
+| tanpa_profil | Gamma + role akses | tidak ada -> 0 baris |
+| sebagian / tanpa_akses | hanya sebagian / tidak ada dataset sumber | ditolak saat menyusun (`IzinDitolak`), juga bila yang tak boleh ada di sisi kanan atau di dalam cabang |
+
+Bentuk graf: sumber langsung, bersihkan, gabung inner (kanan sumber), gabung left ke dataset beraturan RLS biasa,
+gabung left dengan kolom akses kanan bukan kunci, kanan cabang, kanan cabang bersarang, union, pivot, unpivot, hasil ganda (kedua hasil).
+Untuk tiap sel diperiksa (1) jumlah baris = hitungan tangan, (2) baris dataset tersimpan selalu termasuk baris pratinjau
+pengguna itu (pratinjau = tiap sumber dibaca lewat RLS pengguna), (3) role yang tidak memegang SEMUA sumber tidak diberi
+`datasource_access` dataset hasil. Penyimpanan harus ditolak bila: pivot/unpivot/bersihkan membuang atau mengubah kolom akses,
+union dengan dataset kanan yang kolom aksesnya tidak ikut hasil, atau cabang kanan yang membuang/mengubah kolom aksesnya.
+
+Sifat yang sengaja konservatif (dataset tersimpan boleh LEBIH SEDIKIT daripada pratinjau, tidak pernah lebih banyak): left join
+ke dataset beraturan RLS biasa lewat kunci gabung menyaring baris kiri (pratinjau mempertahankannya dengan kolom kanan kosong).
+
+Gabung bersarang di cabang: dataset di dalam cabang yang berpasangan dengan kolom cabang (mis. `target.KD = cabang.kd_cabang`)
+ikut berpasangan dengan kolom kiri yang berpasangan dengan cabang itu, sehingga aturan akses `target` terpenuhi lewat `kd_cabang` kiri.
