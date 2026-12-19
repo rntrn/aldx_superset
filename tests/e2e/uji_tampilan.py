@@ -250,8 +250,8 @@ def uji_alur_graf(hal: Page) -> str:
     seret, validasi, hapus dengan Delete, Esc, pratinjau node lewat API sungguhan, simpan hasil lalu muat kembali grafnya."""
     hal.goto(f"{URL}/studio/?tab=prep")
     f = bingkai(hal, "/studio/")
-    f.wait_for_selector('nav.tab button[data-tab="prep"]', timeout=TUNGGU_MS)
-    f.click('nav.tab button[data-tab="prep"]')
+    # Di cangkang /app/ tab internal Studio disembunyikan (nav.tab tidak kelihatan); ?tab=prep sudah mengaktifkan Persiapan data.
+    f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
     f.click('#modeAlur button[data-mode="graf"]')
     f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
     jumlah = lambda: f.locator("#agDunia .agNode").count()  # noqa: E731
