@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab ML · {{ app_name }}</title>
+<link rel="icon" href="/identitas/berkas/favicon">
+<link id="sps-tema" rel="stylesheet" href="/identitas/tema.css">
+<link rel="stylesheet" href="/saya/static/saya.css">
+<link rel="stylesheet" href="/ml/static/ml.css">
+</head>
+<body>
+<main>
+  <div class="tab" role="tablist">
+    <button type="button" data-tab="model" class="aktif">Model siap pakai</button>
+    <button type="button" data-tab="skrip">Skrip Python / R</button>
+  </div>
+  <section class="kotak lebar">
+    <div class="baris">
+      <label>Data <select id="dataset"></select></label>
+      <span class="hanya-model"><label>Cara <select id="algoritme"></select></label>
+      <label id="labelTarget">Yang ditebak <select id="target"></select></label>
+      <label id="labelK" hidden>k <input type="number" id="k" value="4" min="2" max="15"></label></span>
+    </div>
+    <div class="hanya-model"><small>Fitur (bahan tebakan)</small><div id="fitur" class="pilihan"></div></div>
+    <div class="hanya-skrip" hidden>
+      <div class="baris"><label>Bahasa <select id="bahasa"><option value="python">Python</option><option value="r">R</option></select></label>
+      <small>data.csv berisi dataset terpilih. Tulis hasil.csv bila ingin diunduh. Tanpa internet, batas 60 detik.</small></div>
+      <textarea id="kode" rows="12" spellcheck="false"></textarea>
+    </div>
+    <div class="baris"><button type="button" class="utama" id="jalankan">Jalankan</button><span id="pesan" class="galat"></span></div>
+  </section>
+  <section id="hasil"></section>
+</main>
+<script nonce="{{ csp_nonce() }}">window.ML = {csrf: "{{ csrf }}"};</script>
+<script nonce="{{ csp_nonce() }}" src="/ml/static/ml.js"></script>
+</body>
+</html>

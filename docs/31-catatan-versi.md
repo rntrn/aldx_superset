@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.35 | **Suka, Bagikan, Milik Saya, login cepat (passkey), Lab ML** (model siap pakai + skrip Python di wadah terisolasi) |
 | 2026.12.19.34 | **Tutorial bergambar**; ald menjawab "mulai dari mana" seketika dan ringkasan peta dibetulkan; posisi Sumber kedua di Kanvas graf dirapikan |
 | 2026.12.19.33 | **Dokumentasi siap sebar** (PDF untuk pengguna, installer, programmer); Pusat Kendali pas di layar HP |
 | 2026.12.19.32 | **Petunjuk rute** pemakaian di Panduan; Kanvas graf menyisipkan node otomatis, nyaman di ponsel, tanggal terbaca |
@@ -90,6 +91,15 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.35 · Berbagi, login cepat, Lab ML
+
+- Suka; komentar bisa disunting Admin, dan dimatikan per halaman (Admin/pemilik) atau seluruh aplikasi.
+- Bagikan dashboard & story: hanya saya / tertentu / semua pengguna. Halaman **Milik Saya**.
+- Login cepat dengan passkey (Windows Hello, sidik jari); akun lokal, localhost atau HTTPS.
+- **Lab ML**: regresi, logistik, k-NN, pohon keputusan, k-means; skrip Python di wadah `sps_ml` tanpa jaringan
+  (bawaan mati). R belum terpasang.
+- Perlu `docker compose up -d` (wadah dan volume baru). Modul: docs/41.
 
 ## 2026.12.19.34 · Tutorial bergambar & polesan demo
 

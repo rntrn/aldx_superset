@@ -156,6 +156,8 @@ input:focus{outline:none}
     </div>
     <div class="capslock" id="capslock">Caps Lock menyala.</div>
     <button type="submit" class="tombol" id="tombol"><span><span class="putar"></span><span id="teksTombol">Masuk</span></span><span class="panah" aria-hidden="true">→</span></button>
+    <button type="button" class="tombol tombol-sso" id="tombolCepat" hidden><span>Masuk cepat (sidik jari / wajah / PIN perangkat)</span></button>
+    <div class="galat" id="galatCepat" role="alert" hidden></div>
     <a class="klasik" href="/login/?klasik=1">Tampilan login klasik</a>
   </form>
 </main>
@@ -172,6 +174,32 @@ input:focus{outline:none}
   }
   letakkan(); window.addEventListener("resize", letakkan);
 
+  // Login cepat (passkey): hanya muncul bila diizinkan server dan browser mendukung di alamat ini.
+  var cepat = document.getElementById("tombolCepat"), galat = document.getElementById("galatCepat");
+  var ip = /^[0-9.]+$|^\[/.test(location.hostname);
+  if ({{ "true" if passkey else "false" }} && window.PublicKeyCredential && window.isSecureContext && !ip) cepat.hidden = false;
+  var keB64 = function (b) { return btoa(String.fromCharCode.apply(null, new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  var dariB64 = function (s) { return Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }); };
+  cepat.addEventListener("click", async function () {
+    galat.hidden = true;
+    var csrf = document.querySelector("[name=csrf_token]").value;
+    var kirim = async function (alamat, isi) {
+      var r = await fetch(alamat, {method: "POST", credentials: "same-origin", headers: {"Content-Type": "application/json", "X-CSRFToken": csrf}, body: JSON.stringify(isi || {})});
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.error || "Login cepat gagal");
+      return d;
+    };
+    try {
+      var o = await kirim("/passkey/masuk/mulai");
+      var k = await navigator.credentials.get({publicKey: {challenge: dariB64(o.challenge), rpId: o.rpId, userVerification: "required"}});
+      await kirim("/passkey/masuk/selesai", {id: keB64(k.rawId), clientDataJSON: keB64(k.response.clientDataJSON),
+        authenticatorData: keB64(k.response.authenticatorData), signature: keB64(k.response.signature)});
+      var lanjut = new URLSearchParams(location.search).get("next") || "";
+      location.href = lanjut.startsWith("/") && !lanjut.startsWith("//") && !lanjut.startsWith("/\\") ? lanjut : "/app/";
+    } catch (e) {
+      if (e.name !== "NotAllowedError") { galat.textContent = e.message; galat.hidden = false; }
+    }
+  });
   var pw = document.getElementById("password"), lihat = document.getElementById("lihat");
   lihat.addEventListener("click", function () {
     var tampil = pw.type === "password";

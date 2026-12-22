@@ -39,11 +39,16 @@ def daftarkan(app) -> None:
             pesan = list(dict.fromkeys(m for m in pesan if m.startswith("Akun dikunci")))
         lanjut = request.args.get("next", "")
         sso = sps_sso.aktif()
+        try:
+            from sps_saya import passkey
+            cepat = passkey.tersedia()
+        except Exception:  # noqa: BLE001 - halaman login tetap tampil tanpa tombol masuk cepat
+            cepat = False
         return render_template_string(
             HTML.read_text(encoding="utf-8"), n=n, p=tema.palet(n), v=app.config["SPS_IDENTITAS_VERSI"],
             kaki=tema.teks_kaki(n), versi_aldx=sps_versi_aplikasi.teks_singkat(), pesan=pesan, csrf=generate_csrf(), tahun=date.today().year,
             aksi="/login/" + (f"?next={_aman(lanjut)}" if lanjut else ""),
-            sso=sso.nama if sso else "", sso_alamat="/sso/masuk" + (f"?next={_aman(lanjut)}" if lanjut else ""))
+            passkey=cepat, sso=sso.nama if sso else "", sso_alamat="/sso/masuk" + (f"?next={_aman(lanjut)}" if lanjut else ""))
 
 
 def _aman(url: str) -> str:

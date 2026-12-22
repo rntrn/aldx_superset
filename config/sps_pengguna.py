@@ -75,7 +75,7 @@ def simpan(daftar: list[dict]) -> int:
                 user.first_name, user.last_name = depan[:64], (belakang or "-")[:64]
             user.email = a["email"]
             if peran:
-                user.roles = peran
+                user.roles = peran + [r for r in user.roles if r.name.startswith("Bagikan dashboard ")]
             user.active = True
             sm.reset_password(user.id, a["password"])
             print(f"OK    {nama_akun} diperbarui ({a.get('peran') or 'peran tetap'})")

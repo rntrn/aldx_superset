@@ -47,7 +47,7 @@ a{color:var(--navy)}
   "use strict";
   const CSRF = "{{ csrf }}", $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const ALAMAT = {dashboard: id => `/superset/dashboard/${id}/`, chart: id => `/explore/?slice_id=${id}`};
+  const ALAMAT = {dashboard: id => `/superset/dashboard/${id}/`, chart: id => `/explore/?slice_id=${id}`, story: id => `/asisten/story/${id}`};
   let status = "menunggu";
 
   async function muat() {
@@ -56,7 +56,7 @@ a{color:var(--navy)}
     $("#daftar").innerHTML = (d.ulasan || []).map(u => `<div class="kartu" data-id="${u.id}">
       <div class="atas"><input type="checkbox" class="pilih" aria-label="Pilih"><b>${esc(u.nama || u.pengguna)}</b><small>${esc(u.pengguna)} · ${esc(new Date(u.dibuat + "Z").toLocaleString("id-ID"))}</small>
         ${u.nilai ? `<span class="bintang">${"★".repeat(u.nilai)}</span>` : ""}
-        <a href="/app/?p=${encodeURIComponent(ALAMAT[u.jenis](u.objek_id))}" target="_top">${esc(u.jenis === "chart" ? "Chart" : "Dashboard")}: ${esc(u.judul)}</a></div>
+        <a href="/app/?p=${encodeURIComponent(ALAMAT[u.jenis](u.objek_id))}" target="_top">${esc({chart: "Chart", story: "Story"}[u.jenis] || "Dashboard")}: ${esc(u.judul)}</a></div>
       ${u.teks ? `<p>${esc(u.teks)}</p>` : ""}
       ${u.moderator ? `<small>Dimoderasi ${esc(u.moderator)}${u.alasan ? ": " + esc(u.alasan) : ""}</small>` : ""}
       <div class="aksi">

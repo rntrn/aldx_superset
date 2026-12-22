@@ -27,6 +27,8 @@ x-superset: &superset
   volumes:
     # Seluruh folder config/ (superset_config.py + modul sps_*).
     - ./config:/app/pythonpath:ro
+    # Antrean skrip Lab ML (dibaca wadah "ml").
+    - sps_ml_kerja:/app/ml-kerja
     # Logo ALDx, logo unggahan installer & font -> /static/assets/images/sps/
     - ./branding:/app/superset/static/assets/images/sps:ro
     # Sertifikat CA kantor untuk Asisten AI ke model API (lihat certs/README.md).
@@ -204,6 +206,31 @@ services:
       engine:
         condition: service_healthy
 
+  # Skrip Lab ML. Sengaja tanpa jaringan, tanpa .env, dan hanya melihat volume antrean.
+  ml:
+    image: sps-superset:${SUPERSET_VERSION}
+    container_name: sps_ml
+    entrypoint: ["python", "-u", "/ml/pelari.py"]
+    command: []
+    init: true                 # memungut proses yatim dari skrip (cegah zombie menumpuk)
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop: ["ALL"]
+    cap_add: ["SETUID", "SETGID", "CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${ML_MEM:-1g}
+    cpus: ${ML_CPUS:-1}
+    pids_limit: 128
+    tmpfs:
+      - /tmp:size=256m
+    volumes:
+      - sps_ml_kerja:/kerja
+      - ./server/ml/pelari.py:/ml/pelari.py:ro
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
   superset-beat:
     <<: *superset
     container_name: sps_superset_beat
@@ -242,6 +269,9 @@ services:
     restart: unless-stopped
 
 volumes:
+  # Antrean skrip Lab ML.
+  sps_ml_kerja:
+    name: sps_ml_kerja
   # Metadata PostgreSQL (versi sekarang).
   sps_metadb_pg:
     name: sps_metadb_pg

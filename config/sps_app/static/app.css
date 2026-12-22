@@ -644,3 +644,14 @@ body.ai-buka .isi > iframe:not(.memuat), body.ai-buka .isi > #beranda { opacity:
 .item-telusur small { color: var(--teks-3); font-size: 11.5px; }
 .kembali-telusur { max-width: 190px; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .kecuali-fg { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--teks-2); }
+
+/* Suka, saklar komentar, dan Bagikan */
+.suka-ulasan{margin:4px 0}
+.atur-ulasan{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:12px}
+.sunting-ulasan{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font-size:11px;padding:0 4px}
+.pilih-bagi{display:flex;gap:8px;align-items:baseline;padding:4px 0;cursor:pointer}
+.rinci-bagi{border-left:3px solid var(--sps-aksen,#E11D74);padding-left:10px;margin:6px 0;display:flex;flex-direction:column;gap:6px}
+.rinci-bagi label{margin-right:8px;white-space:nowrap}
+.rinci-bagi input[type=text]{font:inherit;padding:6px 8px;border:1px solid #D4D4D8;border-radius:6px;background:transparent;color:inherit}
+.tutup-bagi{background:none;border:0;cursor:pointer;color:inherit}
+#bukaBagikan[hidden]{display:none}

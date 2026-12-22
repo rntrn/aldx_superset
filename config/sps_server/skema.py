@@ -215,6 +215,18 @@ DAFTAR: list[Atur] = [
     Atur("ulasan.moderasi", "fitur", "Komentar perlu disetujui Superadmin", "ya_tidak", True, LANGSUNG,
          "", "Komentar & rating baru tampil untuk orang lain setelah disetujui di Kelola › Moderasi ulasan."),
 
+    Atur("ulasan.komentar_aktif", "fitur", "Komentar di dashboard, chart & story", "ya_tidak", True, LANGSUNG,
+         "", "Matikan untuk seluruh aplikasi. Per halaman: tombol komentar › Admin/pemilik."),
+    Atur("ulasan.suka_aktif", "fitur", "Tombol Suka", "ya_tidak", True, LANGSUNG, "", "Matikan untuk seluruh aplikasi."),
+    Atur("login.passkey", "fitur", "Login cepat (Windows Hello / sidik jari / passkey)", "ya_tidak", True, LANGSUNG,
+         "", "Hanya akun lokal, di alamat HTTPS atau localhost. Tidak dipakai bila login LDAP aktif."),
+
+    Atur("ml.skrip_aktif", "fitur", "Lab ML: boleh menjalankan skrip Python / R", "ya_tidak", False, LANGSUNG,
+         "", "Skrip berjalan di wadah terpisah tanpa jaringan dan tanpa rahasia. Bawaan mati."),
+    Atur("ml.skrip_peran", "fitur", "Peran yang boleh menjalankan skrip", "pilihan_ganda", ["Admin"], LANGSUNG,
+         "", "Orang dengan peran ini bisa menjalankan kode pada dataset yang boleh ia baca.",
+         opsi=["Admin", "Alpha", "sql_lab", "Pengguna", "Gamma"]),
+
     # --- Gateway & keamanan --------------------------------------------------------------------
     Atur("gateway.permintaan_per_detik", "gateway", "Batas permintaan per pengguna", "angka", 50, TERAPKAN,
          "", "Per alamat IP. Mencegah satu klien membanjiri server.", 5, 1000, "per detik"),

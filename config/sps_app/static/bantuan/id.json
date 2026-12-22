@@ -457,6 +457,16 @@
       "Periksa chart dan dashboard yang memakainya sebelum mengubah atau menghapus dataset."
     ]
   },
+  "saya": {
+    "judul": "Milik Saya",
+    "ringkas": "Dashboard, chart, dataset, dan story milik Anda serta yang bisa Anda buka.",
+    "langkah": ["Pilih tab Dashboard, Chart, Data, atau Story.", "Tekan Bagikan untuk mengatur siapa yang boleh membuka.", "Tab Login cepat mendaftarkan Windows Hello atau sidik jari perangkat ini."]
+  },
+  "ml": {
+    "judul": "Lab ML",
+    "ringkas": "Melatih model sederhana dari dataset, atau menjalankan skrip Python / R di wadah terpisah.",
+    "langkah": ["Pilih data, cara, yang ditebak, dan fiturnya.", "Tekan Jalankan, lalu bandingkan akurasi dengan tebakan polos.", "Unduh hasilnya sebagai CSV."]
+  },
   "katalog": {
     "judul": "Katalog data",
     "ringkas": "Mencari semua dataset yang boleh Anda lihat: pemilik, koneksi, dan pemakaiannya.",

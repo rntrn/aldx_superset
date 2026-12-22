@@ -1,0 +1,15 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sps-font,'Plus Jakarta Sans','Segoe UI',Arial,sans-serif);background:var(--sps-latar,#F4F4F5);color:#18181B;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+button,input{font:inherit;border-radius:8px;border:1px solid #D4D4D8;background:#fff;color:#18181B;padding:7px 14px}
+button{cursor:pointer}button.aktif,button.utama{background:#18181B;border-color:#18181B;color:#fff}
+.tab,.saring{display:flex;gap:6px;flex-wrap:wrap}.saring input{flex:1;min-width:160px}
+.kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.kartu{background:#fff;border:1px solid #E4E4E7;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.kartu a{font-weight:700;color:#18181B;text-decoration:none;overflow-wrap:anywhere}.kartu a:hover{text-decoration:underline}
+.bawah{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#71717A;font-size:12px}
+.bawah button{padding:4px 10px;font-size:12px}
+.kosong{grid-column:1/-1;color:#71717A;text-align:center;padding:30px}
+.kotak{grid-column:1/-1;background:#fff;border:1px solid #E4E4E7;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;max-width:640px}
+.kotak p{margin:0;line-height:1.5}.baris{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.galat{color:#B42318}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milik Saya · {{ app_name }}</title>
+<link rel="icon" href="/identitas/berkas/favicon">
+<link id="sps-tema" rel="stylesheet" href="/identitas/tema.css">
+<link rel="stylesheet" href="/saya/static/saya.css">
+</head>
+<body>
+<main>
+  <div class="tab" id="tab" role="tablist"></div>
+  <div class="saring" id="saring">
+    <button type="button" data-saring="milik" class="aktif">Milik saya</button>
+    <button type="button" data-saring="lain">Bisa saya buka</button>
+    <input type="search" id="cari" placeholder="Cari..." aria-label="Cari">
+  </div>
+  <div id="isi" class="kisi"></div>
+</main>
+<script nonce="{{ csp_nonce() }}">window.SAYA = {csrf: "{{ csrf }}"};</script>
+<script nonce="{{ csp_nonce() }}" src="/saya/static/saya.js"></script>
+</body>
+</html>

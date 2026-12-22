@@ -157,3 +157,11 @@ Di dashboard **Latihan: Dashboard Penjualan (fiktif)** dan **Latihan: Wilayah & 
 - [ ] Membaca label kesegaran data
 - [ ] Mengekspor dashboard ke PowerPoint
 - [ ] Membaca Ringkasan AI dashboard dan mencocokkan angkanya dengan chart
+
+## Fitur baru: suka, Milik Saya, login cepat
+
+- **Suka & komentar:** tombol komentar di bilah atas dashboard.
+- **Milik Saya** (Beranda): semua milik Anda dan yang bisa Anda buka.
+- **Login cepat:** menu akun › Login cepat, lalu di halaman login tekan *Masuk cepat*.
+
+Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).

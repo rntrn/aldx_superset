@@ -238,3 +238,11 @@ Kerjakan di dashboard **Latihan: Dashboard Penjualan (fiktif)**. Jawaban di
 - Peta semua menu & siapa yang memakainya: [docs/33](../33-peta-menu-per-level.md).
 
 Lanjut ke [Level 2 · Analis](level-2-analis.md) untuk membuat chart sendiri.
+
+## Fitur baru: suka, Milik Saya, login cepat
+
+- **Suka & komentar:** tombol komentar di bilah atas dashboard.
+- **Milik Saya** (Beranda): semua milik Anda dan yang bisa Anda buka.
+- **Login cepat:** menu akun › Login cepat, lalu di halaman login tekan *Masuk cepat*.
+
+Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
