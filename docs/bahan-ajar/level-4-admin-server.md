@@ -153,3 +153,15 @@
 - [ ] Memperbarui ALDx dengan installer di atas instalasi lama dan memverifikasi versi
 - [ ] Memeriksa unduhan installer dengan `Get-FileHash` terhadap `ALDx-SHA256.txt` dan mencocokkan versi dengan tag rilis
 - [ ] Menyiapkan sematan dashboard, SSO (bila dipakai), dan email laporan
+
+## Fitur baru: pengaturan server
+
+| Pengaturan (Pusat Kendali) | Bawaan |
+|---|---|
+| Komentar di dashboard, chart & story | ya |
+| Tombol Suka | ya |
+| Login cepat (passkey) | ya |
+| Lab ML: boleh menjalankan skrip | **tidak** |
+| Peran yang boleh menjalankan skrip | Admin |
+
+Wadah baru `sps_ml` (tanpa jaringan) dibuat oleh `docker compose up -d`. Lengkapnya: [modul 41](../41-berbagi-portal-login-ml.md).

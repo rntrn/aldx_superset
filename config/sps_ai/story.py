@@ -47,7 +47,35 @@ def _admin() -> bool:
 
 
 def _boleh_lihat(row) -> bool:
-    return bool(row["publik"]) or row["pemilik"] == _user().username or _admin()
+    if bool(row["publik"]) or row["pemilik"] == _user().username or _admin():
+        return True
+    from sps_saya import bagikan
+    return bagikan.dibagikan_ke_saya("story", row["id"], _user())
+
+
+def _baris(story_id: int):
+    return _db().session.execute(select(STORY).where(STORY.c.id == int(story_id))).mappings().first()
+
+
+def boleh_dibuka(story_id: int) -> bool:
+    r = _baris(story_id)
+    return r is not None and _boleh_lihat(r)
+
+
+def pemilik(story_id: int) -> str | None:
+    r = _baris(story_id)
+    return r["pemilik"] if r else None
+
+
+def judul(story_id: int) -> str | None:
+    r = _baris(story_id)
+    return r["judul"] if r else None
+
+
+def atur_publik(story_id: int, publik: bool) -> None:
+    db = _db()
+    db.session.execute(STORY.update().where(STORY.c.id == int(story_id)).values(publik=publik))
+    db.session.commit()
 
 
 def _boleh_ubah(row) -> bool:

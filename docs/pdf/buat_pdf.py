@@ -78,6 +78,7 @@ def daftar_berkas() -> list[Berkas]:
     d = {p.name[:2]: p for p in _dokumen_teknis()}
     hasil += [                                              # paket siap disebarkan, satu berkas per penerima
         Berkas("sebar/0-tutorial-bergambar.pdf", "Tutorial Bergambar ALDx", (d["40"],), "sebar"),
+        Berkas("sebar/5-fitur-baru.pdf", "Berbagi, Login Cepat & Lab ML", (d["41"],), "sebar"),
         Berkas("sebar/1-rute-pemakaian.pdf", "Rute Pemakaian ALDx", (d["37"],), "sebar"),
         Berkas("sebar/2-panduan-pengguna.pdf", "Panduan Pengguna", (d["37"], tutorial[1], tutorial[2]), "sebar",
                "Rute pemakaian serta tutorial membaca dan membuat dashboard."),

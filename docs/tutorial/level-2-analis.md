@@ -342,3 +342,10 @@ tercatat di log (mode uji). Data diambil **sebagai pemilik laporan**: jangan kir
 Kunci jawaban: [bahan ajar Level 2](../bahan-ajar/level-2-analis.md#kunci-jawaban); latihan **T1–T11**: [kunci tambahan](../bahan-ajar/level-2-analis.md#kunci-jawaban-tambahan).
 
 Lanjut ke [Level 3 · Admin data](level-3-admin-data.md).
+
+## Fitur baru: Bagikan dan Lab ML
+
+- **Bagikan:** ikon rantai saat dashboard/story terbuka. Penerima bisa melihat datanya; periksa aturan baris dulu.
+- **Lab ML** (Analisis): regresi, pohon keputusan, k tetangga, k-means; skrip Python bila diizinkan.
+
+Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).

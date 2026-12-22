@@ -8,6 +8,7 @@ Semua dokumen juga tersedia sebagai **PDF** di folder [`pdf/`](pdf/).
 | Ingin | Baca |
 |---|---|
 | **Tutorial bergambar singkat**: dari masuk sampai dashboard jadi | [40-tutorial-bergambar.md](40-tutorial-bergambar.md) |
+| **Berbagi, Milik Saya, login cepat, Lab ML** | [41-berbagi-portal-login-ml.md](41-berbagi-portal-login-ml.md) |
 | **Rute pemakaian**: dari nol sampai jadi, langkah demi langkah | [37-rute-pemakaian.md](37-rute-pemakaian.md) |
 | **Untuk programmer** yang melanjutkan ALDx | [39-panduan-pengembang.md](39-panduan-pengembang.md) |
 | **Peta semua menu**: untuk siapa, fungsinya, belajarnya di mana | [33-peta-menu-per-level.md](33-peta-menu-per-level.md) |

@@ -242,6 +242,10 @@ def _pasang_tambahan(app) -> None:
     import sps_kesehatan
     sps_kesehatan.daftarkan(app)            # Kesehatan kueri: chart lambat, kueri gagal, saran (khusus Admin)
     sps_ulasan.daftarkan(app)
+    import sps_saya
+    sps_saya.daftarkan(app)                 # /saya/: Milik Saya, Bagikan, dan login cepat (passkey)
+    import sps_ml
+    sps_ml.daftarkan(app)                   # /ml/: model siap pakai + skrip Python/R terisolasi
     sps_menu.daftarkan(app)
     sps_app.daftarkan(app)
     import sps_panduan

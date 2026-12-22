@@ -301,3 +301,11 @@ lambat dari analis. Untuk chart & dashboard (bukan SQL Lab) yang lambat, pakai *
 Kunci jawaban: [bahan ajar Level 3](../bahan-ajar/level-3-admin-data.md#kunci-jawaban); latihan **T1–T4**: [kunci tambahan](../bahan-ajar/level-3-admin-data.md#kunci-jawaban-tambahan).
 
 Lanjut ke [Level 4 · Admin server](level-4-admin-server.md).
+
+## Fitur baru yang menyentuh data
+
+- **Bagikan** memberi penerima hak baca data dashboard itu. Pastikan RLS sudah benar sebelum pemilik membagikan.
+- Peran `Bagikan dashboard <nomor>` dibuat otomatis; jangan diubah tangan.
+- **Lab ML** membaca dataset sesuai hak pengguna (maksimal 20.000 baris).
+
+Lengkapnya: [modul 41](../41-berbagi-portal-login-ml.md).

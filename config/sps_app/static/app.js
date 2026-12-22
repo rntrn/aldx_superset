@@ -20,6 +20,7 @@
   // izin = nama menu Superset/sps_menu yang harus boleh dibuka; cocok = pola alamat yang termasuk halaman ini.
   const NAV = [
     {id: "beranda", grup: "", label: "Beranda", ikon: "rumah", alamat: "beranda"},
+    {id: "saya", grup: "", label: "Milik Saya", ikon: "pengguna", alamat: "/saya/", cocok: /^\/saya/},
     {id: "hubungkan", grup: "Data", label: "Hubungkan data", ikon: "sambung", alamat: "/pusat-kendali/?tab=hubungkan", izin: "Hubungkan data", langkah: 1, admin: true, cocok: /^\/(pusat-kendali\/\?tab=hubungkan|databaseview)/},
     {id: "dataset", grup: "Data", label: "Dataset", ikon: "tabel", alamat: "/tablemodelview/list/", izin: "Datasets", langkah: 1, cocok: /^\/tablemodelview/},
     {id: "jejak", grup: "Data", label: "Jejak data", ikon: "telusur", alamat: "/jejak-data/", izin: "Datasets", tetap: true, cocok: /^\/jejak-data/},
@@ -30,6 +31,7 @@
     // Superset termasuk menu ini; Explore hanya dipakai sebagai "Mode lanjutan" (bingkai.js mengarahkan ke Studio).
     {id: "studio", grup: "Visual", label: "Studio Visual", ikon: "studio", alamat: "/studio/", izin: "Studio Visual", langkah: 3,
      cocok: /^\/(studio\/?(\?(?!tab=prep).*)?$|chart\/|explore)/},
+    {id: "ml", grup: "Visual", label: "Lab ML", ikon: "ai", alamat: "/ml/", izin: "Studio Visual", tetap: true, cocok: /^\/ml/},
     {id: "kueri", grup: "Kueri", label: "Kueri Visual", ikon: "kueri", alamat: "/kueri/", izin: "Kueri Visual", cocok: /^\/kueri/},
     {id: "sqllab", grup: "Kueri", label: "SQL Lab", ikon: "sql", alamat: "/sqllab/", izin: "SQL Editor", cocok: /^\/sqllab\/?$|^\/sqllab\/\?/},
     {id: "tersimpan", grup: "Kueri", label: "Kueri tersimpan", ikon: "simpan", alamat: "/savedqueryview/list/", izin: "Saved Queries", cocok: /^\/savedqueryview/},
@@ -71,13 +73,13 @@
     {id: "analisis", label: "Analisis", ikon: "studio"}, {id: "dashboard", label: "Dashboard", ikon: "dashboard"},
     {id: "ai", label: "Asisten", ikon: "ai"}, {id: "kelola", label: "Kelola", ikon: "server"},
   ];
-  const TUJUAN_ITEM = {beranda: "beranda", hubungkan: "data", dataset: "data", jejak: "data", katalog: "data", prep: "data", ekstrak: "data",
-    kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis",
+  const TUJUAN_ITEM = {beranda: "beranda", saya: "beranda", hubungkan: "data", dataset: "data", jejak: "data", katalog: "data", prep: "data", ekstrak: "data",
+    kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis", ml: "analisis",
     dashboard: "dashboard", studiobebas: "dashboard", ruangkerja: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
     asisten: "ai", panduan: "ai"};
   NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
   // Sinonim / nama lama per item (Ctrl K, PK 2.4): mis. "alur" menemukan Persiapan data, "sumber" menemukan Hubungkan data.
-  const ALIAS_NAV = {hubungkan: "sumber koneksi database source connect", dataset: "tabel data set", jejak: "lineage silsilah asal data",
+  const ALIAS_NAV = {ml: "machine learning python r model prediksi regresi klasifikasi klaster skrip", saya: "portal pribadi punya saya dibagikan passkey login cepat sidik jari", hubungkan: "sumber koneksi database source connect", dataset: "tabel data set", jejak: "lineage silsilah asal data",
     katalog: "catalog cari jelajah pemilik owner koneksi metadata",
     prep: "alur flow pipeline etl bersihkan", ekstrak: "cache engine clickhouse", kueri: "query builder penyusun kueri",
     sqllab: "sql editor", tersimpan: "saved query simpanan", studio: "visual chart grafik bagan explore analisis",
@@ -350,6 +352,7 @@
       ${NOTIF.daftar.length ? `<hr><div class="notif-menu" aria-label="${esc(t("Pemberitahuan"))}">${NOTIF.daftar.slice(0, 8).map(x =>
         `<a href="/app/?p=${encodeURIComponent(x.alamat)}" data-notif="${esc(x.alamat)}" class="${x.dibaca ? "" : "baru"}">${esc(x.teks)}<br><small>${esc(new Date(x.dibuat + "Z").toLocaleString("id-ID"))}</small></a>`).join("")}</div>` : ""}
       <hr><a href="/app/?p=${encodeURIComponent("/user_info/")}" data-buka="/user_info/">${ik("pengguna", 18)}${esc(t("Info pengguna"))}</a>
+      <a href="/app/?p=${encodeURIComponent("/saya/?tab=login")}" data-cepat="1">${ik("kunci", 18)}${esc(t("Login cepat"))}</a>
       <button type="button" data-aksi="pintasan">${ik("pintasan", 18)}${esc(t("Pintasan keyboard"))}</button>
       <hr><a href="/logout/">${ik("keluar", 18)}${esc(t("Keluar"))}</a>`);
     const m = $("#menuMengambang");
@@ -362,6 +365,7 @@
     }
     m.querySelectorAll("[data-tema]").forEach(b => b.onclick = () => { simpanLokal("sps_tema", b.dataset.tema); terapkanTema(true); tutupSemua(); });
     m.querySelector("[data-buka]").onclick = e => { e.preventDefault(); tutupSemua(); buka("/user_info/"); };
+    m.querySelector("[data-cepat]").onclick = e => { e.preventDefault(); tutupSemua(); buka("/saya/?tab=login"); };
     m.querySelector('[data-aksi="pintasan"]').onclick = () => { tutupSemua(); bukaBantuan("pintasan"); };
   }
 

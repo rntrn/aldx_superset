@@ -315,3 +315,15 @@ dengan syarat yang pasti terpenuhi dan jadwal tiap menit, pastikan email tiba, l
     nomor versi di bawah Beranda: rilis mana yang terbuka, dan commit apa yang tertulis di catatannya?
 
 Kunci jawaban: [bahan ajar Level 4](../bahan-ajar/level-4-admin-server.md#kunci-jawaban); latihan **T1–T7**: [kunci tambahan](../bahan-ajar/level-4-admin-server.md#kunci-jawaban-tambahan).
+
+## Fitur baru: pengaturan server
+
+| Pengaturan (Pusat Kendali) | Bawaan |
+|---|---|
+| Komentar di dashboard, chart & story | ya |
+| Tombol Suka | ya |
+| Login cepat (passkey) | ya |
+| Lab ML: boleh menjalankan skrip | **tidak** |
+| Peran yang boleh menjalankan skrip | Admin |
+
+Wadah baru `sps_ml` (tanpa jaringan) dibuat oleh `docker compose up -d`. Lengkapnya: [modul 41](../41-berbagi-portal-login-ml.md).

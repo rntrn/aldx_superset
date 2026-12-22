@@ -1497,6 +1497,80 @@ def jalankan_semua() -> None:
         model.ringkasan("dashboard", 0)                     # membuat tabel sps_ulasan bila belum ada
         return f"native_filters & pengecualian ok, {model.jumlah_menunggu()} ulasan menunggu moderasi"
 
+    @uji("Tahap 3", "Suka, saklar komentar, Bagikan, dan login cepat (passkey)")
+    def _():
+        import base64, hashlib, json as _json
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from sps_ulasan import model
+        from sps_saya import passkey
+        n = 987654
+        try:
+            assert model.atur("dashboard", n) == {"komentar": True, "suka": True}
+            model.ubah_suka("dashboard", n, "uji__a", True)
+            assert model.ubah_suka("dashboard", n, "uji__a", True) == {"jumlah": 1, "saya": True}, "suka dobel"
+            model.simpan_atur("dashboard", n, False, True)
+            assert model.atur("dashboard", n) == {"komentar": False, "suka": True}
+            assert model.ubah_suka("dashboard", n, "uji__a", False)["jumlah"] == 0
+        finally:
+            with model._db().engine.begin() as c:
+                c.execute(model.ATUR.delete().where(model.ATUR.c.objek_id == n))
+                c.execute(model.SUKA.delete().where(model.SUKA.c.objek_id == n))
+
+        def ditolak(f, *a):
+            try:
+                f(*a)
+            except ValueError:
+                return True
+            return False
+        rp = "localhost"
+        data = hashlib.sha256(rp.encode()).digest() + bytes([0x05]) + (7).to_bytes(4, "big")
+        assert passkey.periksa_autentikator(data, rp) == 7
+        assert ditolak(passkey.periksa_autentikator, data, "situs-lain.example")
+        assert ditolak(passkey.periksa_autentikator, data[:32] + bytes([0x01]) + data[33:], rp), "tanpa verifikasi pengguna"
+        kunci = ec.generate_private_key(ec.SECP256R1())
+        pub = base64.urlsafe_b64encode(kunci.public_key().public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)).decode()
+        tanda = kunci.sign(data, ec.ECDSA(hashes.SHA256()))
+        passkey.periksa_tanda(pub, tanda, data)
+        assert ditolak(passkey.periksa_tanda, pub, tanda, data + b"x"), "tanda palsu lolos"
+        klien = lambda c, o: _json.dumps({"type": "webauthn.get", "challenge": c, "origin": o}).encode()
+        host = "http://localhost:8099/"
+        with current_app.test_request_context(base_url=host):
+            assert passkey.alamat_sah(host) == "localhost" and passkey.alamat_sah("http://10.0.0.5/") is None
+            assert passkey.alamat_sah("http://kantor.local/") is None and passkey.alamat_sah("https://bi.kantor.local/") == "bi.kantor.local"
+            passkey.periksa_klien(klien("abc", "http://localhost:8099"), "webauthn.get", "abc", host)
+            assert ditolak(passkey.periksa_klien, klien("abc", "http://jahat.example"), "webauthn.get", "abc", host)
+            assert ditolak(passkey.periksa_klien, klien("lama", "http://localhost:8099"), "webauthn.get", "abc", host)
+        c = current_app.test_client()
+        assert c.get("/saya/api/isi").status_code == 401 and c.get("/bagikan/api/dashboard/1").status_code == 401
+        assert c.get("/passkey/api/daftar").status_code == 401
+        return "suka & saklar; passkey menolak situs, asal, tantangan, dan tanda palsu; API wajib login"
+
+    @uji("Tahap 3", "Lab ML: lima model numpy, masukan salah ditolak, skrip bawaan mati")
+    def _():
+        import numpy as np
+        import pandas as pd
+        from sps_ml import model
+        from sps_server import skema
+        acak = np.random.default_rng(1)
+        x = acak.uniform(0, 10, 200)
+        df = pd.DataFrame({"x": x, "kota": np.where(x > 5, "A", "B"), "y": 3 * x + acak.normal(0, 0.1, 200)})
+        assert model.jalankan(df, "linear", "y", ["x"])["metrik"]["R2"] > 0.99
+        assert model.jalankan(df, "pohon", "y", ["x"])["metrik"]["R2"] > 0.9
+        assert model.jalankan(df, "knn", "y", ["x"])["metrik"]["R2"] > 0.9
+        assert model.jalankan(df, "logistik", "kota", ["x"])["metrik"]["akurasi"] > 0.9
+        assert model.jalankan(df, "kmeans", "", ["x"], 3)["metrik"]["jumlah_kelompok"] == 3
+        for salah in (("linear", "kota", ["x"]), ("apa", "y", ["x"]), ("linear", "y", ["tidak_ada"])):
+            try:
+                model.jalankan(df, *salah)
+                raise AssertionError(f"lolos: {salah}")
+            except model.Salah:
+                pass
+        atur = {a.kunci: a for a in skema.DAFTAR}
+        assert atur["ml.skrip_aktif"].bawaan is False and atur["ml.skrip_peran"].bawaan == ["Admin"]
+        return "linear, logistik, knn, pohon, kmeans; skrip bawaan mati & khusus Admin"
+
     @uji("Tahap 3", "HTTPS gateway: sertifikat otomatis & konfigurasi")
     def _():
         import tempfile

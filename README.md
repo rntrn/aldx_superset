@@ -310,6 +310,16 @@ atau `/app/?nav=klasik` (`?nav=rel` untuk rel lagi); ponsel memakai laci menu. R
 | **Admin** | Pusat Kendali (pengaturan, batas, topologi) · kesehatan kueri · jejak audit · cadangan & pulihkan · multi-node · HTTPS |
 | **Tampilan** | white-label (preset **Tinta & Sakura** bawaan, **Lumen** [kanvas abu terang, aksen pink, huruf Inter lokal], Neon malam, warna manual) · mode gelap · Indonesia / English / 日本語 · ponsel |
 
+## Berbagi, login cepat, dan machine learning
+
+- **Suka & komentar** pada dashboard, chart, dan story; bisa disunting Admin atau dimatikan Admin/pemilik.
+- **Bagikan**: hanya saya, orang/peran tertentu, atau semua pengguna (tidak ada tautan publik tanpa login).
+- **Milik Saya**: satu halaman berisi dashboard, chart, dataset, dan story.
+- **Login cepat** dengan Windows Hello / sidik jari (passkey), di `localhost` atau alamat HTTPS.
+- **Lab ML**: regresi, pohon keputusan, k-NN, k-means; skrip Python di wadah terisolasi (bawaan mati). R menyusul.
+
+Modul: [docs/41](docs/41-berbagi-portal-login-ml.md).
+
 ## Asisten AI: bintang aplikasi
 
 <img src="docs/gambar/app/a10-panel-ai.png" width="720" alt="Panel Asisten AI">

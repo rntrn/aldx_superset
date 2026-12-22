@@ -457,6 +457,16 @@
       "Check which charts and dashboards use it before changing or deleting it."
     ]
   },
+  "saya": {
+    "judul": "My Stuff",
+    "ringkas": "Your dashboards, charts, datasets and stories, and the ones you can open.",
+    "langkah": ["Pick the Dashboard, Chart, Data or Story tab.", "Press Share to set who may open it.", "The quick sign-in tab registers Windows Hello or this device's fingerprint."]
+  },
+  "ml": {
+    "judul": "ML Lab",
+    "ringkas": "Train simple models from a dataset, or run Python / R scripts in an isolated container.",
+    "langkah": ["Pick data, method, target and features.", "Press Run, then compare accuracy with the naive guess.", "Download the result as CSV."]
+  },
   "katalog": {
     "judul": "Data catalog",
     "ringkas": "Find every dataset you may see: owner, connection and where it is used.",

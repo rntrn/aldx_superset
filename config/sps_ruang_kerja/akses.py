@@ -39,7 +39,7 @@ def boleh_lihat(pemilik: str, peran_boleh: list[str], pengguna_boleh: list[str],
 def daftar_peran() -> list[str]:
     """Nama role FAB yang ada (untuk dropdown pemilik memilih siapa boleh akses)."""
     from superset import security_manager as sm
-    return sorted(r.name for r in sm.get_all_roles())
+    return sorted(r.name for r in sm.get_all_roles() if not r.name.startswith("Bagikan dashboard "))
 
 
 def cari_pengguna(q: str, batas: int = 20) -> list[dict]:

@@ -140,3 +140,11 @@
 - [ ] Memindai & mendaftarkan tabel, serta menggabung dataset lewat Asisten AI, dan menjelaskan mengapa banyak-ke-banyak dilewati
 - [ ] Menjelaskan arti label kesegaran data dan mengatur jadwal ekstrak
 - [ ] Menemukan kueri analis di Riwayat kueri
+
+## Fitur baru yang menyentuh data
+
+- **Bagikan** memberi penerima hak baca data dashboard itu. Pastikan RLS sudah benar sebelum pemilik membagikan.
+- Peran `Bagikan dashboard <nomor>` dibuat otomatis; jangan diubah tangan.
+- **Lab ML** membaca dataset sesuai hak pengguna (maksimal 20.000 baris).
+
+Lengkapnya: [modul 41](../41-berbagi-portal-login-ml.md).
