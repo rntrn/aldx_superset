@@ -27,7 +27,7 @@ permissions:
 
 concurrency:
   group: rilis
-  cancel-in-progress: true
+  cancel-in-progress: false   # dibatalkan di tengah penerbitan = rilis tertinggal sebagai draf
 
 jobs:
   online:
@@ -91,7 +91,7 @@ jobs:
           gh release upload terbaru installer/setup/Output/ALDx-Setup.exe installer/setup/Output/ALDx-HapusTotal.exe installer/setup/Output/ALDx-SHA256.txt --clobber
           if ($LASTEXITCODE -ne 0) { exit 1 }
           # Terbitkan ulang (draf -> terbit) agar tanggal rilis di halaman Releases = tanggal build ini.
-          $id = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/terbaru" --jq .id
+          $id = gh release view terbaru --json databaseId --jq .databaseId
           gh api -X PATCH "repos/$env:GITHUB_REPOSITORY/releases/$id" -F draft=true --silent
           gh api -X PATCH "repos/$env:GITHUB_REPOSITORY/releases/$id" -F draft=false -f tag_name=terbaru -f make_latest=true --silent
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::Rilis terbaru gagal diterbitkan ulang (masih draf). Terbitkan lewat halaman Releases."; exit 1 }
@@ -175,7 +175,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           # Berkas lama yang tidak ada lagi di rilis ini (mis. .bin ke-2 dari versi sebelumnya) dihapus setelah unggahan berhasil.
           gh release view offline --json assets --jq '.assets[].name' | Where-Object { $_ -notin $baru.Name } | ForEach-Object { gh release delete-asset offline $_ -y }
-          $id = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/offline" --jq .id
+          $id = gh release view offline --json databaseId --jq .databaseId
           gh api -X PATCH "repos/$env:GITHUB_REPOSITORY/releases/$id" -F draft=true --silent
           gh api -X PATCH "repos/$env:GITHUB_REPOSITORY/releases/$id" -F draft=false -f tag_name=offline -f make_latest=false --silent
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::Rilis offline gagal diterbitkan ulang (masih draf). Terbitkan lewat halaman Releases."; exit 1 }
