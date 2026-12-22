@@ -537,6 +537,8 @@ def jawab(riwayat: list[dict], model: ModelAI, atur: Pengaturan, username: str, 
                 jawaban = jawaban_niat("rencana" if hasil_rencana.get("rencana_dibuat") else "tanya",
                                        [{"tipe": "teks", "teks": str(hasil_rencana.get("perlu_ditanyakan") or "")}])
                 break
+    except llm.Dibatalkan:
+        status, jawaban = "dibatalkan", _pesan_dibatalkan(dipakai)
     except llm.GagalModel as exc:
         status, jawaban = "gagal_model", str(exc)
     _catat(username, model.id, f"[{peran.perintah}] {pertanyaan}", dipakai, status, mulai)

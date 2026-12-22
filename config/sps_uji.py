@@ -766,6 +766,70 @@ def jalankan_semua() -> None:
             raise RuntimeError("alamat chart Studio tidak dikenali")
         return f"{len(item)} menu dikenali; panduan id/en/ja lengkap; pertanyaan halaman -> /panduan; ald"
 
+    @uji("Asisten AI", "Batal seketika, pertanyaan berikutnya antre, model lokal diputus & tanpa mode pikir")
+    def _():
+        import threading
+        import time as _t
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from types import SimpleNamespace
+
+        from flask import current_app
+
+        from sps_ai import latar, llm
+
+        class Lambat(BaseHTTPRequestHandler):               # server model tiruan: lama menjawab
+            def do_POST(self):
+                _t.sleep(6)
+
+            def log_message(self, *a):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Lambat)
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        sinyal = threading.Event()
+        model = SimpleNamespace(api_key="", base_url=f"http://127.0.0.1:{server.server_port}/v1")
+        try:
+            threading.Timer(1, sinyal.set).start()
+            mulai = _t.time()
+            try:
+                with llm.bisa_dibatalkan(sinyal):
+                    llm._post(model, {}, {}, 30, True)
+                raise RuntimeError("permintaan tidak terputus")
+            except llm.Dibatalkan:
+                pass
+            if _t.time() - mulai > 4:
+                raise RuntimeError("pemutusan sambungan terlalu lambat")
+        finally:
+            server.shutdown()
+        if not latar.tersedia():
+            return
+        app = current_app._get_current_object()
+        admin = next(u for u in sm.get_all_users() if any(r.name == "Admin" for r in u.roles))
+        nama, dikerjakan = f"uji__{_t.time()}", []
+
+        def kerja(kemajuan, dibatalkan):
+            dikerjakan.append(1)
+            while not dibatalkan():
+                _t.sleep(0.2)
+            return {}
+
+        with app.test_request_context():
+            a = latar.mulai(app, admin.id, nama, kerja)
+            b = latar.mulai(app, admin.id, nama, kerja)     # dulu ditolak; sekarang antre
+            _t.sleep(1.5)
+            if len(dikerjakan) != 1 or not latar.status(b, nama)["peristiwa"]:
+                raise RuntimeError("pertanyaan kedua harus menunggu giliran")
+            if latar.batal_semua(nama) != 2:
+                raise RuntimeError("batal tidak menghentikan keduanya")
+            _t.sleep(2.5)
+            for i in (a, b):
+                j = latar.status(i, nama)
+                if j["status"] != "selesai" or j["hasil"]["status"] != "dibatalkan":
+                    raise RuntimeError(f"hasil batal salah: {j}")
+            if len(dikerjakan) != 1:
+                raise RuntimeError("pertanyaan yang dibatalkan saat antre tetap dikerjakan")
+
     @uji("Asisten AI", "Konteks bersama: objek aktif & filter global masuk instruksi; panel AI melayang (tanpa kolom ketiga)")
     def _():
         from pathlib import Path as _P

@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.27 | **ald lancar**: Batal berlaku seketika dan bisa diketik; pertanyaan berikutnya antre, tidak ditolak; model lokal menjawab tanpa mode pikir sehingga jauh lebih cepat |
 | 2026.12.19.26 | **Asisten ald**: nama & persona pendengar yang baik; konteks dan keahlian mengikuti halaman; Panduan untuk 10 halaman yang kosong; Ruang Kerja masuk navigasi |
 | 2026.12.19.25 | **PK A**: node `sql` baru di kanvas graf alur v2 — query SQL bebas (`SELECT` saja) atas satu/lebih node Sumber yang ada, dirujuk lewat id node sebagai nama tabel; validasi berlapis (satu pernyataan, tolak DDL/DML & tabel di luar `node_masuk`), dijalankan lewat jalur RLS yang sama seperti node lain; kolom hasil dianggap turunan kecuali satu sumber & dipilih apa adanya. Tombol "Buat chart dari sini" melompat ke Kueri Visual dengan dataset terpasang |
 | 2026.12.19.24 | **PK B "Coba Prediksi"**: dari panel Properti node hasil mana pun di kanvas graf alur data, pilih satu kolom target lalu latih 2-3 pendekatan model sederhana (regresi linear untuk target angka, klasifikasi logistik untuk target kategori; hanya `numpy`, bukan dependency baru) lewat `POST /studio/api/alur/ml_prediksi`. Akurasi/R² tidak pernah dikirim mentah ke klien — hanya dipakai server memilih mutu kualitatif ("baik"/"sedang"/"lemah") yang mengarahkan ringkasan bahasa biasa (templat jujur dulu, lalu AI pola `saran_ai.py` memperhalusnya); ringkasan WAJIB memuat kata keyakinan ("perkiraan"/"kemungkinan besar") dan tidak pernah menyajikan prediksi seolah pasti. Pendekatan terpilih disimpan sebagai node `ml_prediksi` baru di kanvas yang sama (satu-satunya sisi keluar yang boleh dipunyai node hasil) |
@@ -82,6 +83,13 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.27 · Asisten ald lebih lancar
+
+- **Batalkan** berlaku seketika dan sambungan ke model lokal diputus, sehingga model berhenti bekerja.
+- Mengetik "batal", "cancel", atau "stop" di panel juga menghentikan pertanyaan yang berjalan.
+- Pertanyaan berikutnya (mis. dari tab lain) menunggu giliran, tidak lagi ditolak; paling banyak 3.
+- Model lokal diminta menjawab tanpa mode pikir. Di komputer tanpa GPU: dari lebih dari 3 menit tanpa jawaban menjadi puluhan detik.
 
 ## 2026.12.19.26 · Asisten ald mengenali halaman
 

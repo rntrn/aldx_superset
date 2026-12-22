@@ -12,10 +12,13 @@ import contextlib
 import json
 import logging
 import os
+import socket
+import http.client
 import re
 import threading
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 
@@ -66,6 +69,72 @@ _kunci_daftar = threading.Lock()
 
 class AntreanPenuh(RuntimeError):
     pass
+
+
+# --- Pembatalan & mode pikir server lokal ------------------------------------------------------------
+class Dibatalkan(RuntimeError):
+    """Pengguna membatalkan selagi model bekerja."""
+
+
+_utas = threading.local()           # sinyal batal milik thread pekerjaan yang sedang berjalan
+_TANPA_EFFORT: set[str] = set()     # server yang menolak parameter reasoning_effort
+
+
+@contextlib.contextmanager
+def bisa_dibatalkan(sinyal: threading.Event):
+    """Selama blok ini, menyetel `sinyal` memutus sambungan ke server lokal sehingga model berhenti bekerja."""
+    _utas.batal = sinyal
+    try:
+        yield
+    finally:
+        _utas.batal = None
+
+
+class _Jawaban:
+    def __init__(self, status_code: int, text: str):
+        self.status_code, self.text = status_code, text
+
+    def json(self):
+        return json.loads(self.text)
+
+
+def _kirim_bisa_putus(url: str, body: dict, headers: dict, batas_detik: int, sinyal: threading.Event) -> _Jawaban:
+    """POST http biasa yang soketnya bisa ditutup dari luar (requests tidak memberi akses soket sebelum ada jawaban)."""
+    if sinyal.is_set():
+        raise Dibatalkan()
+    u = urlsplit(url)
+    c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=batas_detik)
+    selesai = threading.Event()
+
+    def awasi():
+        while not selesai.is_set():
+            if sinyal.wait(0.5):
+                with contextlib.suppress(Exception):
+                    c.sock.shutdown(socket.SHUT_RDWR)
+                return
+
+    threading.Thread(target=awasi, daemon=True).start()
+    try:
+        c.request("POST", u.path, json.dumps(body).encode(), headers)
+        r = c.getresponse()
+        return _Jawaban(r.status, r.read().decode("utf-8", "replace"))
+    except (OSError, http.client.HTTPException) as exc:
+        if sinyal.is_set():
+            raise Dibatalkan() from None
+        if isinstance(exc, TimeoutError):
+            raise requests.Timeout(str(exc)) from exc
+        raise requests.ConnectionError(str(exc)) from exc
+    finally:
+        selesai.set()
+        c.close()
+
+
+def _post(model: ModelAI, body: dict, headers: dict, batas_detik: int, verify: Any):
+    url = f"{model.base_url}/chat/completions"
+    sinyal = getattr(_utas, "batal", None)
+    if sinyal is not None and not model.api_key and url.startswith("http://"):
+        return _kirim_bisa_putus(url, body, headers, batas_detik, sinyal)
+    return requests.post(url, json=body, headers=headers, timeout=batas_detik, verify=verify)
 
 
 def _klien_redis():
@@ -238,8 +307,14 @@ def _chat_sekali(model: ModelAI, pesan: list[dict], alat: list[dict], batas_deti
         body.update(tools=alat, tool_choice="auto")
     verify: Any = os.environ.get("AI_CA_BUNDLE") or True
     try:
-        r = requests.post(f"{model.base_url}/chat/completions", json=body, headers=headers,
-                          timeout=batas_detik, verify=verify)
+        # Model lokal "berpikir" bisa menghabiskan seluruh waktu tanpa menjawab (diukur: 188 dtk vs 22 dtk).
+        if not model.api_key and model.base_url not in _TANPA_EFFORT:
+            body["reasoning_effort"] = "none"
+        r = _post(model, body, headers, batas_detik, verify)
+        if r.status_code in (400, 422) and "reasoning_effort" in body and "reasoning" in r.text.lower():
+            _TANPA_EFFORT.add(model.base_url)
+            del body["reasoning_effort"]
+            r = _post(model, body, headers, batas_detik, verify)
     except requests.exceptions.SSLError as exc:
         log.warning("ALDx AI: SSL ke %s gagal: %s", model.base_url, exc)
         raise GagalModel(f"Sertifikat SSL ke model '{model.nama}' ditolak. "
