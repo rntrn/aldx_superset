@@ -439,6 +439,13 @@
     if (dari && /^\d+$/.test(dari)) await bukaId(dari);
     else { const j = await api("/studio-bebas/api/templat/laporan"); muat(j.kanvas, null, j.hitung); }
     window.StudioBebas = {S, objek};     // untuk uji otomatis
+    window.SPS_KONTEKS = () => {         // dibaca panel Asisten AI
+      if (!S.k) return "";
+      const uraian = o => `${o.jenis}${o.judul || o.teks ? ": " + token(o.judul || o.teks).slice(0, 80) : ""}`;
+      const pilih = S.sel && objek(S.sel);
+      return `Kanvas "${S.k.nama}" berisi ${S.k.objek.length} objek: ${S.k.objek.slice(0, 20).map(uraian).join("; ")}.` +
+        (pilih ? ` Objek terpilih: ${uraian(pilih)}.` : "");
+    };
   }
   mulai().catch(e => notif(e.message, true));
 })();

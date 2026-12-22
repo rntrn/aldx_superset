@@ -19,6 +19,11 @@ from pathlib import Path
 
 # --- Cangkang: navigasi, beranda, palet, bantuan -----------------------------------------------------
 CANGKANG = [
+    ('ald, asisten AI', 'ald, AI assistant', 'AI アシスタント ald'),
+    ('Tanya ald, atau ketik / untuk memilih peran…', 'Ask ald, or type / to choose a role…', 'ald に質問、または / で役割を選択…'),
+    ('Ruang Kerja', 'Workspace', 'ワークスペース'),
+    ('ald (Ctrl + I)', 'ald (Ctrl + I)', 'ald（Ctrl + I）'),
+    ('Halo, saya ald. Ceritakan dulu apa yang sedang Anda kerjakan.', "Hi, I'm ald. Tell me first what you're working on.", 'こんにちは、ald です。まず、今取り組んでいることを教えてください。'),
     ('Beranda', 'Home', 'ホーム'),
     ('Ringkas dashboard ini dalam 5 poin', 'Summarize this dashboard in 5 points', 'このダッシュボードを5点で要約'),
     ('Apa yang janggal atau perlu ditindaklanjuti di dashboard ini?', 'What looks unusual or needs follow-up on this dashboard?',

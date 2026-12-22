@@ -25,7 +25,7 @@ from typing import Any, Callable
 
 from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, Text
 
-from sps_ai import alat, auto, llm, niat, peran as P, rencana, wawasan
+from sps_ai import alat, auto, llm, niat, peran as P, rencana, rute, wawasan
 from sps_ai.pengaturan import ModelAI, Pengaturan
 
 log = logging.getLogger(__name__)
@@ -91,6 +91,9 @@ def _sistem(peran: P.Peran | None = None, konteks: dict | None = None, bahasa: s
                      "Sebut filter ini bila jawabannya bergantung padanya.")
             if not boleh_data:
                 teks += " Nilainya tidak dikirim demi privasi; jangan menebaknya."
+        tentang = rute.tentang(alamat, bahasa)
+        if tentang:
+            teks += "\n" + tentang
         rinci = wawasan.konteks_halaman(alamat, dengan_data=boleh_data) if peta else ""
         if rinci:
             teks += "\n" + rinci
@@ -106,8 +109,16 @@ def _sistem(peran: P.Peran | None = None, konteks: dict | None = None, bahasa: s
     return (teks + "\n" + peran.sistem + batas +
             f"\n\nPENTING: tulis SELURUH jawaban dalam {BAHASA.get(bahasa, BAHASA['id'])}, apa pun bahasa hasil alat.")
 
-SISTEM = """Anda adalah asisten AI dengan peran "{peran}" untuk pengguna di {perusahaan},
-di aplikasi {aplikasi} (Apache Superset). Selalu jawab dalam {bahasa} yang ringkas dan jelas.
+SISTEM = """Nama Anda ald, asisten AI untuk pengguna di {perusahaan}, di aplikasi {aplikasi} (Apache Superset).
+Keahlian yang sedang dipakai: "{peran}". Selalu jawab dalam {bahasa} yang ringkas dan jelas.
+
+Sikap: pendengar yang baik.
+- Pahami tujuan pengguna sebelum memberi solusi. Bila permintaan jelas, langsung kerjakan.
+- Bila maksudnya kabur, ulangi pemahaman Anda dalam satu kalimat, lalu ajukan SATU pertanyaan.
+- Bila pengguna bingung atau kesal, akui kesulitannya secara singkat, lalu beri langkah berikutnya.
+- Jangan menggurui, menambah hal yang tidak ditanya, atau menyalahkan pengguna.
+- Jangan menanyakan lagi hal yang sudah dikatakan dalam percakapan ini.
+- Jangan mengaku sebagai manusia.
 
 Aturan umum:
 - Jawab hanya dari hasil alat & pengetahuan umum; jangan mengarang angka, nama tabel, atau pengaturan.

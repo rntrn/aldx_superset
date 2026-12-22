@@ -279,7 +279,9 @@ def konteks_halaman(alamat: str, dengan_data: bool = False) -> str:
                 slice_id = json.loads(q["form_data"][0]).get("slice_id")
             except ValueError:
                 pass
-        if jalur.startswith("/explore") and slice_id:
+        if jalur.startswith("/studio") and not slice_id:            # Studio Visual: ?chart=ID
+            slice_id = (q.get("chart") or [None])[0]
+        if jalur.startswith(("/explore", "/studio")) and str(slice_id or "").isdigit():
             c = info_chart(int(slice_id))
             teks = (f"Halaman ini CHART [{c['id']}] \"{c['nama']}\" ({c['jenis']}) dari dataset [{c['dataset_id']}] "
                     f"{c['dataset']}: metrik {', '.join(c['metrik']) or '-'}; dikelompokkan {', '.join(c['kelompok']) or '-'}"
@@ -298,12 +300,10 @@ def konteks_halaman(alamat: str, dengan_data: bool = False) -> str:
             t = alat.info_dataset(int(str(ds).split("__")[0]))
             return (f"Halaman ini memakai DATASET [{t['id']}] {t['nama']}: kolom "
                     f"{', '.join(k['nama'] for k in t['kolom'][:30])}.")
-        daftar = {"/dashboard/list": "daftar dashboard", "/chart/list": "daftar chart",
-                  "/tablemodelview/list": "daftar dataset", "/sqllab": "SQL Lab", "/kueri": "Kueri Visual",
-                  "/studio": "Studio Visual", "/pusat-kendali": "Pusat Kendali", "/app": "Beranda"}
-        for awal, nama in daftar.items():
-            if jalur.startswith(awal):
-                return f"Halaman ini {nama}."
+        from sps_ai import rute
+        nama = rute.bantuan(rute.dari_alamat(alamat)).get("judul")
+        if nama:
+            return f"Halaman ini {nama}."
     except LookupError as exc:
         return f"Halaman yang dibuka tidak bisa dibaca: {exc}"
     except Exception:  # noqa: BLE001

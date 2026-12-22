@@ -13,6 +13,11 @@
   const AKSI = {trim: "Hapus spasi tepi", besar: "HURUF BESAR", kecil: "huruf kecil", isi_kosong: "Isi nilai kosong"};
   const AGG = ["SUM", "AVG", "MIN", "MAX", "COUNT"];
   const P = {ds: null, langkah: [], aktif: null, hasil: null, kolomAsal: []};
+  window.SPS_KONTEKS = () => {                              // dibaca panel Asisten AI (hanya saat tab ini tampil)
+    if (!document.querySelector("#prep.aktif")) return "";
+    const nama = document.querySelector("#prepDataset")?.selectedOptions[0]?.textContent || "";
+    return `Persiapan data atas dataset "${nama}". Langkah: ${P.langkah.map((l, i) => `${i + 1}) ${l.jenis}${l.kolom ? " " + l.kolom : ""}`).join(" ") || "belum ada"}.`;
+  };
 
   const ringkas = l => ({
     pilih: () => `${l.kolom.length} kolom`, ganti_nama: () => `${l.dari} → ${l.ke}`,

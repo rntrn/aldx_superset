@@ -673,11 +673,18 @@
     try {
       const j = await Studio.api("/studio/api/lembar", {spec: spec(), chart_id: baru ? null : L.chartId});
       if (j.disimpan) {
-        L.chartId = j.id;
+        L.chartId = j.id; sinkronAlamat();
         Studio.notif(`Tersimpan. ${j.catatan ? esc(j.catatan) : ""}`);
         await Studio.muatAwal(); renderDaftar(); tombolLanjutan(); window.dispatchEvent(new Event("lembar-berubah"));
       } else Studio.notif(`${esc(j.catatan)} <a href="${esc(j.url)}" target="_blank">Buka</a>`);
     } catch (e) { Studio.notif(esc(e.message), true); }
+  }
+
+  // Alamat memuat chart yang terbuka, agar "chart ini" di Asisten AI mengenai chart yang benar.
+  function sinkronAlamat() {
+    const u = new URL(location.href);
+    if (L.chartId) u.searchParams.set("chart", L.chartId); else u.searchParams.delete("chart");
+    if (u.href !== location.href) history.replaceState(history.state, "", u);
   }
 
   function terapkanSpec(s) {
@@ -702,7 +709,7 @@
              if (f.op === ">=") k.min = f.nilai; else k.max = f.nilai; }
     });
     L.filter.push(...Object.values(kelompok));
-    L.tanda = s.tanda || "otomatis"; L.chartId = s.chart_id || null; L.analitik = s.analitik || {}; tombolLanjutan();
+    L.tanda = s.tanda || "otomatis"; L.chartId = s.chart_id || null; L.analitik = s.analitik || {}; tombolLanjutan(); sinkronAlamat();
     $("#judulLembar").value = s.judul || ""; $("#pakaiLabel").checked = L.label; $("#pilihTanda").value = L.tanda;
     perbarui();
   }
@@ -718,7 +725,7 @@
       if (!id || !confirm(`Hapus "${judul}"? Chart juga hilang dari dashboard yang memakainya. Tidak bisa dibatalkan.`)) return;
       try {
         await Studio.api(`/studio/api/lembar/${id}/hapus`, {});
-        L.chartId = null; tombolLanjutan();
+        L.chartId = null; tombolLanjutan(); sinkronAlamat();
         await Studio.muatAwal(); renderDaftar(); window.dispatchEvent(new Event("lembar-berubah"));
         Studio.notif(`Chart <b>${esc(judul)}</b> dihapus. Lembar kerja tetap terbuka; Simpan untuk membuatnya lagi.`);
       } catch (e) { Studio.notif(esc(e.message), true); }
@@ -778,6 +785,7 @@
   function bersihkan(render = true) {
     Object.assign(L, {kolom: [], baris: [], warna: null, ukuran: null, filter: [], tanda: "otomatis", label: false, urut: "",
                       chartId: null, analitik: {}, topN: 0, kalkulasi: "", skala: false, ambang: {}, simulasi: null, simSimpan: false, pasang: []});
+    sinkronAlamat();
     $("#topN").value = ""; $("#pilihKalkulasi").value = ""; $("#pakaiSkala").checked = false;
     renderPasang(); $("#judulLembar").value = ""; $("#pakaiLabel").checked = false; $("#pilihTanda").value = "otomatis";
     if (render) perbarui(); else { renderRak(); renderShowMe(); renderAnalitik(); tampilPesan("Seret <b>&nbsp;Dimensi&nbsp;</b> ke rak Kolom dan <b>&nbsp;Ukuran&nbsp;</b> ke rak Baris."); }

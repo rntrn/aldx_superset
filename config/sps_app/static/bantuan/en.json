@@ -313,8 +313,8 @@
     ]
   },
   "asisten": {
-    "judul": "AI Assistant",
-    "ringkas": "Ask about your data, create charts & dashboards, or change existing ones, from the ✦ panel (Ctrl + I).",
+    "judul": "ald, your AI assistant",
+    "ringkas": "ald listens first: ask about data, build charts and dashboards, or change existing ones, from the ✦ panel (Ctrl + I).",
     "langkah": [
       "Auto mode: the expert role is chosen for every question and shown above the answer (Answered by /role · reason). Click a role chip to force one role.",
       "Ask for a change, e.g. add a branch filter to this dashboard: check the Planned change card, press Save changes; you can Undo and Download .ald (before).",
@@ -379,11 +379,20 @@
   },
   "riwayat": {
     "judul": "Query history",
-    "ringkas": "Every query run in SQL Lab, for auditing and troubleshooting."
+    "ringkas": "Every query run in SQL Lab, for auditing and troubleshooting.",
+    "langkah": [
+      "Search queries by user, database or time.",
+      "Click a query to see its SQL and status."
+    ]
   },
   "log": {
     "judul": "Activity log",
-    "ringkas": "A record of user actions (open, edit, download)."
+    "ringkas": "A record of user actions (open, edit, download).",
+    "langkah": [
+      "Open Control Center > History.",
+      "Check who did what and when.",
+      "Download CSV if you need to report it."
+    ]
   },
   "berkas": {
     "judul": "Files .ald / .aldx",
@@ -409,6 +418,123 @@
     ],
     "tips": [
       "Moderation can be turned off in Control Center › Settings › Comments need Superadmin approval."
+    ]
+  },
+  "studiobebas": {
+    "judul": "Free Studio",
+    "ringkas": "A free-form canvas for poster-style reports. For dashboards you share, use Visual Studio > Build a dashboard.",
+    "langkah": [
+      "Pick a template under '1. Start from a template'.",
+      "Pick a theme, or describe a mood in 'AI Creative Director' and ask for suggestions.",
+      "Add objects, drag to move, pull the bottom-right corner to resize.",
+      "Click an object and edit it in the Selected object panel; charts come from Visual Studio.",
+      "Name it and Save. A canvas is visible only to you and Admins."
+    ],
+    "tips": [
+      "Ctrl+Z undoes; arrow keys nudge; Delete removes.",
+      "Saving needs permission to create dashboards."
+    ]
+  },
+  "ruangkerja": {
+    "judul": "Workspace",
+    "ringkas": "A read-only collection of dashboards and notes for people who don't need the Studio.",
+    "langkah": [
+      "Open a workspace from the list of workspaces you can open.",
+      "To create one: click '+ New workspace', fill in the name and intro note.",
+      "Choose which of your dashboards to include.",
+      "Set the roles or users who may read it, then Save."
+    ],
+    "tips": [
+      "Without roles or users, only you and Admins can open it."
+    ]
+  },
+  "jejak": {
+    "judul": "Data lineage",
+    "ringkas": "See where a dataset comes from and which charts and dashboards use it.",
+    "langkah": [
+      "Search for a dataset in the box on the left.",
+      "Click a dataset to see its lineage.",
+      "Check which charts and dashboards use it before changing or deleting it."
+    ]
+  },
+  "katalog": {
+    "judul": "Data catalog",
+    "ringkas": "Find every dataset you may see: owner, connection and where it is used.",
+    "langkah": [
+      "Type a name, description or owner in the search box.",
+      "Filter by owner, connection or time changed.",
+      "Open the dataset or the flow it came from."
+    ]
+  },
+  "langganan": {
+    "judul": "Report subscriptions",
+    "ringkas": "Send a dashboard or chart to recipients on a schedule.",
+    "langkah": [
+      "Click + Report to create a schedule.",
+      "Choose the dashboard or chart to send.",
+      "Set the schedule and recipients, then save.",
+      "Check the last delivery status in the list."
+    ],
+    "tips": [
+      "Delivery needs email or notification settings on the server."
+    ]
+  },
+  "peringatan": {
+    "judul": "Data alerts",
+    "ringkas": "Notify recipients when a number meets a condition, e.g. sales below target.",
+    "langkah": [
+      "Click + Alert.",
+      "Write a query that returns the number to watch.",
+      "Set the condition, check schedule and recipients.",
+      "Save, then watch the status in the list."
+    ]
+  },
+  "sematkan": {
+    "judul": "Embed elsewhere",
+    "ringkas": "Show a dashboard inside another site or app, with data limited to the viewer. Admins only.",
+    "langkah": [
+      "Check the Status card.",
+      "Enable embedding on the dashboard you choose.",
+      "Follow the sample: your app server requests a token, then your page shows the dashboard.",
+      "Filters go in the address, e.g. f.cabang=Bandung."
+    ],
+    "tips": [
+      "Keep the secret key on the server, never in the browser."
+    ]
+  },
+  "sambungai": {
+    "judul": "AI connection",
+    "ringkas": "Connect the AI model used by the ald assistant: local or cloud. Admins only.",
+    "langkah": [
+      "See local models detected automatically.",
+      "For cloud, paste the provider key and Save.",
+      "Click Check again until a model is ready."
+    ],
+    "tips": [
+      "A local model keeps data inside your organisation.",
+      "Do not share keys; they are stored encrypted on the server."
+    ]
+  },
+  "kesehatan": {
+    "judul": "Query health",
+    "ringkas": "Find slow charts and dashboards and failed queries. Admins only.",
+    "langkah": [
+      "Choose the Period.",
+      "Check the slowest charts and dashboards by query time.",
+      "Open failed queries to see why.",
+      "Follow the suggestions, e.g. extract to ALDx Engine."
+    ]
+  },
+  "lihatsebagai": {
+    "judul": "View as",
+    "ringkas": "Test access rules: see dashboard data exactly as another user does. Admins only, read-only.",
+    "langkah": [
+      "Choose a user.",
+      "Choose a dashboard.",
+      "Click Show, then compare the data with your access rules."
+    ],
+    "tips": [
+      "Every use is recorded in the audit trail."
     ]
   }
 }

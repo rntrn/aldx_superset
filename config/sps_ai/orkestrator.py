@@ -28,6 +28,10 @@ URUTAN = ("analis", "data-engineer", "panduan", "ahli-ui-ux", "hw-engineer")   #
 # (pola, bobot) per peran. Pola dicocokkan pada huruf kecil; \b agar 'ram' tidak cocok di 'program'.
 KATA: dict[str, list[tuple[str, int]]] = {
     "panduan": [
+        # Bertanya tentang halaman yang sedang dibuka (bukan tentang angkanya)
+        (r"\bapa (?:saja )?yang (?:bisa|dapat) (?:saya |aku |kita )?(?:lakukan|kerjakan)\b|\b(?:ini )?halaman apa\b|"
+         r"\b(?:halaman|menu) ini (?:apa|untuk apa|gunanya)|\b(?:untuk apa|fungsi|kegunaan) (?:halaman|menu) ini\b|"
+         r"\bwhat (?:can i do|is this page|is this for)\b", 6),
         (r"\bbagaimana (?:cara|caranya)\b|\bgimana (?:cara|caranya)\b|\bcara (?:membuat|memakai|menggunakan|mengganti|menambah|"
          r"menghapus|mengatur|mengubah|install|memasang|ekspor|impor|login|bikin)\b", 4),
         (r"\bdi ?mana (?:menu|tombol|letak|tempat)\b|\bmenu apa\b|\bletak (?:menu|tombol)\b", 4),

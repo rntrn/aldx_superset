@@ -313,8 +313,8 @@
     ]
   },
   "asisten": {
-    "judul": "Asisten AI",
-    "ringkas": "Bertanya tentang data, membuat chart & dashboard, atau mengubah yang sudah ada, dari panel ✦ (Ctrl + I).",
+    "judul": "ald, asisten AI",
+    "ringkas": "ald, asisten yang mendengarkan dulu: bertanya tentang data, membuat chart & dashboard, atau mengubah yang sudah ada, dari panel ✦ (Ctrl + I).",
     "langkah": [
       "Mode Otomatis: peran ahli dipilih sendiri untuk setiap pertanyaan dan tertulis di atas jawaban (Dijawab /peran · alasan). Klik chip peran untuk memaksa satu peran.",
       "Minta perubahan, mis. tambah filter cabang di dashboard ini: periksa kartu Rencana perubahan, tekan Simpan perubahan; bisa Urungkan dan Unduh .ald (sebelum).",
@@ -379,11 +379,20 @@
   },
   "riwayat": {
     "judul": "Riwayat kueri",
-    "ringkas": "Semua kueri yang dijalankan di SQL Lab, untuk audit dan pemecahan masalah."
+    "ringkas": "Semua kueri yang dijalankan di SQL Lab, untuk audit dan pemecahan masalah.",
+    "langkah": [
+      "Cari kueri menurut pengguna, database, atau waktu.",
+      "Klik kueri untuk melihat SQL dan statusnya."
+    ]
   },
   "log": {
     "judul": "Log aktivitas",
-    "ringkas": "Catatan aksi pengguna (membuka, mengubah, mengunduh)."
+    "ringkas": "Catatan aksi pengguna (membuka, mengubah, mengunduh).",
+    "langkah": [
+      "Buka Pusat Kendali > Riwayat.",
+      "Periksa siapa melakukan apa dan kapan.",
+      "Unduh CSV bila perlu dilaporkan."
+    ]
   },
   "berkas": {
     "judul": "Berkas .ald / .aldx",
@@ -409,6 +418,123 @@
     ],
     "tips": [
       "Moderasi bisa dimatikan di Pusat Kendali › Pengaturan › Komentar perlu disetujui Superadmin."
+    ]
+  },
+  "studiobebas": {
+    "judul": "Studio Bebas",
+    "ringkas": "Kanvas bebas untuk laporan bergaya poster. Untuk dashboard yang dibagikan, pakai Studio Visual > Susun dashboard.",
+    "langkah": [
+      "Pilih template di '1. Mulai dari template'.",
+      "Pilih tema, atau tulis suasana di 'AI Direktur Kreatif' lalu Minta usulan.",
+      "Tambah objek, seret untuk memindah, tarik sudut kanan-bawah untuk mengubah ukuran.",
+      "Klik objek lalu atur isinya di panel Objek terpilih; chart diambil dari Studio Visual.",
+      "Beri nama lalu Simpan. Kanvas hanya terlihat oleh Anda dan Admin."
+    ],
+    "tips": [
+      "Ctrl+Z mengurungkan; tombol panah menggeser; Delete menghapus.",
+      "Menyimpan butuh izin membuat dashboard."
+    ]
+  },
+  "ruangkerja": {
+    "judul": "Ruang Kerja",
+    "ringkas": "Kumpulan dashboard dan catatan, baca-saja, untuk audiens yang tidak perlu membuka Studio.",
+    "langkah": [
+      "Buka ruang kerja dari daftar 'Ruang kerja yang bisa Anda buka'.",
+      "Untuk membuat: klik '+ Ruang kerja baru', isi Nama dan catatan pengantar.",
+      "Pilih dashboard milik Anda yang disertakan.",
+      "Tentukan peran atau pengguna yang boleh membaca, lalu Simpan."
+    ],
+    "tips": [
+      "Tanpa peran atau pengguna, hanya Anda dan Admin yang bisa membuka."
+    ]
+  },
+  "jejak": {
+    "judul": "Jejak data",
+    "ringkas": "Melihat dari mana sebuah dataset berasal dan dipakai di chart serta dashboard mana.",
+    "langkah": [
+      "Cari dataset di kotak sebelah kiri.",
+      "Klik dataset untuk melihat jejaknya.",
+      "Periksa chart dan dashboard yang memakainya sebelum mengubah atau menghapus dataset."
+    ]
+  },
+  "katalog": {
+    "judul": "Katalog data",
+    "ringkas": "Mencari semua dataset yang boleh Anda lihat: pemilik, koneksi, dan pemakaiannya.",
+    "langkah": [
+      "Ketik nama, keterangan, atau pemilik di kotak cari.",
+      "Saring menurut pemilik, koneksi, atau waktu diubah.",
+      "Buka dataset atau alur asalnya dari hasil pencarian."
+    ]
+  },
+  "langganan": {
+    "judul": "Langganan laporan",
+    "ringkas": "Mengirim dashboard atau chart secara terjadwal ke penerima.",
+    "langkah": [
+      "Klik tombol + Report untuk membuat jadwal baru.",
+      "Pilih dashboard atau chart yang dikirim.",
+      "Atur jadwal dan penerima, lalu simpan.",
+      "Lihat status pengiriman terakhir di daftar."
+    ],
+    "tips": [
+      "Pengiriman butuh pengaturan email atau notifikasi di server."
+    ]
+  },
+  "peringatan": {
+    "judul": "Peringatan data",
+    "ringkas": "Memberi tahu penerima ketika angka memenuhi syarat, mis. penjualan di bawah target.",
+    "langkah": [
+      "Klik tombol + Alert.",
+      "Tulis kueri yang menghasilkan angka yang dipantau.",
+      "Tentukan syarat, jadwal pengecekan, dan penerima.",
+      "Simpan, lalu pantau statusnya di daftar."
+    ]
+  },
+  "sematkan": {
+    "judul": "Sematkan ke web lain",
+    "ringkas": "Menampilkan dashboard di web atau aplikasi lain, dengan data sesuai penontonnya. Khusus Admin.",
+    "langkah": [
+      "Periksa kartu Status.",
+      "Aktifkan penyematan pada dashboard yang dipilih.",
+      "Ikuti contoh: server aplikasi Anda meminta token, lalu halaman menampilkan dashboard.",
+      "Filter ditulis di alamat, mis. f.cabang=Bandung."
+    ],
+    "tips": [
+      "Kunci rahasia hanya disimpan di server, jangan di browser."
+    ]
+  },
+  "sambungai": {
+    "judul": "Sambungan AI",
+    "ringkas": "Menghubungkan model AI yang dipakai asisten ald: lokal atau cloud. Khusus Admin.",
+    "langkah": [
+      "Lihat model lokal yang terdeteksi otomatis.",
+      "Untuk cloud, tempel key penyedia lalu Simpan.",
+      "Klik Periksa lagi sampai ada model yang siap."
+    ],
+    "tips": [
+      "Model lokal membuat data tidak keluar dari kantor.",
+      "Jangan bagikan key; key disimpan terenkripsi di server."
+    ]
+  },
+  "kesehatan": {
+    "judul": "Kesehatan kueri",
+    "ringkas": "Menemukan chart dan dashboard yang lambat serta kueri yang gagal. Khusus Admin.",
+    "langkah": [
+      "Pilih Periode.",
+      "Periksa Chart paling lambat dan Dashboard menurut waktu kueri.",
+      "Buka Kueri gagal untuk melihat penyebabnya.",
+      "Ikuti saran perbaikan, mis. ekstrak ke ALDx Engine."
+    ]
+  },
+  "lihatsebagai": {
+    "judul": "Lihat sebagai",
+    "ringkas": "Menguji hak akses: melihat data dashboard persis seperti pengguna lain. Khusus Admin, hanya baca.",
+    "langkah": [
+      "Pilih Pengguna.",
+      "Pilih Dashboard.",
+      "Klik Tampilkan, lalu bandingkan datanya dengan aturan hak akses."
+    ],
+    "tips": [
+      "Setiap pemakaian tercatat di jejak audit."
     ]
   }
 }

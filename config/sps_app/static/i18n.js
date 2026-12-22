@@ -14,6 +14,8 @@
   const BAHASA = {id: "Bahasa Indonesia", en: "English", ja: "日本語"};
   const cookie = (document.cookie.match(/(?:^|; )sps_bahasa=([a-z]{2})/) || [])[1];
   const aktif = BAHASA[cookie] ? cookie : "id";
+  // Tanpa pilihan tersimpan, server mengikuti bahasa peramban; simpan agar Asisten AI menjawab sebahasa dengan antarmuka.
+  if (!BAHASA[cookie]) document.cookie = `sps_bahasa=${aktif}; path=/; max-age=31536000; SameSite=Lax`;
   let kamus = {}, pola = [];
   const ATRIBUT = ["placeholder", "title", "aria-label"];
   const LEWATI = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "PRE", "svg", "CANVAS"]);
