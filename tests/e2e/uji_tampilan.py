@@ -391,7 +391,169 @@ def uji_katalog_data(hal: Page) -> str:
     return "cari/filter, lencana 'dari alur' -> Kanvas graf, dan role tanpa izin tidak melihat dataset apa pun"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf, uji_katalog_data]
+_PENGGUNA_UJI: dict[str, int] = {}     # nama -> id, untuk dibersihkan sesudah uji
+
+
+def _buat_pengguna_uji(hal: Page, awalan: str) -> tuple[str, str]:
+    """Buat akun non-admin sekali pakai (role Gamma saja, tanpa izin khusus) lewat REST API Superset 6.1
+    (halaman /users/add/ FAB tidak ada lagi; API tidak mengenal conf_password). Hapus lewat _hapus_pengguna_uji."""
+    nama = f"{awalan}{int(time.time())}"
+    sandi = "UjiE2e#12345"
+    gamma = _fetch_admin(hal, "/api/v1/security/roles/search/?q=(filters:!((col:name,opr:eq,value:Gamma)))")
+    periksa(gamma["status"] < 300 and gamma["isi"] and gamma["isi"].get("ids"), f"role Gamma tidak ditemukan: {gamma}")
+    pengguna = _fetch_admin(hal, "/api/v1/security/users/", "POST", {
+        "first_name": "Uji", "last_name": "E2E", "username": nama, "email": f"{nama}@uji.local",
+        "active": True, "roles": [gamma["isi"]["ids"][0]], "password": sandi})
+    periksa(pengguna["status"] < 300 and pengguna["isi"] and pengguna["isi"].get("id"), f"pengguna uji {nama} gagal dibuat: {pengguna}")
+    _PENGGUNA_UJI[nama] = pengguna["isi"]["id"]
+    return nama, sandi
+
+
+def _hapus_pengguna_uji(hal: Page, nama: str) -> None:
+    """Hapus akun uji buatan _buat_pengguna_uji (aman dipanggil berulang)."""
+    id_ = _PENGGUNA_UJI.pop(nama, None)
+    if id_ is not None:
+        _fetch_admin(hal, f"/api/v1/security/users/{id_}", "DELETE")
+
+
+def _login_konteks(hal: Page, username: str, sandi: str):
+    """Login pengguna lain di browser context terpisah (cookie sesi sendiri). Kembalikan (context, page)."""
+    konteks = hal.context.browser.new_context()
+    hal2 = konteks.new_page()
+    hal2.goto(f"{URL}/login/")
+    hal2.fill("#username", username); hal2.fill("#password", sandi); hal2.click("#tombol")
+    hal2.wait_for_url(re.compile(r"/app/"), timeout=TUNGGU_MS)
+    return konteks, hal2
+
+
+def _dashboard_wilayah(hal: Page) -> dict:
+    """{id, judul} dashboard latihan-wilayah lewat API Ruang Kerja sendiri (dashboard milik admin)."""
+    hal.goto(f"{URL}/ruang-kerja/")
+    f = bingkai(hal, "/ruang-kerja/")
+    f.wait_for_selector("#daftarRuangKerja", timeout=TUNGGU_MS)
+    awal = f.evaluate("() => fetch('/ruang-kerja/api/awal').then(r => r.json())")
+    dash = next((d for d in awal["dashboard_saya"] if "Wilayah" in d["judul"]), None)
+    periksa(dash is not None, "dashboard latihan-wilayah tidak ada di dashboard_saya (PK E)")
+    return f, dash
+
+
+def uji_ruang_kerja(hal: Page) -> str:
+    """Ruang Kerja (PK E): tombol aksi di dashboard, kurasi baca-saja, default TIDAK publik, izin bisa ditambah."""
+    hal.goto(f"{URL}/superset/dashboard/latihan-wilayah/")
+    fd = bingkai(hal, "/superset/dashboard/")
+    fd.wait_for_selector(".sps-versi", timeout=TUNGGU_MS)
+    fd.click(".sps-versi")
+    fd.wait_for_selector("#spsMenuAldx", timeout=TUNGGU_MS)
+    menu = fd.inner_text("#spsMenuAldx")
+    periksa("Tambah ke Ruang Kerja" in menu, "aksi 'Tambah ke Ruang Kerja' tidak ada di menu dashboard")
+    periksa("Jalankan sebagai Aplikasi" in menu, "aksi 'Jalankan sebagai Aplikasi' tidak ada di menu dashboard")
+    hal.keyboard.press("Escape")
+
+    nama_user, sandi_user = _buat_pengguna_uji(hal, "ujirk")
+    f, dash = _dashboard_wilayah(hal)
+    csrf = f.evaluate("() => document.body.dataset.csrf")
+    hasil = f.evaluate(
+        """([csrf, dashId]) => fetch('/ruang-kerja/api/simpan', {method: 'POST',
+             headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+             body: JSON.stringify({ruang_kerja: {nama: 'Uji Ruang Kerja', catatan: '**Contoh** catatan uji',
+               dashboard_ids: [dashId], peran_boleh: [], pengguna_boleh: []}})}).then(r => r.json())""",
+        [csrf, dash["id"]])
+    periksa("id" in hasil, f"gagal membuat ruang kerja: {hasil}")
+    rk_id = hasil["id"]
+
+    hal.goto(f"{URL}/ruang-kerja/a/{rk_id}")
+    f = bingkai(hal, f"/ruang-kerja/a/{rk_id}")
+    f.wait_for_selector("#judulBuka:not(:empty)", timeout=TUNGGU_MS)
+    periksa(f.inner_text("#judulBuka") == "Uji Ruang Kerja", "judul ruang kerja tidak tampil (pemilik)")
+    periksa("Contoh" in f.inner_text("#catatanBuka"), "catatan markdown tidak tampil")
+    periksa(f.locator(".daftar-dashboard iframe").count() == 1, "dashboard tidak dirender baca-saja di ruang kerja")
+
+    konteks2, hal2 = _login_konteks(hal, nama_user, sandi_user)
+    try:
+        hal2.goto(f"{URL}/ruang-kerja/a/{rk_id}")
+        f2 = bingkai(hal2, f"/ruang-kerja/a/{rk_id}")
+        f2.wait_for_selector("#notif.galat", timeout=TUNGGU_MS)
+        periksa("tidak diberi akses" in f2.inner_text("#notif").lower(),
+                f"pengguna tanpa izin seharusnya ditolak: {f2.inner_text('#notif')}")
+
+        csrf = f.evaluate("() => document.body.dataset.csrf")
+        hasil2 = f.evaluate(
+            """([csrf, id, dashId, user]) => fetch('/ruang-kerja/api/simpan', {method: 'POST',
+                 headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+                 body: JSON.stringify({id, ruang_kerja: {nama: 'Uji Ruang Kerja', catatan: '**Contoh** catatan uji',
+                   dashboard_ids: [dashId], peran_boleh: [], pengguna_boleh: [user]}})}).then(r => r.json())""",
+            [csrf, rk_id, dash["id"], nama_user])
+        periksa("id" in hasil2, f"gagal menambah izin: {hasil2}")
+
+        hal2.goto(f"{URL}/ruang-kerja/a/{rk_id}")
+        f2 = bingkai(hal2, f"/ruang-kerja/a/{rk_id}")
+        f2.wait_for_selector("#judulBuka:not(:empty)", timeout=TUNGGU_MS)
+        periksa(f2.inner_text("#judulBuka") == "Uji Ruang Kerja", "pengguna yang sudah diberi izin tetap ditolak")
+    finally:
+        f.evaluate("([csrf, id]) => fetch(`/ruang-kerja/api/ruang-kerja/${id}/hapus`, {method: 'POST', "
+                   "headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/json'}, body: '{}'})", [csrf, rk_id])
+        konteks2.close()
+        _hapus_pengguna_uji(hal, nama_user)
+    return f"ruang kerja #{rk_id}: aksi di dashboard, baca-saja, default tidak publik (ditolak), izin ditambah (diterima)"
+
+
+def uji_mode_aplikasi(hal: Page) -> str:
+    """Mode Aplikasi (PK E): parameter dipetakan ke filter native dashboard; formulir terkunci; izin terpisah."""
+    f, dash = _dashboard_wilayah(hal)
+    csrf = f.evaluate("() => document.body.dataset.csrf")
+    pengaturan = f.evaluate(
+        """([csrf, dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/pengaturan`, {method: 'POST',
+             headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+             body: JSON.stringify({parameter: [{nama: 'Provinsi', kolom: 'nama_provinsi', tipe: 'dropdown'}],
+               peran_boleh: [], pengguna_boleh: []})}).then(r => r.json())""",
+        [csrf, dash["id"]])
+    periksa("dashboard_id" in pengaturan, f"gagal mengatur Mode Aplikasi: {pengaturan}")
+
+    formulir = f.evaluate(
+        "([dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/formulir`).then(r => r.json())", [dash["id"]])
+    periksa(formulir.get("parameter") and formulir["parameter"][0]["kolom"] == "nama_provinsi",
+            f"formulir Mode Aplikasi tidak memuat parameter Provinsi: {formulir}")
+    pilihan = formulir["parameter"][0].get("pilihan") or []
+    periksa(len(pilihan) > 0, "dropdown Provinsi tidak punya pilihan nilai (dari dataset dashboard)")
+
+    jalan = f.evaluate(
+        """([dashId, nilai]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/jalankan`, {method: 'POST',
+             headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.body.dataset.csrf},
+             body: JSON.stringify({nilai: {Provinsi: nilai}})}).then(r => r.json())""",
+        [dash["id"], pilihan[0]])
+    periksa(str(jalan.get("url", "")).startswith("/superset/dashboard/") and "native_filters=" in jalan["url"],
+            f"tautan Mode Aplikasi tidak merender dashboard dengan filter terkunci: {jalan}")
+
+    nama_user, sandi_user = _buat_pengguna_uji(hal, "ujiap")
+    konteks2, hal2 = _login_konteks(hal, nama_user, sandi_user)
+    try:
+        tolak = hal2.evaluate(
+            "([dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/formulir`).then(r => r.json())", [dash["id"]])
+        periksa("tidak diberi akses" in str(tolak.get("error", "")).lower(),
+                f"pengguna tanpa izin seharusnya ditolak membuka Mode Aplikasi: {tolak}")
+
+        beri = f.evaluate(
+            """([dashId, user]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/pengaturan`, {method: 'POST',
+                 headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.body.dataset.csrf},
+                 body: JSON.stringify({parameter: [{nama: 'Provinsi', kolom: 'nama_provinsi', tipe: 'dropdown'}],
+                   peran_boleh: [], pengguna_boleh: [user]})}).then(r => r.json())""",
+            [dash["id"], nama_user])
+        periksa("dashboard_id" in beri, f"gagal menambah izin Mode Aplikasi: {beri}")
+
+        boleh = hal2.evaluate(
+            "([dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/formulir`).then(r => r.json())", [dash["id"]])
+        periksa(boleh.get("parameter") and boleh["parameter"][0]["kolom"] == "nama_provinsi",
+                f"pengguna yang sudah diberi izin tetap ditolak: {boleh}")
+    finally:
+        f.evaluate("([dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/hapus`, {method: 'POST', "
+                   "headers: {'X-CSRFToken': document.body.dataset.csrf, 'Content-Type': 'application/json'}, body: '{}'})",
+                   [dash["id"]])
+        konteks2.close()
+        _hapus_pengguna_uji(hal, nama_user)
+    return f"dashboard #{dash['id']}: parameter -> filter native terkunci, default tidak publik (ditolak), izin ditambah (diterima)"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf, uji_katalog_data, uji_ruang_kerja, uji_mode_aplikasi]
 
 
 def main() -> int:

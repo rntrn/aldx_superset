@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.21 | **PK E — Ruang Kerja kurasi + Mode Aplikasi**: dua fitur baca-saja di atas dashboard yang sudah ada — ruang kerja mengumpulkan beberapa dashboard + catatan pengantar untuk audiens non-teknis; Mode Aplikasi merender satu dashboard dengan filter terkunci lewat formulir sederhana. Keduanya tidak publik secara default dan tidak membuka akses Studio/editor |
 | 2026.12.19.19 | **Katalog data** (`/katalog/`, rel Data): halaman ringan untuk mencari & menjelajahi semua dataset yang boleh dilihat pengguna (lewat jalur RLS sama dengan Explore/Studio), dengan pemilik, koneksi, terakhir diubah, jumlah chart/dashboard, dan tanda "dari alur"/"alur turunan" (lineage ke Persiapan data v2). Cari teks + filter pemilik/koneksi/terakhir diubah. Klik dataset membuka Explore, atau Studio (Kanvas graf) langsung dengan alur asalnya dimuat bila dataset itu dibuat dari alur v2. Terhubung ke Ctrl K sebagai sumber hasil tambahan |
 | 2026.12.19.16 | **Fase 3 (PK 3.11 + 3.12)**: penutup Fase 3 — uji regresi graf besar (20 node, batas maksimum: 5 sumber, 4 gabung bercabang, pivot, unpivot) memastikan kanvas/kompilator dan ekspor/impor `.ald` tetap benar & tidak lambat; matriks uji hak akses (PK 3.4) diverifikasi ulang mencakup semua kombinasi yang didesain di `docs/35`; audit teks UI (kanvas, panel profil/saran AI) dan dokumentasi Fase 3 — tidak ada perubahan perilaku aplikasi |
 | 2026.12.19.14 | **Fase 3 (PK 3.9)**: panel profil kolom & saran AI pembersihan di kanvas graf — Panel Properti node mana pun dapat menampilkan kartu profil (tipe, terisi/kosong/unik, min/maks, histogram 5 nilai teratas) lewat `/studio/api/alur/profil`, dan daftar saran AI pembersihan lewat `/studio/api/alur/saran` yang diterima/ditolak satu per satu (tidak pernah dipasang otomatis); menerima menambah langkah `bersihkan` ke node itu atau ke node `bersihkan` baru |
@@ -76,6 +77,15 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.21 · PK E: Ruang Kerja kurasi + Mode Aplikasi (baca-saja)
+
+- **Ruang Kerja** (`config/sps_ruang_kerja/`, `/ruang-kerja/`): pemilik dashboard mengumpulkan satu atau lebih dashboard miliknya + catatan pengantar (markdown sederhana) jadi satu halaman baca-saja untuk audiens non-teknis — tidak ada editor Studio di dalamnya. Dibuat dari aksi baru **"Tambah ke Ruang Kerja"** di menu ⋯ halaman dashboard, atau lewat `/ruang-kerja/`.
+- **Mode Aplikasi** (`config/sps_ruang_kerja/aplikasi.py`, `/ruang-kerja/aplikasi/<id>`): pemilik dashboard mendefinisikan satu atau lebih **parameter aplikasi** (nama, tipe dropdown/tanggal/teks) dipetakan ke filter native dashboard yang sudah ada (`sps_filter_global`). Sistem menghasilkan tautan formulir terpisah: pengguna memilih nilai, sistem merender dashboard dengan filter terkunci sesuai pilihan — tanpa akses ke Studio/editor sama sekali. Dibuat dari aksi baru **"Jalankan sebagai Aplikasi"** di menu ⋯.
+- **Izin**: default TIDAK publik — hanya pemilik & Admin bisa membuka sampai pemilik menambahkan peran (role FAB) dan/atau pengguna tertentu ke daftar boleh-lihat. Ini murni daftar tambahan di atas (tidak menggantikan) hak akses dashboard asli Superset: pengguna tetap harus lolos kedua pemeriksaan — daftar boleh-lihat ruang kerja/aplikasi, DAN `can_access_dashboard`/RLS Superset yang sudah ada — sebelum konten dashboard ditampilkan.
+- Berkas baru: `config/sps_ruang_kerja/` (modul lengkap: `akses.py`, `model.py`, `simpanan.py`, `aplikasi.py`, `tampilan.py`, `halaman.html`, `aplikasi.html`, `static/`); diregistrasi di `superset_config.py`. Diberi entri menu "Ruang Kerja" (`sps_menu.py`), dibingkai dalam shell `/app/` (`sps_app/tampilan.py`), dan dua aksi baru di menu ⋯ dashboard (`sps_app/static/bingkai.js`). Uji baru `uji_ruang_kerja`/`uji_mode_aplikasi` di `tests/e2e/uji_tampilan.py` (termasuk kasus pengguna tanpa izin ditolak, lalu diberi izin eksplisit dan berhasil).
+- Dokumentasi: lihat `docs/36-ruang-kerja-mode-aplikasi.md`.
+- **Perlu dilakukan setelah memperbarui**: tidak ada (fitur baru, tidak mengubah perilaku dashboard yang sudah ada).
 
 ## 2026.12.19.19 · Katalog data (PK C)
 
