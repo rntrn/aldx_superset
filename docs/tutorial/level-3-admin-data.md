@@ -118,6 +118,8 @@ simpan sebagai `penjualan_tanpa_reseller`.
 
 ### 3a. Kanvas graf
 
+![Kanvas graf bernomor](../gambar/tutorial/t-kanvas.png)
+
 Di halaman yang sama, pilih tab **Kanvas graf** untuk menyusun alur sebagai gambar: Sumber → Gabung/Union/Pivot/Unpivot
 → Hasil.
 

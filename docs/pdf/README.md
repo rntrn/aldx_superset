@@ -2,6 +2,7 @@
 
 | Berkas | Isi |
 |---|---|
+| **`sebar/0-tutorial-bergambar.pdf`** | **tutorial bergambar singkat**, untuk siapa saja |
 | **`sebar/1-rute-pemakaian.pdf`** | **untuk disebarkan**: rute dari nol sampai jadi |
 | **`sebar/2-panduan-pengguna.pdf`** | **untuk pengguna**: rute + tutorial membaca dan membuat dashboard |
 | **`sebar/3-panduan-installer.pdf`** | **untuk pemasang/TI**: pasang, perbarui, setel, atasi masalah |

@@ -5,15 +5,9 @@ Pilih rute yang mirip dengan yang mau Anda kerjakan. Di rute mana pun, kalau men
 
 ## Gambar besarnya
 
-```
-PASANG          DATA                 OLAH                  TAMPILKAN            BAGIKAN
-Superadmin      Admin                Analis                Analis               Semua
+![Alur ALDx](gambar/tutorial/t-alur.png)
 
-Setup.exe  -->  Hubungkan data  -->  Persiapan data  -->  Studio Visual   -->  Story / cetak
-Login           Dataset              (Kanvas graf)        Dashboard            Email / PowerPoint
-AI, pengguna    Hak akses (RLS)      Kueri Visual / SQL   |                    Sematkan
-                                                          +--> pembaca: saring, telusuri, tanya ald
-```
+Versi bergambar langkah demi langkah: [tutorial bergambar](40-tutorial-bergambar.md).
 
 ## Peta singkat
 

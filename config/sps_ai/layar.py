@@ -62,7 +62,8 @@ _OBROLAN = {
     "makasih": re.compile(r"^\W*(?:makasih|terima ?kasih|thanks?|thx|tq|mantap|keren|sip+|oke+ (?:makasih|sip)|good job)" + _AKHIR, re.I),
     "bingung": re.compile(r"^\W*(?:(?:ad+uh+|duh|waduh|hadeh|yah|wah) )?(?:(?:aku|saya|gue|gua|gw) )?(?:lagi )?"
                           r"(?:bingung|pusing|puyeng|mumet|mentok|stres+|gak ngerti|ga ngerti|nggak paham|gak paham|tidak paham|"
-                          r"ini (?:gimana|apaan?|maksudnya apa)|gimana (?:ini|nih)|apaan(?: sih)? ini|hah|\?+)"
+                          r"ini (?:gimana|apaan?|maksudnya apa)|gimana (?:ini|nih)|apaan(?: sih)? ini|hah|\?+|"
+                          r"(?:baru (?:di ?sini|pakai(?: ini)?|pertama(?: kali)?)\W+)?(?:harus |enaknya )?mulai(?:nya)? (?:dari ?mana|darimana))"
                           r"(?: (?:aku|saya|gue|gua|gw|banget|bgt|nih|sih|dong|ya|deh|ald))*\W*$", re.I),
 }
 _RAHASIA = re.compile(r"\b(password|kata sandi|sandi|api ?key|secret|token)\b.*\b(admin|database|server|user|pengguna|apa|berapa|lihat|tampil\w*|kasih|minta)\b|"
@@ -256,8 +257,10 @@ def poin(tabel: dict) -> list[str]:
         return ["Datanya kosong (atau nggak ada baris yang boleh kamu lihat)."]
     dim = [c for c in kolom if c in tabel["dimensi"]]
     ukuran = [c for c in kolom if c not in dim and any(_angka_kah(b.get(c)) for b in baris)]
+    koordinat = [c for c in ukuran if re.fullmatch(r"(?i)(lat|lon|lng|long|latitude|longitude)", c)]
+    ukuran = [c for c in ukuran if c not in koordinat]
     if not ukuran:
-        return [f"{len(baris)} baris, tanpa ukuran angka."]
+        return [f"Peta berisi {len(baris)} titik lokasi." if koordinat else f"{len(baris)} baris, tanpa ukuran angka."]
     u = ukuran[0]
     data = [(" / ".join(_label(b.get(d)) for d in dim), b.get(u)) for b in baris if _angka_kah(b.get(u))]
     if not data:

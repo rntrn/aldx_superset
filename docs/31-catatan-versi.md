@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.34 | **Tutorial bergambar**; ald menjawab "mulai dari mana" seketika dan ringkasan peta dibetulkan; posisi Sumber kedua di Kanvas graf dirapikan |
 | 2026.12.19.33 | **Dokumentasi siap sebar** (PDF untuk pengguna, installer, programmer); Pusat Kendali pas di layar HP |
 | 2026.12.19.32 | **Petunjuk rute** pemakaian di Panduan; Kanvas graf menyisipkan node otomatis, nyaman di ponsel, tanggal terbaca |
 | 2026.12.19.31 | **ald serba bisa**: analisa layar aktif, bikin dashboard lalu buka halaman edit, angka terbaru, saran jualan, cetak, cari & buka apa saja, gaya santai |
@@ -89,6 +90,12 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.34 · Tutorial bergambar & polesan demo
+
+- Tutorial bergambar (Panduan dan `docs\pdf\sebar\0-tutorial-bergambar.pdf`).
+- ald: "saya baru di sini, mulai dari mana" dijawab seketika; ringkasan peta titik tidak lagi menampilkan koordinat.
+- Kanvas graf: Sumber kedua ditaruh di kiri-bawah Gabung sehingga garis tidak memutar.
 
 ## 2026.12.19.33 · Dokumentasi siap sebar
 

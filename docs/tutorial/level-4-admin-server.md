@@ -113,6 +113,8 @@ gratis, maupun berbayar; yang perlu Anda atur:
 | `ringkasan_menit` | 60 | ringkasan disimpan sekian menit per pengguna & dashboard |
 | `kirim_data` (per model) | `false` untuk cloud | boleh/tidaknya angka dikirim ke model itu; pengalihan cadangan menghormatinya |
 
+![Sakelar jawaban berpola](../gambar/tutorial/t-pola.png)
+
 **Jawaban berpola** (halaman yang sama, khusus Superadmin): permintaan seperti analisa layar, omzet, cari, cetak, dan buat
 dashboard bisa dijawab tanpa model.
 
