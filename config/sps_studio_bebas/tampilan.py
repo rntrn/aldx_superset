@@ -103,7 +103,10 @@ def api_direktur():
     d = _data()
     ids = [int(x) for x in (d.get("chart_ids") if isinstance(d.get("chart_ids"), list) else []) if str(x).isdigit()]
     try:
-        return jsonify(direktur.usulkan(str(d.get("cerita") or ""), _kolom_chart(ids), g.user.username))
+        cerita = str(d.get("cerita") or "").strip()
+        if d.get("cepat") and cerita:      # seketika, tanpa model: tampil selagi AI menyusun
+            return jsonify(direktur.usulkan_kata_kunci(cerita, "Usulan cepat; AI sedang menyusun usulan yang lebih pas…"))
+        return jsonify(direktur.usulkan(cerita, _kolom_chart(ids), g.user.username))
     except ValueError as exc:
         raise alat.InputSalah(str(exc)) from None
 

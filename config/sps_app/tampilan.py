@@ -61,6 +61,20 @@ def api_versi():
     return resp
 
 
+def _boleh_ai(user) -> bool:
+    try:
+        from sps_ai.tampilan import _boleh
+        return bool(_boleh(user))
+    except Exception:  # noqa: BLE001 - gagal memeriksa: biarkan menu tampil, halaman tetap menjaga aksesnya
+        return True
+
+
+@bp.route("/tidak-tersedia")
+def tidak_tersedia():
+    from sps_tolak import halaman_tolak
+    return halaman_tolak("Akun Anda belum diberi izin untuk menu ini. Minta Admin bila Anda membutuhkannya.")
+
+
 @bp.route("/")
 def cangkang():
     from flask_login import current_user
@@ -71,7 +85,7 @@ def cangkang():
     nilai = current_app.config.get("SPS_IDENTITAS", {})
     pengguna = {"nama": " ".join(x for x in (current_user.first_name, current_user.last_name) if x) or current_user.username,
                 "username": current_user.username, "id": current_user.id, "admin": sm.is_admin(),
-                "superadmin": sps_superadmin.adalah()}
+                "superadmin": sps_superadmin.adalah(), "ai": _boleh_ai(current_user)}
     html = (FOLDER / "halaman.html").read_text(encoding="utf-8")
     return render_template_string(
         html, csrf=generate_csrf(), app_name=current_app.config.get("APP_NAME", "ALDx"),

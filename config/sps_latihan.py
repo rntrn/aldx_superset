@@ -294,3 +294,5 @@ if __name__ == "__main__":
         else:
             for h in siapkan():
                 print("OK ", h)
+            print("PERHATIAN: dataset latihan terbuka untuk semua pengguna role Gamma dan Alpha. "
+                  "Jangan pasang data latihan di server produksi.")

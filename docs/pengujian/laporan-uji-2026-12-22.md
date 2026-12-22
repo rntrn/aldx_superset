@@ -33,17 +33,25 @@ Login dan Beranda, Studio Visual, dashboard, Panduan, Pusat Kendali, tampilan te
 - Admin: 31 halaman terbuka. Moderasi ulasan menolak (403) karena khusus Superadmin, sesuai rancangan.
 - Pengguna dan Gamma: halaman Kelola, Hubungkan data, Ekstrak, Sematkan, dan Kueri Visual ditolak.
 
+## Tindak lanjut (2026.12.19.29)
+
+| Temuan | Hasil |
+|---|---|
+| 1 Batang Studio Bebas | Diperbaiki; lebar batang 154, 71, 38, 32, 26 piksel sesuai nilainya |
+| 2 Usulan AI lama | Usulan cepat tampil dalam 0,1 detik; hasil AI menyusul bila model menjawab |
+| 3 ald lambat | Tidak bisa diperbaiki di aplikasi (perangkat keras) |
+| 4 dan 5 Pesan akses | Diperbaiki; menu tanpa izin menampilkan pesan 403 |
+| 6 Menu Asisten untuk Gamma | Disembunyikan |
+| 7 Data latihan | Script memberi peringatan |
+
+Sudah diuji sesudahnya: peran Analis, Superadmin, dan Gamma di 31 halaman tanpa galat JavaScript; tampilan ponsel 390 piksel untuk Studio Bebas, Studio, Susun dashboard, Ruang Kerja, dan halaman penolakan (tidak ada luapan).
+
+### Temuan baru: model AI lokal
+
+Model bawaan (qwen 9B) sedang tidak dimuat di LM Studio; yang dimuat gemma 12B. Pada mesin ini gemma 12B gagal dengan "kehabisan memori" atau tidak selesai dalam 4 menit. Muat qwen 9B di LM Studio agar ald bisa dipakai.
+
 ## Belum diuji
 
-- Kualitas jawaban ald di tiap halaman (baru Studio Visual yang dicocokkan dengan data).
-- Peran Analis dan Superadmin lewat tampilan.
-- Tampilan ponsel untuk halaman yang baru diubah.
+- Isi jawaban ald per halaman (terhalang model di atas).
 - Pengiriman email Langganan dan Peringatan, SSO dan LDAP (tidak dikonfigurasi di mesin ini).
 - Penjelajahan hanya membuka halaman; tidak semua tombol di tiap halaman diklik.
-
-## Urutan perbaikan yang disarankan
-
-1. Temuan 4 dan 5 (pesan akses), kecil.
-2. Temuan 6, kecil.
-3. Temuan 2, sedang.
-4. Sisa rencana Fase 3 menurut jadwal (target 26 Maret 2027).

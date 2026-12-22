@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.29 | **Temuan uji dirapikan**: pesan akses yang jelas, menu Asisten sesuai izin, usulan cepat di Studio Bebas |
 | 2026.12.19.28 | Urutan tab Analisis, nomor langkah, petunjuk halaman ALDx, ald per menu |
 | 2026.12.19.27 | **ald lancar**: Batal berlaku seketika dan bisa diketik; pertanyaan berikutnya antre, tidak ditolak; model lokal menjawab tanpa mode pikir sehingga jauh lebih cepat |
 | 2026.12.19.26 | **Asisten ald**: nama & persona pendengar yang baik; konteks dan keahlian mengikuti halaman; Panduan untuk 10 halaman yang kosong; Ruang Kerja masuk navigasi |
@@ -84,6 +85,14 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.29 · Temuan uji dirapikan
+
+- Menu yang tidak diizinkan menampilkan pesan yang jelas, bukan halaman kosong atau pindah ke Beranda.
+- Menu Asisten dan Story tersembunyi untuk akun yang tidak diberi akses ald.
+- AI Direktur Kreatif menampilkan usulan cepat seketika; hasil AI menyusul.
+- Model lokal yang kehabisan memori dijelaskan dengan bahasa yang jelas.
+- Script data latihan memberi peringatan bahwa dataset latihan terbuka untuk role Gamma.
 
 ## 2026.12.19.28 · Menu lebih jelas, ald mengikuti tiap halaman
 

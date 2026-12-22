@@ -330,6 +330,9 @@ def _chat_sekali(model: ModelAI, pesan: list[dict], alat: list[dict], batas_deti
         log.warning("ALDx AI: model %s error %s: %s", model.base_url, r.status_code, r.text[:500])
         if r.status_code in (400, 422) and POLA_KONTEKS.search(r.text):
             raise GagalModel(f"Pertanyaan & riwayat terlalu panjang untuk model '{model.nama}'.", konteks_penuh=True)
+        if "bad allocation" in r.text:
+            raise GagalModel(f"Model '{model.nama}' kehabisan memori di server lokal. Muat model yang lebih kecil "
+                             "di LM Studio, atau tutup aplikasi lain.")
         if r.status_code == 400 and POLA_DIPUTUS.search(r.text):
             # LM Studio memutus permintaan saat model dibongkar/diganti atau ada permintaan lain bersamaan.
             raise GagalModel(f"Model '{model.nama}' memutus permintaan (sedang ganti model atau melayani permintaan "

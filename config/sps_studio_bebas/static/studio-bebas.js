@@ -338,7 +338,16 @@
     if (!cerita) return notif("Tulis dulu suasana atau cerita yang diinginkan.", true);
     const ids = [...new Set(S.k.objek.filter(o => o.chart_id).map(o => o.chart_id))];
     $("#minta").disabled = true; $("#infoDirektur").textContent = "Menyusun usulan…";
-    try { S.usul = await api("/studio-bebas/api/direktur", {cerita, chart_ids: ids}); tampilUsulan(); }
+    try {
+      S.usul = await api("/studio-bebas/api/direktur", {cerita, chart_ids: ids, cepat: true}); tampilUsulan();
+      const cepat = S.usul;
+      try {
+        const ai = await api("/studio-bebas/api/direktur", {cerita, chart_ids: ids});
+        if (S.usul !== cepat) return;                                     // kanvas lain sudah dimuat: abaikan
+        if (ai.mode === "ai") { S.usul = ai; tampilUsulan(); }
+        else $("#infoDirektur").textContent = "AI belum memberi usulan; usulan cepat di bawah tetap bisa dipakai.";
+      } catch (e) { if (S.usul === cepat) $("#infoDirektur").textContent = "AI belum menjawab; usulan cepat di bawah tetap bisa dipakai."; }
+    }
     catch (e) { S.usul = null; $("#usulan").replaceChildren(); $("#infoDirektur").textContent = ""; notif(e.message, true); }
     finally { $("#minta").disabled = false; }
   }
