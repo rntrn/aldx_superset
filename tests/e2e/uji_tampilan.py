@@ -320,7 +320,41 @@ def uji_alur_graf(hal: Page) -> str:
     return f"3 node tersambung dengan seret, validasi, Delete/Esc, pratinjau, profil kolom & saran AI, simpan '{nama}' & muat kembali"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf]
+def uji_node_sql(hal: Page) -> str:
+    """PK A: node SQL di kanvas graf alur data v2 -- query bebas atas node Sumber, dirujuk lewat id node sebagai nama
+    tabel, + tombol "Jalankan"; tabel di luar daftar node sumber & DDL/DML ditolak oleh server (periksa_sql)."""
+    hal.goto(f"{URL}/studio/?tab=prep")
+    f = bingkai(hal, "/studio/")
+    f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.click('#modeAlur button[data-mode="graf"]')
+    f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
+    # + SQL dari node Sumber terpilih (s1): otomatis tersambung & tercatat di node_masuk
+    f.click('#agDunia .agNode[data-id="s1"]')
+    f.click('.agTambah[data-jenis="sql"]')
+    f.wait_for_selector('#agDunia .agNode[data-id="q1"]', timeout=TUNGGU_MS)
+    tercentang = f.evaluate('() => document.querySelector("[data-sqlmasuk=\\"s1\\"]").checked')
+    periksa(tercentang, "node SQL baru tidak otomatis tersambung ke node Sumber yang terpilih")
+    masuk = f.evaluate("() => JSON.stringify(window.alurGraf.G.graf.node.find(n => n.id === 'q1').node_masuk)")
+    periksa(masuk == '["s1"]', f"node_masuk node SQL salah setelah otomatis tersambung: {masuk}")
+    # query sah (hanya merujuk s1 lewat id-nya) -> pratinjau sukses lewat API sungguhan
+    f.fill('#agProps [data-f="sql_teks"]', "SELECT 1 AS n FROM s1")
+    f.click("#agSqlJalankan")
+    f.wait_for_selector("#agTabel table.data tr", timeout=TUNGGU_MS)      # pratinjau sungguhan berhasil (lewat API, bukan validasi klien)
+    # tabel di luar daftar node sumber (node_masuk) ditolak oleh server
+    f.fill('#agProps [data-f="sql_teks"]', "SELECT 1 AS n FROM tabel_luar_graf")
+    f.click("#agSqlJalankan")
+    f.wait_for_selector('#agTabel .agKosong', timeout=TUNGGU_MS)
+    periksa("tidak ada di daftar node sumber" in f.inner_text("#agTabel"), "rujukan tabel di luar node_masuk tidak ditolak server")
+    # DDL/DML ditolak oleh server (hanya SELECT yang diizinkan)
+    f.fill('#agProps [data-f="sql_teks"]', "DROP TABLE s1")
+    f.click("#agSqlJalankan")
+    f.wait_for_selector('#agTabel .agKosong', timeout=TUNGGU_MS)
+    periksa("DDL/DML" in f.inner_text("#agTabel") or "SELECT" in f.inner_text("#agTabel"), "DDL/DML pada node SQL tidak ditolak server")
+    hal.screenshot(path=str(HASIL / "node_sql.png"))
+    return "node SQL: + otomatis tersambung ke Sumber terpilih, query sah dipratinjau, tabel di luar node_masuk & DDL/DML ditolak server"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf, uji_node_sql]
 
 
 def main() -> int:

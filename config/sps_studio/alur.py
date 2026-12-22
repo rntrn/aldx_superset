@@ -27,6 +27,16 @@ Sisi kanan gabung/union boleh berupa node apa saja (cabang: sumber, bersihkan, g
 sama boleh dipakai beberapa node (cabang) dan satu graf boleh punya beberapa hasil. Batas: 20 node per graf, dan
 `MAKS_EKSPANSI` node yang disusun per hasil (sisi yang dipakai dua kali disusun dua kali).
 
+Node sql (PK A): query SQL bebas (hanya SELECT) atas satu atau lebih node SUMBER (bukan node lain), dirujuk di
+query itu memakai id node-nya sendiri sebagai nama tabel (mis. `SELECT s1.a, s2.b FROM s1 JOIN s2 ON s1.k=s2.k`).
+    sql     "sql_teks": query SQL, "node_masuk": [id node sumber yang boleh dirujuk; sisi masuk harus persis sama]
+Sisi masuk pertama di `node_masuk` dipakai sebagai "kiri" (jalur utama, dasarnya dipakai untuk `dataset utama`);
+sisanya ditempel sebagai CTE tambahan (seperti cabang gabung/union). Validasi (tabel di luar daftar ditolak, DDL/DML
+ditolak, hanya SELECT) ada di `sps_studio.prep.periksa_sql`, dipanggil statis di sini dan lagi saat kompilasi
+(pertahanan berlapis). Kolom hasil HARUS diberi nama eksplisit (tanpa `SELECT *`); warisan hak akses kolom hanya
+dikenali untuk node sql dengan SATU sumber dan kolom yang tidak diubah nama/bentuknya (selain itu kolom dianggap
+turunan -> penyimpanan ditolak bila kolom hak akses dataset asal hilang, sama seperti langkah transformasi lain).
+
 Kompilator: tiap hasil disusun dari nol (jalur kiri dari sumber -> hasil) memakai kompilator langkah prep.py,
 satu subquery per langkah/node. Node gabung = langkah `gabung` prep.py, sehingga alur lama (satu garis)
 menghasilkan SQL IDENTIK dengan sebelumnya. Sisi kanan berupa cabang disusun rekursif sebagai
@@ -45,10 +55,10 @@ from . import prep
 
 VERSI_SKEMA = 2
 MAKS_NODE = 20
-JENIS_NODE = ("sumber", "bersihkan", "gabung", "union", "pivot", "unpivot", "hasil")
+JENIS_NODE = ("sumber", "bersihkan", "gabung", "union", "pivot", "unpivot", "sql", "hasil")
 DUA_SISI = ("gabung", "union")                 # node dengan sisi masuk kiri + kanan
 MAKS_EKSPANSI = 3 * MAKS_NODE                  # batas node yang disusun ulang per hasil (sisi yang dipakai bersama dihitung tiap pemakai)
-LANGKAH_NODE = ("gabung", "union", "pivot", "unpivot")   # bukan langkah di node bersihkan: pakai node sendiri
+LANGKAH_NODE = ("gabung", "union", "pivot", "unpivot", "sql")   # bukan langkah di node bersihkan: pakai node sendiri
 NAMA_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,19}$")
 
 
@@ -146,6 +156,23 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
                 raise alat.InputSalah(f"Sumber '{nid}' tidak boleh punya sisi masuk.")
             if int(n.get("dataset_id") or 0) <= 0:
                 raise alat.InputSalah(f"Sumber '{nid}' belum memilih dataset.")
+        elif j == "sql":
+            masuk_ids = n.get("node_masuk")
+            if not isinstance(masuk_ids, list) or not masuk_ids:
+                raise alat.InputSalah(f"Sql '{nid}' butuh minimal satu node sumber di 'node_masuk'.")
+            if len(set(masuk_ids)) != len(masuk_ids):
+                raise alat.InputSalah(f"Sql '{nid}': node_masuk tidak boleh berisi id yang sama dua kali.")
+            for mid in masuk_ids:
+                if mid not in node:
+                    raise alat.InputSalah(f"Sql '{nid}': node_masuk '{mid}' tidak ada.")
+                if node[mid]["jenis"] != "sumber":
+                    raise alat.InputSalah(f"Sql '{nid}': node_masuk '{mid}' harus berjenis sumber.")
+            if {a for a, _ in m} != set(masuk_ids) or len(m) != len(masuk_ids):
+                raise alat.InputSalah(f"Sql '{nid}': sisi masuk harus persis sama dengan node_masuk.")
+            try:
+                prep.periksa_sql(str(n.get("sql_teks") or ""), set(masuk_ids))
+            except alat.InputSalah as exc:
+                raise alat.InputSalah(f"Sql '{nid}': {exc}") from exc
         elif j in DUA_SISI:
             if len(m) != 2 or {s for _, s in m} != {"kiri", "kanan"}:
                 raise alat.InputSalah(f"{j.capitalize()} '{nid}' harus menerima tepat 2 sisi masuk: kiri dan kanan.")
@@ -241,7 +268,12 @@ def _jalur(ind: dict, nid: str) -> tuple[int, list[dict], int]:
         if n["jenis"] == "sumber":
             break
         masuk = ind["masuk"][sekarang]
-        kiri = next((a for a, s in masuk if s == "kiri"), None) if n["jenis"] in DUA_SISI else masuk[0][0]
+        if n["jenis"] in DUA_SISI:
+            kiri = next((a for a, s in masuk if s == "kiri"), None)
+        elif n["jenis"] == "sql":
+            kiri = n["node_masuk"][0]                 # sisi masuk pertama = jalur utama (kiri); sisanya cabang
+        else:
+            kiri = masuk[0][0]
         rantai.append(n)
         sekarang = kiri
     langkah: list[dict] = []
@@ -267,6 +299,10 @@ def _jalur(ind: dict, nid: str) -> tuple[int, list[dict], int]:
         elif j == "unpivot":
             langkah.append({"jenis": "unpivot", "tetap": n.get("tetap") or [], "kolom": n.get("kolom") or [],
                             "nama_kolom": n.get("nama_kolom"), "nama_nilai": n.get("nama_nilai"), "tipe": n.get("tipe")})
+        elif j == "sql":
+            masuk_ids = n["node_masuk"]
+            langkah.append({"jenis": "sql", "sql_teks": str(n.get("sql_teks") or ""),
+                            "utama_alias": masuk_ids[0], "cabangs": list(masuk_ids[1:])})
     return int(ind["node"][sekarang]["dataset_id"]), langkah, len(rantai) + 1
 
 
@@ -301,6 +337,9 @@ def _alur_node(t, ind: dict, nid: str, pakai_rls: bool, anggaran: list[int], cab
         if "cabang" in l:
             sisa = {k: v for k, v in l.items() if k != "cabang"}
             jadi.append({**sisa, "_cabang": _alur_node(t, ind, l["cabang"], pakai_rls, anggaran, True)})
+        elif "cabangs" in l:
+            sisa = {k: v for k, v in l.items() if k != "cabangs"}
+            jadi.append({**sisa, "_cabangs": {mid: _alur_node(t, ind, mid, pakai_rls, anggaran, True) for mid in l["cabangs"]}})
         else:
             jadi.append(l)
     ds = alat._dataset(utama) if cabang else t

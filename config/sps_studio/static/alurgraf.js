@@ -1,6 +1,8 @@
 /* =============================================================================
-   Studio Visual — KANVAS ALUR DATA v2 (Fase 3, PK 3.8 + 3.9)
-     Node (sumber, bersihkan, gabung, union, pivot, unpivot, hasil) + sisi yang disambung dengan seret.
+   Studio Visual — KANVAS ALUR DATA v2 (Fase 3, PK 3.8 + 3.9; PK A: node sql)
+     Node (sumber, bersihkan, gabung, union, pivot, unpivot, sql, hasil) + sisi yang disambung dengan seret.
+     Node sql: query SQL bebas (hanya SELECT) atas satu/lebih node Sumber, dirujuk sebagai id node-nya sendiri;
+     validasi (tabel di luar node_masuk, DDL/DML) di server (prep.periksa_sql), lihat docs/35.
      Panel properti juga menampilkan profil kolom & saran AI pembersihan untuk node terpilih (PK 3.9):
      saran tidak pernah dipasang otomatis, hanya diusulkan untuk diterima (jadi langkah `bersihkan` baru) atau ditolak.
      API: POST /studio/api/alur/pratinjau | POST /studio/api/alur/simpan | GET /studio/api/alur/muat
@@ -12,8 +14,8 @@
 
 (() => {
   const W = 176, H = 58, MAKS_NODE = 20, MAKS_NILAI_PIVOT = 30;
-  const JENIS = {sumber: "Sumber", bersihkan: "Bersihkan", gabung: "Gabung", union: "Union", pivot: "Pivot", unpivot: "Unpivot", hasil: "Hasil"};
-  const AWALAN = {sumber: "s", bersihkan: "b", gabung: "g", union: "u", pivot: "p", unpivot: "v", hasil: "h"};
+  const JENIS = {sumber: "Sumber", bersihkan: "Bersihkan", gabung: "Gabung", union: "Union", pivot: "Pivot", unpivot: "Unpivot", sql: "SQL", hasil: "Hasil"};
+  const AWALAN = {sumber: "s", bersihkan: "b", gabung: "g", union: "u", pivot: "p", unpivot: "v", sql: "q", hasil: "h"};
   const LANGKAH = {pilih: "Pilih kolom", ganti_nama: "Ganti nama", ubah_tipe: "Ubah tipe", bersihkan: "Bersihkan",
                    filter: "Filter baris", hitung: "Kolom hitung", agregasi: "Agregasi"};
   const OP = ["==", "!=", ">", "<", ">=", "<=", "IN", "NOT IN", "LIKE", "KOSONG", "TIDAK KOSONG"];
@@ -27,7 +29,7 @@
   const node = id => G.graf.node.find(n => n.id === id);
   const masukKe = id => G.graf.sisi.filter(e => e.ke === id);
   const dua = n => n.jenis === "gabung" || n.jenis === "union";
-  const slot = n => dua(n) ? ["kiri", "kanan"] : (n.jenis === "sumber" ? [] : [null]);
+  const slot = n => dua(n) ? ["kiri", "kanan"] : (n.jenis === "sumber" ? [] : (n.jenis === "sql" ? (n.node_masuk || []) : [null]));
   const dataset = id => Studio.awal.dataset.find(d => d.id === Number(id));
   const namaDs = id => dataset(id)?.nama || `dataset ${id}`;
   const nilaiKetik = v => { const t = String(v ?? "").trim(); return t !== "" && !isNaN(Number(t)) ? Number(t) : t; };
@@ -56,6 +58,7 @@
       union: () => ({semua: true}),
       pivot: () => ({kelompok: [], kolom: "", nilai: [], ukuran: {kolom: "", agg: "SUM"}}),
       unpivot: () => ({tetap: [], kolom: [], nama_kolom: "atribut", nama_nilai: "nilai", tipe: "teks"}),
+      sql: () => ({sql_teks: "", node_masuk: []}),
       hasil: () => ({nama: ""}),
     }[jenis]();
   }
@@ -78,6 +81,7 @@
   function hapusNode(id) {
     G.graf.node = G.graf.node.filter(n => n.id !== id);
     G.graf.sisi = G.graf.sisi.filter(e => e.dari !== id && e.ke !== id);
+    G.graf.node.forEach(n => { if (n.jenis === "sql" && (n.node_masuk || []).includes(id)) n.node_masuk = n.node_masuk.filter(x => x !== id); });
     if (G.pilih === id) G.pilih = null;
     G.sisiPilih = null;
     if (G.profil?.node === id) G.profil = null;
@@ -99,6 +103,11 @@
       const terisi = masukKe(ke).map(e => e.sisi);
       sisi = sisi || (!terisi.includes("kiri") ? "kiri" : (!terisi.includes("kanan") ? "kanan" : "kanan"));
       G.graf.sisi = G.graf.sisi.filter(e => !(e.ke === ke && e.sisi === sisi));
+    } else if (b.jenis === "sql") {
+      if (a.jenis !== "sumber") return tolak("Node SQL hanya menerima sisi masuk dari node Sumber.");
+      if ((b.node_masuk || []).includes(dari)) return tolak("Sumber ini sudah dipakai di node SQL ini.");
+      b.node_masuk = [...(b.node_masuk || []), dari];
+      sisi = dari;
     } else {
       sisi = undefined;
       G.graf.sisi = G.graf.sisi.filter(e => e.ke !== ke);
@@ -106,6 +115,15 @@
     G.graf.sisi.push(sisi ? {dari, ke, sisi} : {dari, ke});
     if (!diam) ubah();
     return null;
+  }
+  /** Hapus satu sisi (lewat index-nya di G.graf.sisi); jaga node_masuk node sql tujuan tetap sinkron. */
+  function hapusSisi(i) {
+    const e = G.graf.sisi[i];
+    if (e) {
+      const b = node(e.ke);
+      if (b && b.jenis === "sql") b.node_masuk = (b.node_masuk || []).filter(x => x !== e.dari);
+    }
+    G.graf.sisi.splice(i, 1);
   }
 
   /* ---------- Validasi di sisi klien (cermin alur.periksa; server tetap yang menentukan) ---------- */
@@ -122,6 +140,13 @@
         if (!dataset(n.dataset_id)) tambah(n.id, `${nm}: pilih dataset.`);
       } else if (dua(n)) {
         if (m.length !== 2 || new Set(m.map(e => e.sisi)).size !== 2) tambah(n.id, `${nm}: harus menerima tepat 2 sisi masuk (kiri dan kanan).`);
+      } else if (j === "sql") {
+        const ingin = n.node_masuk || [];
+        if (!ingin.length) tambah(n.id, `${nm}: pilih minimal satu node Sumber.`);
+        else if (new Set(ingin).size !== ingin.length) tambah(n.id, `${nm}: ada node sumber dipakai dua kali.`);
+        else if (m.length !== ingin.length || !ingin.every(w => m.some(e => e.dari === w))) tambah(n.id, `${nm}: sambungan belum sesuai node sumber yang dipilih.`);
+        ingin.forEach(w => { const wn = idx[w]; if (!wn || wn.jenis !== "sumber") tambah(n.id, `${nm}: '${w}' harus node Sumber.`); });
+        if (!String(n.sql_teks || "").trim()) tambah(n.id, `${nm}: isi query SQL.`);
       } else if (m.length !== 1) tambah(n.id, `${nm}: harus menerima tepat 1 sisi masuk (sekarang ${m.length}).`);
       if (j === "gabung" && !(n.kunci || []).length) tambah(n.id, `${nm}: tentukan minimal satu pasangan kolom kunci.`);
       if (j === "gabung" && (n.kunci || []).some(k => !k.kiri || !k.kanan)) tambah(n.id, `${nm}: ada pasangan kunci yang belum lengkap.`);
@@ -210,9 +235,18 @@
     union: () => n.semua === false ? "UNION (tanpa duplikat)" : "UNION ALL",
     pivot: () => n.kolom ? `kolom ${n.kolom}` : "belum diatur",
     unpivot: () => `${(n.kolom || []).length} kolom jadi baris`,
+    sql: () => `${(n.node_masuk || []).length} sumber`,
     hasil: () => n.nama || "(belum bernama)",
   }[n.jenis])();
-  const titikMasuk = (n, sisi) => ({x: n.x, y: n.y + H * (dua(n) ? (sisi === "kanan" ? 0.72 : 0.28) : 0.5)});
+  const fracMasuk = (n, sisi) => {
+    if (dua(n)) return sisi === "kanan" ? 0.72 : 0.28;
+    if (n.jenis === "sql") {
+      const daftar = n.node_masuk || [], i = daftar.indexOf(sisi), total = Math.max(1, daftar.length);
+      return total === 1 ? 0.5 : 0.15 + (Math.max(0, i) / (total - 1)) * 0.7;
+    }
+    return 0.5;
+  };
+  const titikMasuk = (n, sisi) => ({x: n.x, y: n.y + H * fracMasuk(n, sisi)});
   const titikKeluar = n => ({x: n.x + W, y: n.y + H / 2});
   const kurva = (a, b) => { const d = Math.max(50, Math.abs(b.x - a.x) / 2); return `M${a.x},${a.y} C${a.x + d},${a.y} ${b.x - d},${b.y} ${b.x},${b.y}`; };
 
@@ -226,7 +260,7 @@
     $("#agSkala").style.width = lebar * G.zoom + "px"; $("#agSkala").style.height = tinggi * G.zoom + "px";
     wadah.style.width = lebar + "px"; wadah.style.height = tinggi + "px"; wadah.style.transform = `scale(${G.zoom})`;
     const simpul = G.graf.node.map(n => {
-      const masuk = slot(n).map(s => `<span class="agPort masuk" data-sisi="${s || ""}" style="top:${H * (dua(n) ? (s === "kanan" ? 0.72 : 0.28) : 0.5) - 7}px" title="${s ? `Sisi masuk ${s}` : "Sisi masuk"}"></span>`).join("");
+      const masuk = slot(n).map(s => `<span class="agPort masuk" data-sisi="${esc(s || "")}" style="top:${H * fracMasuk(n, s) - 7}px" title="${esc(s ? `Sisi masuk ${s}` : "Sisi masuk")}"></span>`).join("");
       const keluar = n.jenis === "hasil" ? "" : `<span class="agPort keluar" style="top:${H / 2 - 7}px" title="Seret dari sini ke sisi masuk node lain"></span>`;
       const tanda = berGalat.has(n.id) ? " galat" : (berPeringatan.has(n.id) ? " peringatan" : "");
       const sel = G.pilih === n.id;
@@ -411,7 +445,16 @@
       const db = lain ? dataset(lain.dataset_id).database_id : null;
       const pilihan = Studio.awal.dataset.filter(d => db === null || d.database_id === db);
       isi = baris("Dataset", `<select data-f="dataset_id"><option value="">Pilih dataset…</option>${pilihan.map(d => `<option value="${d.id}" ${d.id === Number(n.dataset_id) ? "selected" : ""}>${esc(d.nama)}</option>`).join("")}</select>`) +
-        (lain ? `<p class="ket">Hanya dataset di database yang sama dengan sumber lain yang bisa dipakai.</p>` : "");
+        (lain ? `<p class="ket">Hanya dataset di database yang sama dengan sumber lain yang bisa dipakai.</p>` : "") +
+        (dataset(n.dataset_id) ? `<button type="button" class="kecil" id="agBuatChart">Buat chart dari sini</button>` : "");
+    } else if (n.jenis === "sql") {
+      const sumberLain = G.graf.node.filter(x => x.jenis === "sumber" && x.id !== n.id);
+      isi = baris("Node sumber dipakai", sumberLain.length
+          ? `<div class="agCek">${sumberLain.map(x => `<label><input type="checkbox" data-sqlmasuk="${esc(x.id)}" ${(n.node_masuk || []).includes(x.id) ? "checked" : ""}> ${esc(x.id)} · ${esc(namaDs(x.dataset_id))}</label>`).join("")}</div>`
+          : `<span class="ket">Belum ada node Sumber di alur ini.</span>`) +
+        baris("Query SQL", `<textarea data-f="sql_teks" rows="6" spellcheck="false" style="font-family:monospace">${esc(n.sql_teks || "")}</textarea>`) +
+        `<p class="ket">Rujuk node sumber di atas sebagai nama tabel persis id-nya (mis. <code>${esc((n.node_masuk || [])[0] || "s1")}</code>). Hanya SELECT yang diizinkan; tabel di luar daftar di atas ditolak, begitu juga DDL/DML. Kolom hasil wajib diberi nama eksplisit (tanpa <code>SELECT *</code>).</p>` +
+        `<button type="button" class="kedua" id="agSqlJalankan">Jalankan</button>`;
     } else if (n.jenis === "bersihkan") {
       isi = `<div class="agLangkah" role="list">${(n.langkah || []).map((l, i) => `<div class="agLs ${G.buka === i ? "buka" : ""}" role="listitem">
           <button type="button" class="agLsKepala" data-buka="${i}" aria-expanded="${G.buka === i}"><b>${i + 1}. ${esc(LANGKAH[l.jenis] || l.jenis)}</b><span class="ket">${esc(ringkasLangkah(l))}</span></button>
@@ -421,8 +464,8 @@
     } else {
       isi = medanHtml(n, spesifikasi(n, kol), kol);
     }
-    // sisi masuk lewat pilihan (alternatif papan ketik untuk menyeret)
-    const sisiMasuk = slot(n).map(s => {
+    // sisi masuk lewat pilihan (alternatif papan ketik untuk menyeret); node sql punya kontrol sendiri (checkbox) di atas
+    const sisiMasuk = n.jenis === "sql" ? "" : slot(n).map(s => {
       const sekarang = masukKe(n.id).find(e => (e.sisi || null) === s)?.dari || "";
       const calon = G.graf.node.filter(x => x.id !== n.id && x.jenis !== "hasil" && !mencapai(n.id, x.id));
       return baris(`Masuk${s ? " " + s : ""}`, `<select data-masuk="${s || ""}"><option value="">(belum tersambung)</option>${calon.map(x => `<option value="${esc(x.id)}" ${x.id === sekarang ? "selected" : ""}>${esc(`${x.id} · ${JENIS[x.jenis]}`)}</option>`).join("")}</select>`);
@@ -444,7 +487,26 @@
       if (sel.value) { const galat = sambungkan(sel.value, n.id, s, true); if (galat) Studio.notif(esc(galat), true); }
       ubah();
     });
-    if (n.jenis === "sumber") { $('[data-f="dataset_id"]', p).onchange = e => { n.dataset_id = Number(e.target.value) || null; ubah({tanpaProps: true}); }; return; }
+    if (n.jenis === "sumber") {
+      $('[data-f="dataset_id"]', p).onchange = e => { n.dataset_id = Number(e.target.value) || null; ubah({tanpaProps: true}); };
+      $("#agBuatChart")?.addEventListener("click", () => bukaChartDariDataset(n.dataset_id));
+      return;
+    }
+    if (n.jenis === "sql") {
+      $$("[data-sqlmasuk]", p).forEach(cb => cb.onchange = () => {
+        const sid = cb.dataset.sqlmasuk;
+        if (cb.checked) {
+          if (!(n.node_masuk || []).includes(sid)) { n.node_masuk = [...(n.node_masuk || []), sid]; G.graf.sisi.push({dari: sid, ke: n.id, sisi: sid}); }
+        } else {
+          n.node_masuk = (n.node_masuk || []).filter(x => x !== sid);
+          G.graf.sisi = G.graf.sisi.filter(e => !(e.ke === n.id && e.dari === sid));
+        }
+        ubah();
+      });
+      $('[data-f="sql_teks"]', p).oninput = e => { n.sql_teks = e.target.value; renderValidasi(); gambar(); };
+      $("#agSqlJalankan").onclick = () => ubah({tanpaProps: true});
+      return;
+    }
     if (n.jenis === "bersihkan") {
       $("#agTambahLs").onchange = e => {
         const k = e.target.value; if (!k) return;
@@ -657,7 +719,7 @@
       return;
     }
     if (e.key === "Delete" || e.key === "Backspace") {
-      if (G.sisiPilih !== null) { G.graf.sisi.splice(G.sisiPilih, 1); G.sisiPilih = null; e.preventDefault(); ubah(); return; }
+      if (G.sisiPilih !== null) { hapusSisi(G.sisiPilih); G.sisiPilih = null; e.preventDefault(); ubah(); return; }
       if (G.pilih) { e.preventDefault(); hapusNode(G.pilih); }
       return;
     }
@@ -685,8 +747,10 @@
       const j = semua ? await Studio.api("/studio/api/alur/simpan", {graf: subgrafSimpan(null), semua: true})
                       : await Studio.api("/studio/api/alur/simpan", {graf: subgrafSimpan(sel.id), hasil: sel.id, nama: sel.nama});
       const daftarSimpan = semua ? j.hasil : [j];
-      Studio.notif(`Dataset <b>${daftarSimpan.map(x => esc(x.nama)).join(", ")}</b> tersimpan. Hak akses semua sumber diwariskan.`);
+      Studio.notif(`Dataset <b>${daftarSimpan.map(x => esc(x.nama)).join(", ")}</b> tersimpan. Hak akses semua sumber diwariskan.`
+        + (daftarSimpan.length === 1 ? ` <a href="#" id="agBukaChartHasil">Buat chart dari dataset ini</a>` : ""));
       await Studio.segarkanDataset(); isiMuat();      // memperbarui Studio.awal.dataset + pilihan dataset di semua tab
+      if (daftarSimpan.length === 1) { const id = daftarSimpan[0].id; $("#agBukaChartHasil").onclick = ev => { ev.preventDefault(); bukaChartDariDataset(id); }; }
     } catch (e) { Studio.notif(esc(e.message), true); galatDariServer(e.message, "simpan"); }
     tombolSimpan();
   }
@@ -714,6 +778,12 @@
     const sel = $("#agMuatPilih"), nilai = sel.value;
     sel.innerHTML = `<option value="">Muat dari dataset…</option>` + Studio.awal.dataset.map(d => `<option value="${d.id}">${esc(d.nama)}</option>`).join("");
     sel.value = nilai;
+  }
+  /** Lompat ke tab Kueri Visual (lembar kerja) dengan dataset ini sudah terpasang (mis. dari node Sumber/Hasil tersimpan). */
+  function bukaChartDariDataset(id) {
+    if (!id) return;
+    $('nav.tab button[data-tab="lembar"]').click();
+    Studio.lembar.gantiDataset(id);
   }
 
   /* ---------- Mode & kerangka ---------- */

@@ -15,6 +15,7 @@ Alur disimpan sebagai graf: daftar `node` dan daftar `sisi`.
 | `union` | `semua` (UNION ALL bila bukan `false`), `tipe` ({kolom: teks/angka/tanggal}) | tepat 2: `kiri` lalu `kanan` |
 | `pivot` | `kelompok`, `kolom` (kolom pivot), `nilai` (1-30 nilai jadi kolom baru), `ukuran` ({kolom, agg}) | 1 |
 | `unpivot` | `tetap`, `kolom` (dilebur jadi baris), `nama_kolom`, `nama_nilai`, `tipe` | 1 |
+| `sql` (PK A) | `sql_teks` (query bebas, hanya `SELECT`), `node_masuk` (id node sumber yang boleh dirujuk sebagai nama tabel) | N (persis `node_masuk`, tanpa label kiri/kanan) |
 | `hasil` | `nama` | 1 (tanpa sisi keluar) |
 
 Aturan: asiklik, maksimal 20 node, semua sumber satu database, id node unik, nama hasil unik. Satu graf boleh punya
@@ -38,6 +39,45 @@ Tiap hasil disusun dari nol: telusuri sisi kiri ke hulu, ubah tiap node menjadi 
 (gabung = langkah `gabung`), lalu jalankan `prep.lanjutkan`. Satu subquery per langkah. Karena memakai kompilator
 langkah yang sama, SQL alur lama **identik** (diuji di `alur_uji.py`, dijalankan `sps_uji.py`). Hak akses
 (`klausa_akses`, `aturan_salinan`) memakai `Alur.asal`/`Alur.gabung` yang sama, sehingga hasil mewarisi aturan semua sumber.
+
+## Node sql (PK A)
+
+Query SQL bebas (hanya `SELECT`) atas satu atau lebih node **sumber** yang sudah ada di graf (bukan node lain), dirujuk
+di query itu memakai id node-nya sendiri sebagai nama tabel, mis.:
+
+```sql
+SELECT s1.kd_cabang, s2.nm_cabang FROM s1 JOIN s2 ON s1.kd_cabang = s2.kd_cabang
+```
+
+- Sisi masuk pertama di `node_masuk` dipakai sebagai jalur utama (dataset utama kompilator, sama seperti node lain);
+  sisanya ditempel sebagai CTE tambahan — mengikuti pola **cabang** kanan gabung/union (PK 3.3). Node sql bisa diikuti
+  node lain (mis. `bersihkan`) seperti node biasa, dan sisi masuknya hanya boleh berasal dari node `sumber` (bukan
+  hasil node lain) supaya kompilator tidak perlu menelusuri cabang bertingkat untuk query bebas.
+- **Validasi berlapis** (`prep.periksa_sql`, dipanggil statis di `alur.periksa()` DAN lagi saat kompilasi — pertahanan
+  berlapis, bukan percaya satu jalur saja): tolak lebih dari satu pernyataan, komentar SQL, apa pun selain `SELECT`
+  (DDL/DML apa pun lewat `DILARANG_SQL`: `INSERT`/`UPDATE`/`DELETE`/`DROP`/`ALTER`/`TRUNCATE`/`CREATE`/`MERGE`/`GRANT`/dst.),
+  dan rujukan tabel (`exp.Table`) di luar `node_masuk` (skema/katalog lain juga ditolak). Kolom hasil wajib diberi nama
+  eksplisit lewat SELECT list (`SELECT *` ditolak) supaya kolom keluaran selalu diketahui statis tanpa menjalankan query.
+- Dijalankan sebagai dataset virtual lewat jalur Superset yang sudah kena RLS (`_dasar_rls`/`_dasar_mentah`, sama dengan
+  node lain) — **bukan** koneksi database mentah: `WITH <alias_node_masuk1> AS (<query RLS sumber 1>), ... <query pengguna>`.
+- **Hak akses**: kolom hasil dianggap TURUNAN (`asal = None`, sama seperti kolom hasil `hitung`/`ubah_tipe`) KECUALI node
+  sql hanya memakai SATU sumber dan kolom itu dipilih apa adanya (kolom polos, boleh diberi alias, tanpa fungsi/cast) —
+  baru dikenali sebagai passthrough (`prep._passthrough_sql`) dan ikut mewarisi hak akses seperti biasa. Node sql dengan
+  dua sumber atau lebih SELALU dianggap turunan untuk sumber tambahannya: penyimpanan sebagai dataset ditolak bila kolom
+  hak akses sumber tambahan itu hilang dari hasil, lewat mekanisme `Alur.gabung` yang sama dengan cabang gabung/union
+  (lihat "Hak akses pada cabang" di atas) — konservatif dengan sengaja, bukan bug.
+- Kanvas: tipe node "SQL" (`+ SQL`), daftar centang node Sumber dipakai (`node_masuk`, otomatis menjaga sisi graf tetap
+  sinkron lewat `sambungkan`/`hapusSisi`) + textarea monospace + tombol **Jalankan** (mengetik hanya memperbarui validasi
+  struktur; isi query baru benar-benar dipratinjau lewat API saat tombol ditekan atau node dipilih lagi, supaya query
+  yang sedang diketik tidak dijalankan berulang-ulang).
+- **"Buat chart dari sini"**: tombol di panel properti node Sumber (dataset sudah ada) dan tautan di notifikasi setelah
+  **Simpan hasil** berhasil (termasuk hasil yang melalui node sql) melompat ke tab Kueri Visual dengan dataset itu
+  terpasang (`Studio.lembar.gantiDataset`, pola yang sama dengan link "Buat grafik dari dataset ini" di Persiapan data
+  klasik, `prep.js`). Kueri Visual tetap satu-satunya pembuat chart visual — tombol ini hanya melompat, tidak menduplikasi
+  logikanya di Kanvas graf.
+- **Format .ald**: tidak perlu kode baru — `sps_berkas/alur.py` hanya memetakan ulang `dataset_id` node `sumber` saat
+  impor; `sql_teks`/`node_masuk` merujuk id node (stabil lintas server), bukan id dataset, jadi ikut terekspor/terimpor
+  apa adanya secara generik (dibuktikan uji bolak-balik di `alur_uji._uji_berkas`).
 
 ## Belum dikerjakan (paket berikut)
 

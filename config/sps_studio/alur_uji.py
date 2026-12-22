@@ -88,11 +88,12 @@ def jalankan() -> str:
     if alur.urutan_topologis(g)[0] != "s1" or alur.urutan_topologis(g)[-1] != "h1":
         raise RuntimeError("urutan topologis salah")
     n3 = _uji_node()
+    n3b = _uji_node_sql()
     n4 = _uji_api()
     n5 = _uji_profil()
     n6 = _uji_saran()
     n7 = _uji_berkas()
-    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}; {n5}; {n6}; {n7}"
+    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n3b}; {n4}; {n5}; {n6}; {n7}"
 
 
 # --- PK 3.3: cabang kanan, union, pivot, unpivot ---------------------------------------------------
@@ -101,11 +102,17 @@ class _Kol:
         self.column_name, self.is_active, self.expression = nama, True, None
 
 
+class _DbTiruan:
+    def get_dialect(self):
+        return None            # dialek generik: cukup untuk menyusun teks SQL (node sql) tanpa database Superset
+
+
 class _Ds:
     """Dataset tiruan: cukup untuk jalur data mentah (pakai_rls=False) tanpa database Superset."""
     def __init__(self, id_, kolom):
         self.id, self.database_id, self.table_name, self.schema, self.sql, self.catalog = id_, 1, f"t{id_}", None, None, None
         self.columns = [_Kol(k) for k in kolom]
+        self.database = _DbTiruan()
 
 
 DS = {1: ["kd", "total", "tgl"], 7: ["KD", "NM"], 8: ["kd", "tag"], 9: ["KD", "total"]}
@@ -304,6 +311,66 @@ def _uji_node() -> str:
     a2, _, b2 = _jalankan(ganda, "h2", t=9)
     _yakin(a2.kolom == ["KD", "total"] and len(b2) == 2, "hasil kedua dari cabang bersama salah")
     return "gabung cabang (bersarang), union, pivot, unpivot dijalankan di SQLite + RLS cabang/union + batas ekspansi"
+
+
+# --- PK A: node sql (query bebas atas node sumber, dirujuk lewat id node sebagai nama tabel) -----------
+def _uji_node_sql() -> str:
+    s1 = {"id": "s1", "jenis": "sumber", "dataset_id": 1}
+    s7 = {"id": "s7", "jenis": "sumber", "dataset_id": 7}
+    h = {"id": "h1", "jenis": "hasil", "nama": "hasil"}
+
+    # (a) satu sumber: filter + ganti nama lewat SQL bebas; kolom yang tidak diubah tetap mewarisi asal (passthrough)
+    q1 = {"id": "q1", "jenis": "sql", "node_masuk": ["s1"], "sql_teks": "SELECT kd, total AS jumlah FROM s1 WHERE total > 5"}
+    graf = _graf([s1, q1, h], [{"dari": "s1", "ke": "q1"}, {"dari": "q1", "ke": "h1"}])
+    a, sql, baris = _jalankan(graf)
+    _yakin(a.kolom == ["kd", "jumlah"] and sorted(baris) == [("A", 10), ("B", 20)], f"sql node satu sumber salah: {baris}")
+    _yakin(a.asal == {"kd": "kd", "jumlah": "total"}, f"asal node sql (passthrough kolom apa adanya) salah: {a.asal}")
+
+    # (b) dua sumber: gabung lewat SQL bebas, dirujuk sebagai id node masing-masing; tanpa passthrough (turunan semua)
+    q2 = {"id": "q2", "jenis": "sql", "node_masuk": ["s1", "s7"],
+          "sql_teks": "SELECT s1.kd AS kd, s7.NM AS nama FROM s1 JOIN s7 ON s1.kd = s7.KD"}
+    graf2 = _graf([s1, s7, q2, h], [{"dari": "s1", "ke": "q2"}, {"dari": "s7", "ke": "q2"}, {"dari": "q2", "ke": "h1"}])
+    a, sql, baris = _jalankan(graf2)
+    _yakin(a.kolom == ["kd", "nama"] and sorted(baris) == [("A", "Alfa"), ("A", "Alfa"), ("B", "Beta")], f"sql node dua sumber salah: {baris}")
+    _yakin(a.asal == {"kd": None, "nama": None}, f"sql node dua sumber: kolom harus turunan (tanpa passthrough): {a.asal}")
+    _yakin(a.gabung == [(7, "inner", {})], f"sql node dua sumber: cabang tambahan harus tercatat sebagai gabung: {a.gabung}")
+
+    # (c) kolom akses sisi tambahan (sumber 7) yang tidak dipertahankan apa adanya -> ditolak saat pemetaan hak akses
+    class _K:
+        table_name = "t7"
+    try:
+        prep._petakan(_K, {"cabang": "NM"}, a.asal, lambda k: prep.asal_kanan(7, k))
+    except alat.InputSalah:
+        pass
+    else:
+        raise RuntimeError("sql node dua sumber: kolom akses sisi tambahan yang tidak dipertahankan harus ditolak")
+
+    # (d) sql node BUKAN simpul akhir: diikuti langkah bersihkan biasa
+    q3 = {"id": "q3", "jenis": "sql", "node_masuk": ["s1"], "sql_teks": "SELECT kd, total FROM s1"}
+    b3 = {"id": "b3", "jenis": "bersihkan", "langkah": [{"jenis": "filter", "kolom": "total", "op": ">", "nilai": 10}]}
+    graf3 = _graf([s1, q3, b3, h], [{"dari": "s1", "ke": "q3"}, {"dari": "q3", "ke": "b3"}, {"dari": "b3", "ke": "h1"}])
+    a, sql, baris = _jalankan(graf3)
+    _yakin(a.kolom == ["kd", "total"] and baris == [("B", 20)], f"sql node diikuti bersihkan salah: {baris}")
+
+    # (e) validasi: tabel di luar node_masuk, DDL/DML, node_masuk dobel, node_masuk bukan sumber, sisi masuk tak sesuai
+    _salah(_graf([s1, {"id": "q4", "jenis": "sql", "node_masuk": ["s1"], "sql_teks": "SELECT a FROM zzz"}, h],
+                 [{"dari": "s1", "ke": "q4"}, {"dari": "q4", "ke": "h1"}]), "tidak ada di daftar node sumber")
+    _salah(_graf([s1, {"id": "q5", "jenis": "sql", "node_masuk": ["s1"], "sql_teks": "DROP TABLE s1"}, h],
+                 [{"dari": "s1", "ke": "q5"}, {"dari": "q5", "ke": "h1"}]), "DDL/DML")
+    _salah(_graf([s1, {"id": "q6", "jenis": "sql", "node_masuk": ["s1"], "sql_teks": "SELECT a FROM s1; DROP TABLE s1"}, h],
+                 [{"dari": "s1", "ke": "q6"}, {"dari": "q6", "ke": "h1"}]), "satu pernyataan")
+    _salah(_graf([s1, {"id": "q7", "jenis": "sql", "node_masuk": ["s1"], "sql_teks": "SELECT * FROM s1"}, h],
+                 [{"dari": "s1", "ke": "q7"}, {"dari": "q7", "ke": "h1"}]), "tanpa SELECT *")
+    _salah(_graf([s1, {"id": "q8", "jenis": "sql", "node_masuk": ["s1", "s1"], "sql_teks": "SELECT kd FROM s1"}, h],
+                 [{"dari": "s1", "ke": "q8"}, {"dari": "q8", "ke": "h1"}]), "dua kali")
+    b9 = {"id": "b9", "jenis": "bersihkan", "langkah": []}
+    _salah(_graf([s1, b9, {"id": "q9", "jenis": "sql", "node_masuk": ["b9"], "sql_teks": "SELECT kd FROM b9"}, h],
+                 [{"dari": "s1", "ke": "b9"}, {"dari": "b9", "ke": "q9"}, {"dari": "q9", "ke": "h1"}]), "harus berjenis sumber")
+    _salah(_graf([s1, {"id": "q10", "jenis": "sql", "node_masuk": ["s1"], "sql_teks": "SELECT kd FROM s1"}, h], []),
+           "sisi masuk harus persis sama")
+    _salah(_graf([s1, {"id": "q11", "jenis": "sql", "node_masuk": [], "sql_teks": "SELECT kd FROM s1"}, h],
+                 [{"dari": "s1", "ke": "q11"}, {"dari": "q11", "ke": "h1"}]), "minimal satu node sumber")
+    return "node sql (PK A): satu & dua sumber dijalankan di SQLite (passthrough akses hanya satu sumber), tabel/DDL/dobel/bukan-sumber/sisi ditolak"
 
 
 # --- PK 3.7: lapisan API (pilih node/hasil, muat) ---------------------------------------------------
@@ -550,6 +617,14 @@ def _uji_berkas() -> str:
         selesai = alur_berkas.impor(isi, None, {"s1": 1}, "tester")
         _yakin(selesai["selesai"] is True and selesai["graf"] == graf,
                f"impor-ekspor tidak identik: {selesai['graf']} vs {graf}")
+
+        # 3b. node sql (PK A) ikut bolak-balik identik: sql_teks/node_masuk tidak disentuh (rujuk id node, bukan dataset_id)
+        qsql = {"id": "q1", "jenis": "sql", "node_masuk": ["s1"], "sql_teks": "SELECT kd FROM s1"}
+        graf_sql = _graf([s1, qsql, h1], [{"dari": "s1", "ke": "q1"}, {"dari": "q1", "ke": "h1"}])
+        _, isi_sql, _ = alur_berkas.ekspor(graf_sql, "alur sql", "tester")
+        selesai_sql = alur_berkas.impor(isi_sql, None, {"s1": 1}, "tester")
+        _yakin(selesai_sql["selesai"] is True and selesai_sql["graf"] == graf_sql,
+               f"impor-ekspor node sql tidak identik: {selesai_sql['graf']} vs {graf_sql}")
 
         # 4. KEAMANAN: dataset_id (bahkan nama) yang tercatat DI BERKAS tidak pernah dipakai untuk memilih dataset --
         #    hanya peta_dataset (pilihan eksplisit pengimpor, diverifikasi ulang) yang dipercaya.
