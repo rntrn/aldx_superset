@@ -1,10 +1,12 @@
 /* =============================================================================
-   Studio Visual — KANVAS ALUR DATA v2 (Fase 3, PK 3.8 + 3.9)
+   Studio Visual — KANVAS ALUR DATA v2 (Fase 3, PK 3.8 + 3.9; PK B: "Coba Prediksi")
      Node (sumber, bersihkan, gabung, union, pivot, unpivot, hasil) + sisi yang disambung dengan seret.
      Panel properti juga menampilkan profil kolom & saran AI pembersihan untuk node terpilih (PK 3.9):
      saran tidak pernah dipasang otomatis, hanya diusulkan untuk diterima (jadi langkah `bersihkan` baru) atau ditolak.
+     Node hasil juga punya tombol "Coba Prediksi" (PK B): latih model sederhana lalu simpan pendekatan terpilih
+     sebagai node ml_prediksi baru (satu-satunya node yang boleh tersambung DARI hasil), murni catatan di kanvas.
      API: POST /studio/api/alur/pratinjau | POST /studio/api/alur/simpan | GET /studio/api/alur/muat
-          POST /studio/api/alur/profil | POST /studio/api/alur/saran
+          POST /studio/api/alur/profil | POST /studio/api/alur/saran | POST /studio/api/alur/ml_prediksi
    Tanpa pustaka luar: node = <div>, sisi = <path> SVG (kurva). Warna lewat token CSS halaman (tema gelap
    ditangani bingkai.js dengan membalik warna halaman, jadi tidak ada warna gelap terpisah di sini).
    ============================================================================= */
@@ -12,8 +14,9 @@
 
 (() => {
   const W = 176, H = 58, MAKS_NODE = 20, MAKS_NILAI_PIVOT = 30;
-  const JENIS = {sumber: "Sumber", bersihkan: "Bersihkan", gabung: "Gabung", union: "Union", pivot: "Pivot", unpivot: "Unpivot", hasil: "Hasil"};
-  const AWALAN = {sumber: "s", bersihkan: "b", gabung: "g", union: "u", pivot: "p", unpivot: "v", hasil: "h"};
+  const JENIS = {sumber: "Sumber", bersihkan: "Bersihkan", gabung: "Gabung", union: "Union", pivot: "Pivot", unpivot: "Unpivot", hasil: "Hasil", ml_prediksi: "ML Prediksi"};
+  const JENIS_TOOLBAR = Object.fromEntries(Object.entries(JENIS).filter(([k]) => k !== "ml_prediksi"));   // ml_prediksi hanya dibuat lewat "Coba Prediksi", bukan tombol "+ Tambah node"
+  const AWALAN = {sumber: "s", bersihkan: "b", gabung: "g", union: "u", pivot: "p", unpivot: "v", hasil: "h", ml_prediksi: "m"};
   const LANGKAH = {pilih: "Pilih kolom", ganti_nama: "Ganti nama", ubah_tipe: "Ubah tipe", bersihkan: "Bersihkan",
                    filter: "Filter baris", hitung: "Kolom hitung", agregasi: "Agregasi"};
   const OP = ["==", "!=", ">", "<", ">=", "<=", "IN", "NOT IN", "LIKE", "KOSONG", "TIDAK KOSONG"];
@@ -23,7 +26,8 @@
 
   const G = {graf: {versi: 2, node: [], sisi: []}, pilih: null, sisiPilih: null, zoom: 1, sambung: null, buka: null,
              galatServer: null, cache: new Map(), seqPratinjau: 0, seqProps: 0, siap: false, sql: false,
-             profil: null, profilMemuat: null, profilGalat: null, saran: null, saranMemuat: null, saranGalat: null, saranNilai: false};
+             profil: null, profilMemuat: null, profilGalat: null, saran: null, saranMemuat: null, saranGalat: null, saranNilai: false,
+             mlTarget: null, ml: null, mlMemuat: null, mlGalat: null};
   const node = id => G.graf.node.find(n => n.id === id);
   const masukKe = id => G.graf.sisi.filter(e => e.ke === id);
   const dua = n => n.jenis === "gabung" || n.jenis === "union";
@@ -57,6 +61,7 @@
       pivot: () => ({kelompok: [], kolom: "", nilai: [], ukuran: {kolom: "", agg: "SUM"}}),
       unpivot: () => ({tetap: [], kolom: [], nama_kolom: "atribut", nama_nilai: "nilai", tipe: "teks"}),
       hasil: () => ({nama: ""}),
+      ml_prediksi: () => ({kolom_target: "", pendekatan_terpilih: "", ringkasan_ai: ""}),
     }[jenis]();
   }
   function tempatKosong(dekatDari) {
@@ -84,6 +89,8 @@
     if (G.profilGalat?.node === id) G.profilGalat = null;
     if (G.saran?.node === id) G.saran = null;
     if (G.saranGalat?.node === id) G.saranGalat = null;
+    if (G.ml?.node === id) G.ml = null;
+    if (G.mlGalat?.node === id) G.mlGalat = null;
     ubah();
   }
   /** Sambungkan dari -> ke. Mengembalikan teks galat (atau null bila berhasil). */
@@ -94,6 +101,7 @@
     if (dari === ke) return tolak("Node tidak boleh tersambung ke dirinya sendiri.");
     if (a.jenis === "hasil") return tolak("Hasil adalah ujung alur: tidak punya sisi keluar.");
     if (b.jenis === "sumber") return tolak("Sumber tidak punya sisi masuk.");
+    if (b.jenis === "ml_prediksi") return tolak("Node ML Prediksi hanya dibuat lewat tombol \"Coba Prediksi\" di node Hasil.");
     if (mencapai(ke, dari)) return tolak("Sambungan ini membuat alur berputar (siklus). Alur harus searah.");
     if (dua(b)) {
       const terisi = masukKe(ke).map(e => e.sisi);
@@ -128,7 +136,7 @@
       if (j === "pivot" && !(Array.isArray(n.nilai) && n.nilai.length >= 1 && n.nilai.length <= MAKS_NILAI_PIVOT)) tambah(n.id, `${nm}: butuh 1-${MAKS_NILAI_PIVOT} nilai yang menjadi kolom baru.`);
       if (j === "pivot" && !n.kolom) tambah(n.id, `${nm}: pilih kolom pivot.`);
       if (j === "unpivot" && !(n.kolom || []).length) tambah(n.id, `${nm}: pilih minimal satu kolom yang dijadikan baris.`);
-      if (j !== "hasil" && j !== "sumber" && !keluar[n.id] && graf.node.length > 1) tambah(n.id, `${nm}: belum tersambung ke node berikutnya.`, "peringatan");
+      if (j !== "hasil" && j !== "sumber" && j !== "ml_prediksi" && !keluar[n.id] && graf.node.length > 1) tambah(n.id, `${nm}: belum tersambung ke node berikutnya.`, "peringatan");
       if (j === "sumber" && !keluar[n.id] && graf.node.length > 1) tambah(n.id, `${nm}: belum tersambung ke mana pun.`, "peringatan");
     });
     // siklus (Kahn)
@@ -211,6 +219,7 @@
     pivot: () => n.kolom ? `kolom ${n.kolom}` : "belum diatur",
     unpivot: () => `${(n.kolom || []).length} kolom jadi baris`,
     hasil: () => n.nama || "(belum bernama)",
+    ml_prediksi: () => n.kolom_target ? `Target: ${n.kolom_target}` : "belum diatur",
   }[n.jenis])();
   const titikMasuk = (n, sisi) => ({x: n.x, y: n.y + H * (dua(n) ? (sisi === "kanan" ? 0.72 : 0.28) : 0.5)});
   const titikKeluar = n => ({x: n.x + W, y: n.y + H / 2});
@@ -227,7 +236,7 @@
     wadah.style.width = lebar + "px"; wadah.style.height = tinggi + "px"; wadah.style.transform = `scale(${G.zoom})`;
     const simpul = G.graf.node.map(n => {
       const masuk = slot(n).map(s => `<span class="agPort masuk" data-sisi="${s || ""}" style="top:${H * (dua(n) ? (s === "kanan" ? 0.72 : 0.28) : 0.5) - 7}px" title="${s ? `Sisi masuk ${s}` : "Sisi masuk"}"></span>`).join("");
-      const keluar = n.jenis === "hasil" ? "" : `<span class="agPort keluar" style="top:${H / 2 - 7}px" title="Seret dari sini ke sisi masuk node lain"></span>`;
+      const keluar = (n.jenis === "hasil" || n.jenis === "ml_prediksi") ? "" : `<span class="agPort keluar" style="top:${H / 2 - 7}px" title="Seret dari sini ke sisi masuk node lain"></span>`;
       const tanda = berGalat.has(n.id) ? " galat" : (berPeringatan.has(n.id) ? " peringatan" : "");
       const sel = G.pilih === n.id;
       return `<div class="agNode j-${n.jenis}${sel ? " pilih" : ""}${tanda}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-pressed="${sel}"
@@ -294,6 +303,7 @@
   const jadwalPratinjau = Studio.tunda(async () => {
     const id = G.pilih, tabel = $("#agTabel"), info = $("#agInfo"), seq = ++G.seqPratinjau;
     if (!id || !node(id)) { tabel.innerHTML = `<p class="ket agKosong">Klik sebuah node untuk melihat contoh barisnya.</p>`; info.textContent = ""; $("#agSql").textContent = ""; return; }
+    if (node(id).jenis === "ml_prediksi") { tabel.innerHTML = `<p class="ket agKosong">Node ML Prediksi tidak punya pratinjau baris sendiri: lihat ringkasannya di panel Properti.</p>`; info.textContent = ""; $("#agSql").textContent = ""; return; }
     const masalah = validasi(subgraf(id)).filter(g => g.tingkat === "galat" && g.node !== "hpratinjau");
     if (masalah.length) {
       tabel.innerHTML = `<p class="ket agKosong">Lengkapi dulu node ini: ${esc(masalah[0].pesan)}</p>`; info.textContent = ""; return;
@@ -397,6 +407,11 @@
     const p = $("#agProps"), n = node(G.pilih), seq = ++G.seqProps;
     p.oninput = p.onchange = p.onclick = null;
     if (!n) { p.innerHTML = `<p class="ket">Pilih node untuk mengatur isinya. Seret titik di sisi kanan node ke titik di sisi kiri node lain untuk menyambung.</p>`; return; }
+    if (n.jenis === "ml_prediksi") {
+      p.innerHTML = `<div class="agJudul"><b>${esc(JENIS[n.jenis])} ${esc(n.id)}</b><button type="button" class="teks" id="agHapusProps">Hapus node</button></div>${mlNodeHtml(n)}`;
+      $("#agHapusProps").onclick = () => hapusNode(n.id);
+      return;
+    }
     p.innerHTML = `<div class="agJudul"><b>${esc(JENIS[n.jenis])} ${esc(n.id)}</b></div><p class="ket">Memuat kolom…</p>`;
     const kol = {kiri: [], kanan: [], satu: []};
     if (n.jenis !== "sumber") {
@@ -424,16 +439,18 @@
     // sisi masuk lewat pilihan (alternatif papan ketik untuk menyeret)
     const sisiMasuk = slot(n).map(s => {
       const sekarang = masukKe(n.id).find(e => (e.sisi || null) === s)?.dari || "";
-      const calon = G.graf.node.filter(x => x.id !== n.id && x.jenis !== "hasil" && !mencapai(n.id, x.id));
+      const calon = G.graf.node.filter(x => x.id !== n.id && x.jenis !== "hasil" && x.jenis !== "ml_prediksi" && !mencapai(n.id, x.id));
       return baris(`Masuk${s ? " " + s : ""}`, `<select data-masuk="${s || ""}"><option value="">(belum tersambung)</option>${calon.map(x => `<option value="${esc(x.id)}" ${x.id === sekarang ? "selected" : ""}>${esc(`${x.id} · ${JENIS[x.jenis]}`)}</option>`).join("")}</select>`);
     }).join("");
+    const bagianMl = n.jenis === "hasil" ? `<div class="agJudulKecil">Coba Prediksi (ML)</div><div id="agMlPrediksi"></div>` : "";
     p.innerHTML = `<div class="agJudul"><b>${esc(JENIS[n.jenis])} ${esc(n.id)}</b><button type="button" class="teks" id="agHapusProps">Hapus node</button></div>
       ${isi}${sisiMasuk ? `<div class="agJudulKecil">Sambungan</div>${sisiMasuk}` : ""}
-      <div class="agJudulKecil">Profil kolom &amp; saran AI</div><div id="agProfilSaran"></div>`;
+      <div class="agJudulKecil">Profil kolom &amp; saran AI</div><div id="agProfilSaran"></div>${bagianMl}`;
     $("#agHapusProps").onclick = () => hapusNode(n.id);
     pasangProps(n, kol);
     if (n.jenis === "bersihkan" && G.buka !== null) bukaLangkah(n, G.buka, seq);
     renderProfilSaran(n);
+    if (n.jenis === "hasil") renderMl(n, kol.satu);
   }
 
   function pasangProps(n, kol) {
@@ -595,6 +612,64 @@
     }
   }
 
+  /* ---------- Coba Prediksi (PK B): dari node hasil, latih model sederhana -> node ml_prediksi ---------- */
+  function mlHtml(n, kolTarget) {
+    const memuat = G.mlMemuat === n.id;
+    const pilihTarget = `<select id="agMlTarget">${opsiHtml(kolTarget, G.mlTarget, "Pilih kolom target…")}</select>
+      <button type="button" class="kecil" data-ml="latih" ${memuat ? "disabled" : ""}>${memuat ? "Melatih…" : "Latih model"}</button>`;
+    if (G.mlGalat && G.mlGalat.node === n.id) return `${pilihTarget}<p class="ket" style="color:var(--merah)">${esc(G.mlGalat.pesan)}</p>`;
+    const r = G.ml && G.ml.node === n.id ? G.ml : null;
+    if (!r) return pilihTarget;
+    if (!r.pendekatan.length) return `${pilihTarget}<p class="ket">${esc(r.pesan || "Tidak ada pendekatan yang bisa dicoba.")}</p>`;
+    return `${pilihTarget}<p class="ket">Target: <b>${esc(r.kolom_target)}</b> (${fmtPenuh.format(r.baris_dipakai)} baris data historis)</p>
+      <div class="agSaranList">${r.pendekatan.map((p, i) => `<div class="agSaranItem"><div><b>${esc(p.nama)}</b> <span class="ket">fitur: ${esc(p.fitur.join(", "))}</span></div>
+        <div class="ket">${esc(p.ringkasan_ai)}</div>
+        <div class="agSaranAksi"><button type="button" class="kecil" data-mlpakai="${i}">Pakai pendekatan ini</button></div></div>`).join("")}</div>`;
+  }
+  function renderMl(n, kolTarget) {
+    const wadah = $("#agMlPrediksi");
+    if (!wadah || !n) return;
+    wadah.innerHTML = mlHtml(n, kolTarget);
+    const sel = $("#agMlTarget", wadah);
+    if (sel) sel.onchange = e => { e.stopPropagation(); G.mlTarget = e.target.value || null; };
+    $('[data-ml="latih"]', wadah).onclick = e => { e.stopPropagation(); muatMl(n); };
+    $$("[data-mlpakai]", wadah).forEach(b => b.onclick = e => { e.stopPropagation(); pakaiPendekatan(n, Number(b.dataset.mlpakai)); });
+  }
+  async function muatMl(n) {
+    if (!G.mlTarget) { Studio.notif("Pilih kolom target dulu.", true); return; }
+    G.mlMemuat = n.id; G.mlGalat = null; renderProps();
+    try {
+      const r = await Studio.api("/studio/api/alur/ml_prediksi", {graf: subgraf(n.id), node: n.id, kolom_target: G.mlTarget});
+      if (G.pilih !== n.id) return;
+      G.ml = {node: n.id, ...r};
+    } catch (e) {
+      if (G.pilih !== n.id) return;
+      G.mlGalat = {node: n.id, pesan: e.message};
+    } finally {
+      if (G.pilih === n.id) { G.mlMemuat = null; renderProps(); }
+    }
+  }
+  function pakaiPendekatan(n, i) {
+    if (!G.ml || G.ml.node !== n.id || !G.ml.pendekatan[i]) return;
+    const p = G.ml.pendekatan[i];
+    const baru = {id: idBaru("ml_prediksi"), jenis: "ml_prediksi", kolom_target: G.ml.kolom_target,
+                 pendekatan_terpilih: p.nama, ringkasan_ai: p.ringkasan_ai, ...tempatKosong(n)};
+    G.graf.node.push(baru);
+    G.graf.sisi.push({dari: n.id, ke: baru.id});
+    G.ml = null; G.mlGalat = null; G.mlTarget = null;
+    pilihNode(baru.id, true);
+    ubah();
+    Studio.notif(`Node <b>${esc(baru.id)}</b> (ML Prediksi) ditambahkan: ${esc(p.nama)}.`);
+  }
+  function mlNodeHtml(n) {
+    const hasil = masukKe(n.id)[0];
+    return `<p class="ket">Dari hasil: <b>${esc(hasil ? hasil.dari : "–")}</b></p>
+      <p class="ket">Target: <b>${esc(n.kolom_target || "–")}</b></p>
+      <p class="ket">Pendekatan: <b>${esc(n.pendekatan_terpilih || "–")}</b></p>
+      <div class="agSaranItem"><div class="ket">${esc(n.ringkasan_ai || "(belum ada ringkasan)")}</div></div>
+      <p class="ket">Ini hanya catatan hasil "Coba Prediksi": bukan prediksi pasti, melainkan perkiraan dari pola data historis.</p>`;
+  }
+
   /* ---------- Interaksi: seret node & sambung ---------- */
   function titikDunia(e) { const r = $("#agDunia").getBoundingClientRect(); return {x: (e.clientX - r.left) / G.zoom, y: (e.clientY - r.top) / G.zoom}; }
 
@@ -704,7 +779,7 @@
       G.graf = {versi: 2, node: j.graf.node.map(n => ({...n})), sisi: (j.graf.sisi || []).map(e => ({...e}))};
       if (G.graf.node.some(n => typeof n.x !== "number" || typeof n.y !== "number")) rapikan();
       G.pilih = null; G.sisiPilih = null; G.buka = null; G.cache.clear();
-      G.profil = null; G.profilGalat = null; G.saran = null; G.saranGalat = null;
+      G.profil = null; G.profilGalat = null; G.saran = null; G.saranGalat = null; G.ml = null; G.mlGalat = null; G.mlTarget = null;
       ubah();
       const h = G.graf.node.find(n => n.jenis === "hasil"); if (h) pilihNode(h.id);
       Studio.notif(`Graf dari dataset <b>${esc(j.nama)}</b> dimuat (${G.graf.node.length} node).`);
@@ -720,7 +795,7 @@
   function kerangka() {
     $("#prepGraf").innerHTML = `
       <div class="agAlat" role="toolbar" aria-label="Alat kanvas alur">
-        <span class="agGrup" role="group" aria-label="Tambah node">${Object.entries(JENIS).map(([k, v]) => `<button type="button" class="kedua agTambah j-${k}" data-jenis="${k}" title="Tambah node ${v}">+ ${esc(v)}</button>`).join("")}</span>
+        <span class="agGrup" role="group" aria-label="Tambah node">${Object.entries(JENIS_TOOLBAR).map(([k, v]) => `<button type="button" class="kedua agTambah j-${k}" data-jenis="${k}" title="Tambah node ${v}">+ ${esc(v)}</button>`).join("")}</span>
         <button type="button" class="teks" id="agRapikan" title="Susun node menurut urutan alur">Rapikan</button>
         <span class="agGrup" role="group" aria-label="Zoom"><button type="button" class="kecil" id="agZoomKurang" aria-label="Perkecil">−</button><span id="agZoomNilai" class="ket" aria-live="polite">100%</span><button type="button" class="kecil" id="agZoomTambah" aria-label="Perbesar">+</button></span>
         <button type="button" class="teks" id="agHapus" disabled title="Hapus node terpilih (Delete)">Hapus node</button>
@@ -749,7 +824,7 @@
     $("#agHapus").onclick = () => { if (G.pilih) hapusNode(G.pilih); };
     $("#agMuat").onclick = muat;
     $("#agBaru").onclick = () => { G.graf = {versi: 2, node: [], sisi: []}; G.pilih = null; G.cache.clear();
-      G.profil = null; G.profilGalat = null; G.saran = null; G.saranGalat = null; ubah(); };
+      G.profil = null; G.profilGalat = null; G.saran = null; G.saranGalat = null; G.ml = null; G.mlGalat = null; G.mlTarget = null; ubah(); };
     $("#agSimpan").onclick = () => simpan(false);
     $("#agSimpanSemua").onclick = () => simpan(true);
     $("#agLihatSql").onclick = () => { G.sql = !G.sql; $("#agSql").classList.toggle("tampil", G.sql); $("#agLihatSql").textContent = G.sql ? "Sembunyikan SQL" : "Lihat SQL"; };

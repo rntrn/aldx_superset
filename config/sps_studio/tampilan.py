@@ -15,7 +15,8 @@ from pathlib import Path
 from flask import Blueprint, g, jsonify, redirect, render_template_string, request
 
 from sps_ai import alat
-from sps_studio import alur, bidang, dasbor, definisi, jelaskan, lembar, objek, perintah, perintah_ai, prep, profil, saran_ai, templat
+from sps_studio import (alur, bidang, dasbor, definisi, jelaskan, lembar, ml_prediksi, objek, perintah, perintah_ai,
+                        prep, profil, saran_ai, templat)
 
 log = logging.getLogger(__name__)
 FOLDER = Path(__file__).resolve().parent
@@ -326,6 +327,16 @@ def api_alur_saran():
     if not hasil:
         return jsonify(node=p["node"], saran=[], pesan="Tidak ada saran: model AI belum aktif, gagal menjawab, atau datanya sudah tampak bersih.")
     return jsonify(node=p["node"], **hasil)
+
+
+@bp.route("/api/alur/ml_prediksi", methods=["POST"])
+@_login()
+def api_alur_ml_prediksi():
+    """"Coba Prediksi" (PK B): latih 2-3 pendekatan (regresi/klasifikasi sederhana) untuk satu kolom target dari
+    node HASIL. AI (pola saran_ai.py) menjelaskan hasil dalam bahasa biasa; metrik teknis tidak pernah dikirim
+    ke klien."""
+    d = _data()
+    return jsonify(ml_prediksi.latih(d.get("graf"), d.get("node"), str(d.get("kolom_target") or ""), g.user.username))
 
 
 @bp.route("/api/alur/muat", methods=["GET"])

@@ -6,6 +6,7 @@ Superset sungguhan (`jalankan_nyata`: role/user/RLS asli, data di SQLite sementa
 
 from __future__ import annotations
 
+import numpy as np
 from sqlalchemy import column, table
 
 from sps_ai import alat
@@ -81,6 +82,23 @@ def jalankan() -> str:
     _salah({"versi": 2, "node": [{"id": "s", "jenis": "sumber", "dataset_id": 1}], "sisi": []}, "minimal satu node hasil")
     tanpa_kanan = {**g, "sisi": [e for e in g["sisi"] if e.get("sisi") != "kanan" or e["ke"] != "g1"]}
     _salah(tanpa_kanan, "tepat 2 sisi masuk")
+    # ml_prediksi (PK B, "Coba Prediksi"): hanya boleh tersambung dari hasil, tanpa sisi keluar, field wajib ada
+    mlp = {**g, "node": g["node"] + [{"id": "m1", "jenis": "ml_prediksi", "kolom_target": "total",
+                                      "pendekatan_terpilih": "p", "ringkasan_ai": "perkiraan x"}],
+           "sisi": g["sisi"] + [{"dari": "h1", "ke": "m1"}]}
+    alur.periksa(mlp)                                         # sah: hasil -> ml_prediksi
+    dua_keluar = {**mlp, "node": mlp["node"] + [{"id": "m2", "jenis": "ml_prediksi", "kolom_target": "total",
+                                                 "pendekatan_terpilih": "p", "ringkasan_ai": "perkiraan y"}],
+                 "sisi": mlp["sisi"] + [{"dari": "h1", "ke": "m2"}]}
+    _salah(dua_keluar, "tidak boleh punya sisi keluar (kecuali satu node ml_prediksi)")
+    bukan_hasil = {**mlp, "sisi": [e for e in mlp["sisi"] if e != {"dari": "h1", "ke": "m1"}] + [{"dari": "s1", "ke": "m1"}]}
+    _salah(bukan_hasil, "harus tersambung dari node hasil")
+    tanpa_target = {**mlp, "node": [n for n in mlp["node"] if n["id"] != "m1"] +
+                    [{"id": "m1", "jenis": "ml_prediksi", "ringkasan_ai": "perkiraan x"}]}
+    _salah(tanpa_target, "butuh kolom_target")
+    tanpa_ringkasan = {**mlp, "node": [n for n in mlp["node"] if n["id"] != "m1"] +
+                       [{"id": "m1", "jenis": "ml_prediksi", "kolom_target": "total"}]}
+    _salah(tanpa_ringkasan, "butuh ringkasan_ai")
     ganda = alur.dari_langkah(1, [])
     ganda["node"].append({"id": "h2", "jenis": "hasil", "nama": "kedua"})
     ganda["sisi"].append({"dari": "s1", "ke": "h2"})
@@ -92,7 +110,8 @@ def jalankan() -> str:
     n5 = _uji_profil()
     n6 = _uji_saran()
     n7 = _uji_berkas()
-    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}; {n5}; {n6}; {n7}"
+    n8 = _uji_ml_prediksi()
+    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}; {n5}; {n6}; {n7}; {n8}"
 
 
 # --- PK 3.3: cabang kanan, union, pivot, unpivot ---------------------------------------------------
@@ -493,6 +512,62 @@ def _uji_saran() -> str:
     finally:
         pengaturan.muat, llm.chat = asli
     return "saran AI: daftar putih + validasi, nilai sel hanya ke model lokal bila diminta, JSON rusak/model gagal/tanpa model -> None"
+
+
+# --- PK B: "Coba Prediksi" (model sederhana numpy-saja, murni fungsi matematika -- tanpa Superset/RLS) ---------------
+def _uji_ml_prediksi() -> str:
+    import random
+
+    from . import ml_prediksi as mlp
+
+    rnd = random.Random(1)
+    n = 60
+    x1 = np.array([float(i) for i in range(n)])
+    x2 = np.array([rnd.random() * 100 for _ in range(n)])                        # murni acak: tidak terkait target
+    y_angka = 3 * x1 + np.array([rnd.uniform(-2, 2) for _ in range(n)])          # nyaris linear terhadap x1
+    y_kat = np.array(["atas" if v >= 30 else "bawah" for v in x1])
+    X = np.column_stack([x1, x2])
+
+    _yakin(mlp._skor(x1, y_angka, "angka") > mlp._skor(x2, y_angka, "angka"), "skor keterkaitan regresi salah urut")
+    _yakin(mlp._skor(x1, y_kat, "kategori") > mlp._skor(x2, y_kat, "kategori"), "skor keterkaitan klasifikasi salah urut")
+
+    koef, r2 = mlp._latih_regresi(X, y_angka)
+    urut = mlp._urutan_fitur(["x1", "x2"], np.abs(koef), None)
+    _yakin(urut[0] == "x1" and r2 >= 0.9 and mlp._mutu_regresi(r2) == "baik", f"regresi (data nyaris linear) salah: {urut}, r2={r2}")
+
+    kelas2 = sorted(set(y_kat.tolist()))
+    koef2, akurasi = mlp._latih_klasifikasi(X, y_kat, kelas2)
+    urut2 = mlp._urutan_fitur(["x1", "x2"], np.abs(koef2), None)
+    _yakin(urut2[0] == "x1" and akurasi >= 0.9, f"klasifikasi biner (kelas terpisah jelas) salah: {urut2}, akurasi={akurasi}")
+
+    y_kat3 = np.array(["bawah" if v < 20 else ("tengah" if v < 40 else "atas") for v in x1])     # 3+ kelas: satu-lawan-semua
+    _, akurasi3 = mlp._latih_klasifikasi(X, y_kat3, sorted(set(y_kat3.tolist())))
+    _yakin(akurasi3 >= 0.7, f"klasifikasi satu-lawan-semua (3 kelas) akurasinya terlalu rendah: {akurasi3}")
+
+    Xk, nama_k = mlp._bangun_x(["x1"], "grp", {"x1": x1}, {"grp": ["A", "B", "C"] * (n // 3)})
+    _yakin(Xk.shape == (n, 3) and nama_k[1:] == ["grp=B", "grp=C"], f"satu-hot kategori salah: {nama_k}")
+    _yakin(mlp._urutan_fitur(nama_k, np.array([5.0, 1.0, 1.0]), "grp") == ["x1", "grp"],
+          "agregasi nama fitur kategori (dummy -> nama kolom asli) salah")
+
+    for jt, mutu in (("angka", "baik"), ("angka", "lemah"), ("kategori", "sedang")):
+        teks = mlp._ringkasan_dasar("penjualan", ["diskon", "hari_libur"], jt, mutu)
+        _yakin(mlp.KATA_KEYAKINAN.search(teks), f"ringkasan templat tanpa kata keyakinan ({jt}/{mutu}): {teks}")
+        _yakin(not mlp.KATA_METRIK.search(teks), f"ringkasan templat membocorkan metrik mentah ({jt}/{mutu}): {teks}")
+
+    kolom_profil = [
+        {"nama": "id", "tipe": "angka", "semua_unik": True},                     # serba unik: dibuang
+        {"nama": "rusak", "tipe": "angka", "galat": "x"},                        # galat profil: dibuang
+        {"nama": "x1", "tipe": "angka", "persen_null": 10},
+        {"nama": "kosong_banyak", "tipe": "angka", "persen_null": 80},          # terlalu banyak kosong: dibuang
+        {"nama": "grp", "tipe": "teks", "unik": 3},
+        {"nama": "nama_orang", "tipe": "teks", "unik": 59},                      # kategori terlalu ramai: dibuang
+        {"nama": "target", "tipe": "angka"},
+    ]
+    fa, fk = mlp._siapkan_fitur(kolom_profil, "target")
+    _yakin(fa == ["x1"] and fk == ["grp"], f"pemilihan fitur kandidat dari profil salah: angka={fa} kategori={fk}")
+    return ("ml_prediksi (PK B): regresi/klasifikasi (numpy saja) memilih fitur paling berpengaruh dengan benar, "
+           "klasifikasi 3+ kelas (satu-lawan-semua), satu-hot kategori teragregasi ke nama kolom asli, ringkasan "
+           "templat selalu berkata keyakinan tanpa metrik mentah, pemilihan fitur kandidat dari profil benar")
 
 
 # --- PK 3.10: ekspor & impor berkas .ald alur v2 -----------------------------------------------------------------------

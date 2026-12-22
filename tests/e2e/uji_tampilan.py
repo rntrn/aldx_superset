@@ -320,7 +320,41 @@ def uji_alur_graf(hal: Page) -> str:
     return f"3 node tersambung dengan seret, validasi, Delete/Esc, pratinjau, profil kolom & saran AI, simpan '{nama}' & muat kembali"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf]
+def uji_ml_prediksi(hal: Page) -> str:
+    """PK B "Coba Prediksi": dari node hasil kanvas alur v2, latih model sederhana (regresi/klasifikasi, numpy
+    saja, lewat API sungguhan) untuk satu kolom target, lalu simpan pendekatan terpilih sebagai node ml_prediksi
+    baru yang tersambung dari hasil."""
+    hal.goto(f"{URL}/studio/?tab=prep")
+    f = bingkai(hal, "/studio/")
+    f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.click('#modeAlur button[data-mode="graf"]')
+    f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
+    f.click('#agDunia .agNode[data-id="h1"]')
+    f.wait_for_selector("#agMlPrediksi #agMlTarget", timeout=TUNGGU_MS)
+    periksa(f.locator("#agMlTarget option").count() > 1, "dropdown kolom target 'Coba Prediksi' kosong")
+    f.select_option("#agMlTarget", index=1)
+    f.click('#agMlPrediksi button:has-text("Latih model")')
+    f.wait_for_selector("#agMlPrediksi .agSaranItem, #agMlPrediksi p.ket", timeout=TUNGGU_MS)
+    if f.locator("#agMlPrediksi .agSaranItem").count():
+        f.locator('#agMlPrediksi .agSaranItem button:has-text("Pakai pendekatan ini")').first.click()
+        f.wait_for_selector('#agDunia .agNode[data-id="m1"]', timeout=TUNGGU_MS)
+        jenis = f.evaluate("() => window.alurGraf.G.graf.node.map(n => n.jenis).sort().join()")
+        periksa("ml_prediksi" in jenis, f"node ml_prediksi tidak ditambahkan: {jenis}")
+        sisi = f.evaluate("() => JSON.stringify(window.alurGraf.G.graf.sisi)")
+        periksa('"dari":"h1","ke":"m1"' in sisi, f"sisi hasil -> ml_prediksi tidak ada: {sisi}")
+        periksa(bool(f.inner_text("#agProps").strip()), "panel node ml_prediksi kosong setelah dipilih")
+        f.click('#agDunia .agNode[data-id="h1"]')
+        f.wait_for_selector("#agValidasi li", timeout=TUNGGU_MS)
+        periksa(f.locator("#agValidasi li.galat").count() == 0, "graf dengan node ml_prediksi yang sah malah dilaporkan tidak valid")
+        hasil = "node ml_prediksi ditambahkan & tersambung dari hasil, panel properti tampil, graf tetap valid"
+    else:
+        periksa(bool(f.inner_text("#agMlPrediksi p.ket").strip()), "tanpa pendekatan prediksi, pesan jujur tidak ditampilkan")
+        hasil = "kolom target yang dicoba tidak cocok diprediksi; pesan jujur ditampilkan (bukan dikarang)"
+    hal.screenshot(path=str(HASIL / "ml_prediksi.png"))
+    return f"Coba Prediksi (PK B): {hasil}"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf, uji_ml_prediksi]
 
 
 def main() -> int:

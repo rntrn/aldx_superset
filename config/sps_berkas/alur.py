@@ -10,6 +10,10 @@ Isi ZIP di dalam berkas (sebelum dienkripsi):
 
 Berkas .ald alur tidak pernah membawa data, alamat server, atau koneksi — sama seperti .ald dashboard.
 
+Node ml_prediksi (PK B, "Coba Prediksi" - lihat `sps_studio/ml_prediksi.py`) ikut terekspor/terimpor apa adanya:
+tidak punya dataset_id (jadi tidak perlu dipetakan di `impor()`) dan validasinya memakai `alur.periksa()` yang
+sama dengan node lain, tanpa kode khusus di sini.
+
 Keamanan impor (K4 — jangan percaya mesin lain):
     `dataset_id` yang tercatat di berkas (baik di `graf.json` maupun `manifest.json`) HANYA informasi
     untuk ditampilkan/disarankan ke pengguna. `impor()` TIDAK PERNAH memakainya untuk memilih dataset: tiap
