@@ -347,6 +347,9 @@ kolom yang lupa diisi model ditebak dari kalimat Anda; permintaan ke model lokal
 maksimal 12 objek baru per pertanyaan, angka hanya dikirim ke model yang diizinkan (`kirim_data`).
 Panduan: [docs/28 · Sambungkan Asisten AI](docs/28-sambungkan-asisten-ai.md) · [docs/23 · Peran ahli, keamanan](docs/23-asisten-ai-peran-ahli.md).
 
+Permintaan yang polanya jelas (analisa layar, omzet, saran jualan, cari, cetak, buat dashboard) dijawab **seketika tanpa
+model**; Superadmin mengaturnya lewat *Pusat Kendali › Asisten AI › Jawaban berpola*.
+
 ## Belajar ALDx per level
 
 Setiap level punya **tutorial bergambar** (untuk peserta), **bahan ajar** (untuk pengajar: rencana sesi, latihan, kunci jawaban, kuis),
@@ -379,6 +382,9 @@ Untuk penyelenggara pelatihan: **[Alur pelatihan](docs/bahan-ajar/alur-pelatihan
 | Saya… | Baca |
 |---|---|
 | bingung mulai dari mana | **[docs/00 · Mulai di sini](docs/00-mulai-di-sini.md)** (peta per peran) |
+| ingin langkah demi langkah (login sampai dashboard, pasang sampai tuning) | **[docs/37 · Rute pemakaian](docs/37-rute-pemakaian.md)** |
+| ingin berkas PDF untuk disebarkan | **[docs/pdf/sebar](docs/pdf/README.md)**: pengguna, installer, programmer, rute |
+| programmer yang melanjutkan | [docs/39 · Panduan pengembang](docs/39-panduan-pengembang.md) |
 | ingin tahu fungsi tiap menu | [docs/33 · Peta menu per level](docs/33-peta-menu-per-level.md) |
 | memasang atau memperbarui | [CARA-PASANG.md](CARA-PASANG.md) · [docs/29](docs/29-versi-pembaruan-hapus-total.md) |
 | membuat chart & dashboard | [docs/12 · Studio Visual](docs/12-studio-visual.md) · [docs/17 · Katalog chart](docs/17-katalog-chart-peta-prediksi.md) |

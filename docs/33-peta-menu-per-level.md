@@ -24,6 +24,7 @@ izin itu (Analis ke atas biasanya); **Admin** / **Superadmin** = khusus peran te
 | **Dataset** | daftar & pengaturan dataset (tabel yang menjadi bahan chart) | L3 | izin | L3 §2 |
 | **Jejak data** | sumber → dataset → chart → dashboard; lihat dampak sebelum mengubah/menghapus | L2–L3 | semua yang boleh melihat dataset | L2 §12e, L3 §6a |
 | **Persiapan data** | pilih/ganti nama/ubah tipe/hitung/gabung/ringkas kolom tanpa SQL | L3 | izin | L3 §3 |
+| **Katalog data** | cari & jelajahi semua dataset lintas proyek | L2 | izin | L2 §12e |
 | **Ekstrak ke ALDx Engine** | salin data ke mesin kolom (ALDx Engine) agar dashboard cepat; jadwal penyegaran | L3 | Admin | L3 §5 |
 
 ## Kueri
@@ -46,6 +47,8 @@ izin itu (Analis ke atas biasanya); **Admin** / **Superadmin** = khusus peran te
 | Menu | Fungsi | Level | Akses | Bagian tutorial |
 |---|---|---|---|---|
 | **Daftar dashboard** | mencari & membuka dashboard, favorit | L1 | semua | L1 §2–6 |
+| **Ruang Kerja** | dashboard pilihan untuk dibaca saja | L1 | izin | L1 §3 |
+| **Studio Bebas** | dashboard desain bebas tanpa grid | L2 | izin | [12](12-studio-visual.md) |
 | **Story** | presentasi berurutan dari dashboard, narasi bisa ditulis AI | L1 (baca) · L2 (buat) | semua / izin | L1 §2, L2 §11 |
 | **Langganan laporan** | kirim chart/dashboard lewat email terjadwal | L2 | izin | L2 §12d |
 | **Peringatan data** | email hanya bila angka melewati ambang | L2 | izin | L2 §12d |

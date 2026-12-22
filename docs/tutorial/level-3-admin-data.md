@@ -116,6 +116,21 @@ simpan sebagai `penjualan_tanpa_reseller`.
 
 ---
 
+### 3a. Kanvas graf
+
+Di halaman yang sama, pilih tab **Kanvas graf** untuk menyusun alur sebagai gambar: Sumber → Gabung/Union/Pivot/Unpivot
+→ Hasil.
+
+1. Klik **Sumber**, pilih dataset.
+2. Dengan sebuah node terpilih, tombol **+ Bersihkan**, **+ Gabung**, **+ Union**, **+ Pivot**, **+ Unpivot** menyisipkan
+   node ke dalam alur.
+3. Untuk Gabung atau Union, klik **+ Sumber** saat node itu terpilih: sumber kedua mengisi sisi kanannya.
+4. **Gabung:** *Tambah kunci*. **Pivot:** pilih kolom pivot, ketik nilai yang jadi kolom (mis. `Online, Toko`), pilih ukuran.
+   **Unpivot:** centang kolom tetap dan kolom yang dijadikan baris.
+5. Beri nama di node **Hasil**, pastikan *Alur valid*, lalu **Simpan hasil**.
+
+Rinci: [35-alur-v2-graf.md](../35-alur-v2-graf.md).
+
 ## 4. Hak akses data (RLS)
 
 ![Daftar RLS](../gambar/tutorial/l3-03-rls.png)

@@ -131,6 +131,18 @@ Tips bertanya:
 - Asisten bisa salah. Cocokkan angka penting dengan dashboard resmi.
 - Di Beranda, ketik pertanyaan di kotak Cari lalu klik **Tanya AI**.
 
+**Yang dijawab ald dalam hitungan detik** (tidak perlu menunggu model AI), dari halaman mana pun:
+
+| Tulis | Hasil |
+|---|---|
+| *"analisa halaman ini"* / *"ringkas dashboard ini"* | poin berangka dari yang sedang tampil |
+| *"omzet bulan ini berapa"* · *"besok mending jualan apa"* | angka dan saran dari data penjualan yang boleh Anda lihat |
+| *"dashboard yang kemarin saya kerjakan"* · *"cariin yang soal cabang"* | daftar beserta tautannya |
+| *"cetak dashboard wilayah"* · *"buka topologi"* | membuka halaman cetak atau menu yang diminta |
+| *"bikinin dashboard dari penjualan"* | dashboard baru, halaman edit terbuka |
+
+Pertanyaan lain dijawab model AI dan bisa lebih lama. Superadmin bisa mengubah cara ini lewat *Jawaban berpola*.
+
 **Ringkasan AI otomatis.** Saat membuka dashboard, chip **✦ Ringkasan AI** di bilah atas menulis *Meringkas…*,
 lalu siap diklik: kartu berisi 3–5 poin berangka dan satu baris **Perlu perhatian**. **Perbarui** membuat ulang,
 **Tanya lanjut** membuka panel Asisten. Angkanya mengikuti hak akses Anda, dari keadaan awal dashboard (tanpa filter).

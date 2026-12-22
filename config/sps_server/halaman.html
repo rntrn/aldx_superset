@@ -117,6 +117,14 @@ select{font:inherit;padding:7px 9px;border:1px solid var(--garis);border-radius:
 #tabelBatas{min-width:980px}#tabelBatas td.ket{min-width:190px}
 @media (max-width:900px){.idnTata{grid-template-columns:1fr}.idnSamping{position:static}}
 [hidden]{display:none!important}
+/* Ponsel: tabel bergulir di dalam kartunya, kisi jadi satu kolom (halaman tidak melebar) */
+@media (max-width:700px){
+  main{padding:12px 12px 90px}nav.tab{overflow-x:auto;gap:18px;padding:0 12px}nav.tab button{white-space:nowrap}
+  .kartu,.ibDaftar{overflow-x:auto;min-width:0}.dua,.atur,.idnTata,.topo{grid-template-columns:minmax(0,1fr)}
+  section.aktif>table,section.aktif div>table{display:block;overflow-x:auto}
+  section.aktif>*,section.aktif>*>*{min-width:0;max-width:100%}
+  .alatAudit input{max-width:100%}
+}
 </style>
 </head>
 <body>

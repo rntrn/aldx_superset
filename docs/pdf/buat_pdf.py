@@ -3,7 +3,7 @@
 Sumber tetap berkas .md; PDF hanya hasil cetak. Jalankan setelah dokumen diubah:
 
     python docs/pdf/buat_pdf.py                 # semua PDF
-    python docs/pdf/buat_pdf.py --hanya dokumen # satu kelompok: dokumen | manual | tutorial | bahan-ajar | uji | runbook
+    python docs/pdf/buat_pdf.py --hanya dokumen # satu kelompok: dokumen | manual | tutorial | bahan-ajar | uji | runbook | sebar
 
 Butuh Python 3.10+ dengan:  pip install markdown pypdf playwright  lalu  playwright install chromium
 (atau isi ALDX_CHROMIUM dengan jalur Chromium yang sudah ada).
@@ -74,6 +74,16 @@ def daftar_berkas() -> list[Berkas]:
                (DOCS / "pengujian" / "README.md", DOCS / "pengujian" / "skenario-uji.md"), "uji",
                "Uji otomatis, uji asap, dan seluruh skenario UAT (isian di lembar-uji.xlsx)."),
         Berkas("kartu-runbook-admin.pdf", "Runbook & FAQ Admin", (DOCS / "19-runbook-faq-admin.md",), "runbook"),
+    ]
+    d = {p.name[:2]: p for p in _dokumen_teknis()}
+    hasil += [                                              # paket siap disebarkan, satu berkas per penerima
+        Berkas("sebar/1-rute-pemakaian.pdf", "Rute Pemakaian ALDx", (d["37"],), "sebar"),
+        Berkas("sebar/2-panduan-pengguna.pdf", "Panduan Pengguna", (d["37"], tutorial[1], tutorial[2]), "sebar",
+               "Rute pemakaian serta tutorial membaca dan membuat dashboard."),
+        Berkas("sebar/3-panduan-installer.pdf", "Panduan Pasang & Rawat", (AKAR / "CARA-PASANG.md", d["18"], d["29"], tutorial[4], d["04"]),
+               "sebar", "Memasang, memperbarui, menyetel, dan mengatasi masalah."),
+        Berkas("sebar/4-panduan-programmer.pdf", "Panduan Programmer", (d["39"], d["01"], d["35"], d["38"]), "sebar",
+               "Susunan sistem, siklus kerja, dan pekerjaan yang masih terbuka."),
     ]
     hasil += [Berkas(f"per-level/tutorial-{p.stem}.pdf", _judul(p), (p,), "tutorial") for p in tutorial[1:]]
     hasil += [Berkas(f"per-level/bahan-ajar-{p.stem}.pdf", _judul(p), (p,), "bahan-ajar") for p in ajar[1:]]
@@ -275,7 +285,7 @@ def _rapikan_metadata(pdf: Path, judul: str) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Buat ulang PDF dokumentasi ALDx dari Markdown.")
-    p.add_argument("--hanya", choices=["dokumen", "manual", "tutorial", "bahan-ajar", "uji", "runbook"])
+    p.add_argument("--hanya", choices=["dokumen", "manual", "tutorial", "bahan-ajar", "uji", "runbook", "sebar"])
     a = p.parse_args()
     daftar = [b for b in daftar_berkas() if not a.hanya or b.kelompok == a.hanya]
     cetak(daftar)

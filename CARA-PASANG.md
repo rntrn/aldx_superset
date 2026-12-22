@@ -59,6 +59,9 @@ penjualan harian 2,3 juta baris, database sumber contoh, dan role hak akses cont
 Di **Beranda**, admin melihat kartu **Siapkan ALDx**: lima langkah (AI, data kantor, pengguna, nama & logo, cadangan)
 dengan tombol **Mulai →** yang langsung membuka tempatnya. Semua dokumentasi juga ada di aplikasi: menu **Panduan**.
 
+Langkah demi langkah sesudahnya (login sampai dashboard, pengaturan Superadmin):
+[docs/37-rute-pemakaian.md](docs/37-rute-pemakaian.md).
+
 ### Hidupkan Asisten AI (opsional, 5 menit)
 
 1. Di aplikasi, tekan **`Ctrl + I`** (atau ikon ✦ di kanan atas). Layar **Sambungkan Asisten AI** muncul.
