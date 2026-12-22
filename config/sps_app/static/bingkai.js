@@ -292,7 +292,13 @@
           {kls: "sps-ponsel-atur", teks: T("Tata ponsel", "Phone layout", "スマホ表示"), jalan: () => induk.SPS.buka(`/ponsel-dashboard/?id=${j.result.id}`)},
           {kls: "sps-filter-tambah", teks: T("Tambah filter", "Add filter", "フィルター追加"),
            bantu: T("Filter dashboard yang berlaku di semua chart yang punya kolomnya", "Add a dashboard filter that applies to every chart with that column", "その列を持つすべてのチャートに適用されるダッシュボードフィルターを追加"),
-           jalan: () => dialogFilter(j.result.id)}] : []),
+           jalan: () => dialogFilter(j.result.id)},
+          {kls: "sps-ruang-kerja", teks: T("Tambah ke Ruang Kerja", "Add to Workspace", "ワークスペースに追加"),
+           bantu: T("Kumpulkan dashboard & catatan jadi ruang kerja baca-saja untuk audiens non-teknis", "Bundle dashboards and notes into a read-only workspace for non-technical audiences", "ダッシュボードとメモを読み取り専用ワークスペースにまとめる"),
+           jalan: () => induk.SPS.buka(`/ruang-kerja/?dashboard=${j.result.id}`)},
+          {kls: "sps-mode-aplikasi", teks: T("Jalankan sebagai Aplikasi", "Run as App", "アプリとして実行"),
+           bantu: T("Buat tautan formulir sederhana yang merender dashboard ini dengan filter terkunci", "Create a simple form link that renders this dashboard with locked filters", "このダッシュボードをロックされたフィルターで表示するフォームリンクを作成"),
+           jalan: () => induk.SPS.buka(`/ruang-kerja/aplikasi/${j.result.id}?atur=1`)}] : []),
       ];
       const b = document.createElement("button");
       b.type = "button"; b.className = "ant-btn superset-button superset-button-secondary sps-versi sps-menu-aldx";

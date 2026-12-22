@@ -1445,6 +1445,10 @@ POLA_SUPERSET = [
 # --- Fase 2 (Lumen): rel 6 tujuan, menu ⋯, Beranda, Studio 3 bagian, perintah cepat, Wawasan ------------
 # Setiap teks baru Fase 2 yang tampil ke pengguna HARUS ada di sini (sps_uji.py menggagalkan bila hilang).
 FASE2 = [
+    # Katalog data (PK C)
+    ('Katalog', 'Catalog', 'カタログ'),
+    ('Katalog data', 'Data catalog', 'データカタログ'),
+    ('dari alur', 'from flow', 'フロー由来'),
     # rel & palet Ctrl K
     ('Analisis', 'Analysis', '分析'),
     ('Studio Bebas', 'Free Studio', 'フリースタジオ'),
