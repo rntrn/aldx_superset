@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.22 | **README disegarkan**: mencakup kanvas graf alur persiapan data v2 (profil kolom, saran AI pembersihan, ekspor/impor `.ald`) dan Studio Bebas paket 2 (variabel hidup, AI Direktur Kreatif), yang belum tercatat sejak penyegaran README terakhir (2026.12.19.4) |
 | 2026.12.19.21 | **PK E — Ruang Kerja kurasi + Mode Aplikasi**: dua fitur baca-saja di atas dashboard yang sudah ada — ruang kerja mengumpulkan beberapa dashboard + catatan pengantar untuk audiens non-teknis; Mode Aplikasi merender satu dashboard dengan filter terkunci lewat formulir sederhana. Keduanya tidak publik secara default dan tidak membuka akses Studio/editor |
 | 2026.12.19.19 | **Katalog data** (`/katalog/`, rel Data): halaman ringan untuk mencari & menjelajahi semua dataset yang boleh dilihat pengguna (lewat jalur RLS sama dengan Explore/Studio), dengan pemilik, koneksi, terakhir diubah, jumlah chart/dashboard, dan tanda "dari alur"/"alur turunan" (lineage ke Persiapan data v2). Cari teks + filter pemilik/koneksi/terakhir diubah. Klik dataset membuka Explore, atau Studio (Kanvas graf) langsung dengan alur asalnya dimuat bila dataset itu dibuat dari alur v2. Terhubung ke Ctrl K sebagai sumber hasil tambahan |
 | 2026.12.19.16 | **Fase 3 (PK 3.11 + 3.12)**: penutup Fase 3 — uji regresi graf besar (20 node, batas maksimum: 5 sumber, 4 gabung bercabang, pivot, unpivot) memastikan kanvas/kompilator dan ekspor/impor `.ald` tetap benar & tidak lambat; matriks uji hak akses (PK 3.4) diverifikasi ulang mencakup semua kombinasi yang didesain di `docs/35`; audit teks UI (kanvas, panel profil/saran AI) dan dokumentasi Fase 3 — tidak ada perubahan perilaku aplikasi |
@@ -77,6 +78,12 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.22 · README disegarkan: kanvas graf alur v2 & Studio Bebas paket 2
+
+- **README**: bagian fitur kini mencakup kanvas graf alur persiapan data v2 (profil kolom, saran AI pembersihan, ekspor/impor `.ald`) dan Studio Bebas paket 2 (variabel hidup, AI Direktur Kreatif), yang belum tercatat sejak penyegaran README terakhir (2026.12.19.4); baris Data juga menyebut Katalog data (PK C).
+- Tidak ada perubahan perilaku aplikasi; `VERSI` dinaikkan karena `config/sps_versi_aplikasi.py` ikut berubah.
+- **Perlu dilakukan setelah memperbarui**: tidak ada.
 
 ## 2026.12.19.21 · PK E: Ruang Kerja kurasi + Mode Aplikasi (baca-saja)
 
