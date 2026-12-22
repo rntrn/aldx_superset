@@ -117,6 +117,25 @@ Pakai sebelum mengubah atau menghapus dataset/kolom, untuk tahu chart dan dashbo
 
 Hanya membaca; tidak mengubah apa pun. Kode: `config/sps_jejak.py`, `config/sps_jejak.html`.
 
+### 7a. Katalog data
+
+Menu **Data › Katalog data** (`/katalog/`): cari & jelajahi semua dataset yang boleh Anda lihat, lintas proyek —
+satu tabel, bukan "Sumber → Dataset → …" seperti Jejak data di atas (pakai Jejak data untuk dampak perubahan per
+dataset; pakai Katalog data untuk MENEMUKAN dataset yang sudah ada sebelum membuat yang baru).
+
+| Yang tampil/bisa dilakukan | Penjelasan |
+|---|---|
+| Cari teks | nama dataset, keterangan, atau nama pemilik |
+| Filter | pemilik, koneksi (database), terakhir diubah (7/30/90 hari) |
+| Pemilik, koneksi, terakhir diubah | metadata dataset, sama seperti ditampilkan Jejak data |
+| Dipakai di | jumlah chart & dashboard (seperti Jejak data), plus lencana **dari alur** (dataset ini dibuat dari Persiapan data v2) dan **N alur turunan** (dataset lain dibuat DARI dataset ini lewat alur) |
+| Klik dataset | membuka Explore, atau langsung Studio › Kanvas graf dengan alur asalnya dimuat, bila dataset itu dibuat dari alur v2 |
+
+Hak akses: daftar dibaca lewat jalur RLS yang sama dengan Explore/Studio — dataset yang tidak boleh Anda akses
+tidak pernah muncul, dan tidak dihitung sebagai "alur turunan" dataset lain. Hanya membaca; tidak mengubah apa
+pun. Juga muncul di Ctrl K (sumber hasil "Katalog") sebagai cara tambahan mencari dataset.
+Kode: `config/sps_katalog.py`, `config/sps_katalog.html`.
+
 ### 7b. Label kesegaran data
 
 Saat sebuah dashboard dibuka, bilah atas menampilkan seberapa baru datanya:

@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.19 | **Katalog data** (`/katalog/`, rel Data): halaman ringan untuk mencari & menjelajahi semua dataset yang boleh dilihat pengguna (lewat jalur RLS sama dengan Explore/Studio), dengan pemilik, koneksi, terakhir diubah, jumlah chart/dashboard, dan tanda "dari alur"/"alur turunan" (lineage ke Persiapan data v2). Cari teks + filter pemilik/koneksi/terakhir diubah. Klik dataset membuka Explore, atau Studio (Kanvas graf) langsung dengan alur asalnya dimuat bila dataset itu dibuat dari alur v2. Terhubung ke Ctrl K sebagai sumber hasil tambahan |
 | 2026.12.19.14 | **Fase 3 (PK 3.9)**: panel profil kolom & saran AI pembersihan di kanvas graf — Panel Properti node mana pun dapat menampilkan kartu profil (tipe, terisi/kosong/unik, min/maks, histogram 5 nilai teratas) lewat `/studio/api/alur/profil`, dan daftar saran AI pembersihan lewat `/studio/api/alur/saran` yang diterima/ditolak satu per satu (tidak pernah dipasang otomatis); menerima menambah langkah `bersihkan` ke node itu atau ke node `bersihkan` baru |
 | 2026.12.19.13 | **Fase 3 (PK 3.10)**: format `.ald` untuk ekspor/impor satu graf alur v2 antar instalasi ALDx (wadah biner sama dengan .ald/.aldx dashboard: AES-256-GCM + tanda tangan). API `POST /studio/api/alur/ekspor` dan `POST /studio/api/alur/impor`. Impor tidak pernah mempercayai `dataset_id`/nama dataset tercatat di berkas (hanya info/saran): tiap node sumber dipetakan eksplisit ke dataset tujuan, diverifikasi ulang (ada & boleh diakses pengimpor) sebelum graf diperiksa ulang penuh. Belum ada perubahan tampilan |
 | 2026.12.19.12 | **Fase 3 (PK 3.8)**: *kanvas graf* alur persiapan data v2 di Studio (tab Persiapan data > Kanvas graf): node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, sisi disambung dengan seret, panel properti, pratinjau baris per node, validasi jelas, simpan hasil & muat kembali graf; id/en/ja |
@@ -74,6 +75,14 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.19 · Katalog data (PK C)
+
+- **Halaman baru** `/katalog/` (`config/sps_katalog.py` + `sps_katalog.html`, rel Data, menu "Katalog data"): indeks ringan atas metadata dataset yang sudah ada (ala "Catalog" Dataiku, bukan sistem baru) — tanpa perubahan pada tabel/model Superset.
+- **RLS**: daftar dataset dibaca lewat `security_manager.can_access_datasource`, jalur yang SAMA dengan `sps_ai.alat.daftar_dataset` (Explore/Studio) dan `sps_jejak`; dataset yang tidak boleh diakses pengguna tidak pernah muncul, maupun dihitung sebagai "alur turunan" dataset lain.
+- **Fitur**: cari teks (nama, keterangan, pemilik) + filter pemilik/koneksi/terakhir diubah (7/30/90 hari); kolom "dipakai di" (jumlah chart & dashboard, seperti `sps_jejak`) dan lencana "dari alur" / "N alur turunan" dari lineage `extra.aldx_alur` (`sps_studio/alur.py`, dicatat sejak PK 3.7). Klik dataset membuka Explore, atau Studio Kanvas graf dengan graf asalnya langsung dimuat (`?tab=prep&alur=graf&muat=<id>`, dukungan baru di `alurgraf.js`) bila dataset itu dibuat dari alur persiapan data v2.
+- **Ctrl K**: sumber hasil tambahan "Katalog" (cocok lewat nama/keterangan/pemilik, bukan hanya nama tabel seperti hasil Dataset bawaan), membuka alur asal langsung bila ada.
+- **Perlu dilakukan setelah memperbarui**: tidak ada.
 
 ## 2026.12.19.14 · Fase 3 (PK 3.9): panel profil kolom & saran AI di kanvas graf
 
