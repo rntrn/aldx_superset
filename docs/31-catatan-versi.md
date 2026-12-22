@@ -92,6 +92,7 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 - Studio Bebas dan Susun dashboard menjelaskan gunanya dan saling menautkan.
 - Studio Bebas, Studio, dan Ruang Kerja menampilkan petunjuk pada kunjungan pertama.
 - ald menawarkan contoh pertanyaan sesuai halaman; panel bantuan punya tombol Tanya ald.
+- Batang "Perbandingan wilayah" di Studio Bebas kembali proporsional.
 
 ## 2026.12.19.27 · Asisten ald lebih lancar
 
