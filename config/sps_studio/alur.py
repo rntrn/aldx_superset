@@ -27,6 +27,11 @@ Sisi kanan gabung/union boleh berupa node apa saja (cabang: sumber, bersihkan, g
 sama boleh dipakai beberapa node (cabang) dan satu graf boleh punya beberapa hasil. Batas: 20 node per graf, dan
 `MAKS_EKSPANSI` node yang disusun per hasil (sisi yang dipakai dua kali disusun dua kali).
 
+Node ml_prediksi (PK B, "Coba Prediksi"): satu-satunya node yang boleh tersambung DARI node hasil (sisi keluar hasil
+hanya boleh menuju tepat satu node ml_prediksi) - murni catatan di kanvas (hasil "Coba Prediksi" dari ml_prediksi.py:
+model dilatih di luar kompilator ini), tidak ikut disusun jadi SQL (dilewati begitu saja bila ditelusuri). Field:
+`kolom_target`, `pendekatan_terpilih`, `ringkasan_ai`.
+
 Kompilator: tiap hasil disusun dari nol (jalur kiri dari sumber -> hasil) memakai kompilator langkah prep.py,
 satu subquery per langkah/node. Node gabung = langkah `gabung` prep.py, sehingga alur lama (satu garis)
 menghasilkan SQL IDENTIK dengan sebelumnya. Sisi kanan berupa cabang disusun rekursif sebagai
@@ -53,7 +58,7 @@ from . import prep
 
 VERSI_SKEMA = 2
 MAKS_NODE = 20
-JENIS_NODE = ("sumber", "bersihkan", "gabung", "union", "pivot", "unpivot", "hasil")
+JENIS_NODE = ("sumber", "bersihkan", "gabung", "union", "pivot", "unpivot", "hasil", "ml_prediksi")
 DUA_SISI = ("gabung", "union")                 # node dengan sisi masuk kiri + kanan
 MAKS_EKSPANSI = 3 * MAKS_NODE                  # batas node yang disusun ulang per hasil (sisi yang dipakai bersama dihitung tiap pemakai)
 LANGKAH_NODE = ("gabung", "union", "pivot", "unpivot")   # bukan langkah di node bersihkan: pakai node sendiri
@@ -140,6 +145,7 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
         node[nid] = n
     masuk: dict[str, list[tuple[str, str | None]]] = {i: [] for i in node}
     keluar: dict[str, int] = {i: 0 for i in node}
+    keluar_ke: dict[str, list[str]] = {i: [] for i in node}
     for e in graf.get("sisi") or []:
         a, b = e.get("dari"), e.get("ke")
         if a not in node or b not in node:
@@ -148,6 +154,7 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
             raise alat.InputSalah(f"Node '{a}' tidak boleh tersambung ke dirinya sendiri.")
         masuk[b].append((a, e.get("sisi")))
         keluar[a] += 1
+        keluar_ke[a].append(b)
     for nid, n in node.items():
         j, m = n["jenis"], masuk[nid]
         if j == "sumber":
@@ -160,8 +167,19 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
                 raise alat.InputSalah(f"{j.capitalize()} '{nid}' harus menerima tepat 2 sisi masuk: kiri dan kanan.")
         elif len(m) != 1:
             raise alat.InputSalah(f"Node {j} '{nid}' harus menerima tepat 1 sisi masuk (sekarang {len(m)}).")
-        if j == "hasil" and keluar[nid]:
-            raise alat.InputSalah(f"Hasil '{nid}' tidak boleh punya sisi keluar.")
+        if j == "hasil":
+            tujuan = keluar_ke[nid]
+            if tujuan and not (len(tujuan) == 1 and node[tujuan[0]]["jenis"] == "ml_prediksi"):
+                raise alat.InputSalah(f"Hasil '{nid}' tidak boleh punya sisi keluar (kecuali satu node ml_prediksi).")
+        if j == "ml_prediksi":
+            if keluar_ke[nid]:
+                raise alat.InputSalah(f"Node ml_prediksi '{nid}' tidak boleh punya sisi keluar.")
+            if m and node[m[0][0]]["jenis"] != "hasil":
+                raise alat.InputSalah(f"Node ml_prediksi '{nid}' harus tersambung dari node hasil.")
+            if not str(n.get("kolom_target") or "").strip():
+                raise alat.InputSalah(f"Node ml_prediksi '{nid}' butuh kolom_target.")
+            if not str(n.get("ringkasan_ai") or "").strip():
+                raise alat.InputSalah(f"Node ml_prediksi '{nid}' butuh ringkasan_ai.")
         if j == "bersihkan":
             for l in n.get("langkah") or []:
                 if l.get("jenis") in LANGKAH_NODE:

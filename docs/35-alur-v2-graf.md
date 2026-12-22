@@ -15,12 +15,15 @@ Alur disimpan sebagai graf: daftar `node` dan daftar `sisi`.
 | `union` | `semua` (UNION ALL bila bukan `false`), `tipe` ({kolom: teks/angka/tanggal}) | tepat 2: `kiri` lalu `kanan` |
 | `pivot` | `kelompok`, `kolom` (kolom pivot), `nilai` (1-30 nilai jadi kolom baru), `ukuran` ({kolom, agg}) | 1 |
 | `unpivot` | `tetap`, `kolom` (dilebur jadi baris), `nama_kolom`, `nama_nilai`, `tipe` | 1 |
-| `hasil` | `nama` | 1 (tanpa sisi keluar) |
+| `hasil` | `nama` | 1 (sisi keluar HANYA boleh ke satu node `ml_prediksi`) |
+| `ml_prediksi` | `kolom_target`, `pendekatan_terpilih`, `ringkasan_ai` | 1, HARUS dari node `hasil` (tanpa sisi keluar) |
 
 Aturan: asiklik, maksimal 20 node, semua sumber satu database, id node unik, nama hasil unik. Satu graf boleh punya
 lebih dari satu hasil. Sisi kanan gabung/union boleh node apa saja (**cabang**); satu node boleh dipakai beberapa
 pemakai. Karena sisi yang dipakai berulang disusun ulang, ada batas 60 node yang disusun per hasil (3 x batas node).
-Langkah gabung/union/pivot/unpivot tidak boleh ditulis di dalam node bersihkan.
+Langkah gabung/union/pivot/unpivot tidak boleh ditulis di dalam node bersihkan. Node `ml_prediksi` (PK B, lihat di
+bawah) murni catatan "Coba Prediksi" di kanvas: tidak ikut disusun jadi SQL (dilewati begitu saja bila ditelusuri
+kompilator), dan satu-satunya node yang boleh tersambung DARI `hasil`.
 
 Union mencocokkan kolom menurut NAMA (huruf besar/kecil diabaikan) dan hanya memuat kolom yang ada di kedua sisi. Untuk
 menyamakan tipe, isi `tipe` dengan kolom yang perlu di-CAST di kedua sisi; kolom lain mengikuti aturan database.
@@ -45,7 +48,8 @@ Semua paket (3.1 - 3.12) selesai. 3.5 profil kolom dan 3.6 saran AI (lihat bawah
 (`alur.pratinjau/simpan/simpan_semua/muat`); 3.8 kanvas (lihat di bawah); 3.9 panel profil/saran di kanvas (lihat di
 bawah); 3.10 format .ald/.aldx (lihat di bawah); 3.11 uji regresi graf besar + matriks hak akses diverifikasi ulang
 (lihat "Uji graf besar" di bawah dan "Uji matriks hak akses" di atas); 3.12 audit teks UI & dokumen ini (tidak ada
-teks Inggris/placeholder tersisa, dokumen dicocokkan ulang dengan kode).
+teks Inggris/placeholder tersisa, dokumen dicocokkan ulang dengan kode). Tambahan pasca-Fase-3: PK D status node & Zona
+(selesai, lihat di bawah); PK B "Coba Prediksi" (selesai, lihat di bawah).
 
 ## Berkas .ald (PK 3.10)
 
@@ -160,6 +164,28 @@ Dua tambahan murni visual di kanvas graf (`static/alurgraf.js`), tidak mengubah 
   Panel Properti sebuah node menampilkan zona-nya (bila ada) + tombol "Keluar dari zona". Zona murni kosmetik: tidak ikut
   dikompilasi/disusun ke SQL, dan node yang berpindah/keluar zona tidak memengaruhi hasil alur sama sekali.
   "Simpan hasil" hanya membawa zona yang anggotanya masih termasuk hulu hasil itu (zona kosong ditinggalkan).
+
+## Node ML Prediksi — "Coba Prediksi" (PK B)
+
+Dari panel Properti NODE HASIL mana pun, bagian "Coba Prediksi (ML)": pengguna memilih satu kolom target, lalu
+`POST /studio/api/alur/ml_prediksi` `{graf, node, kolom_target}` (kode: `ml_prediksi.py`) melatih 2-3 pendekatan
+(himpunan fitur berbeda) dari kolom lain hasil itu, dibaca lewat RLS pengguna (sama seperti profil/saran).
+
+- **Model**: hanya `numpy` (pola sama dengan `prediksi.py`: scikit-learn/statsmodels BUKAN dependency Superset, jadi
+  tidak dipasang — lihat `docker/wheels/paket.txt`). Target berupa angka → regresi linear (least squares); target
+  kategori dengan 2-8 nilai berbeda → klasifikasi logistik (gradient descent; 3+ kelas = satu-lawan-semua). Fitur
+  kandidat: kolom angka lain + kolom kategori dengan sedikit nilai berbeda (satu-hot); kolom galat/serba-unik/>50%
+  kosong dibuang. Data dilatih dengan pembagian latih/uji 80/20 tetap (benih acak tetap, hasil tidak berubah-ubah).
+- **Akurasi/R² tidak pernah dikirim ke klien**: hanya dipakai di server untuk memilih mutu kualitatif ("baik"/"sedang"/
+  "lemah"), yang lalu menentukan nada ringkasan — bukan angka metrik mentah.
+- **Ringkasan bahasa biasa**: templat jujur (selalu memuat kata keyakinan — "perkiraan"/"kemungkinan besar") dihitung
+  lebih dulu; AI (pola `saran_ai.py`: model lokal dulu) hanya menerima NAMA fitur terurut + mutu kualitatif (TANPA data
+  atau metrik mentah) untuk memperhalus kalimatnya — jawaban yang kosong/kepanjangan/tanpa kata keyakinan/menyebut
+  metrik dibuang, templat dipakai lagi. Prediksi tidak pernah disajikan seolah pasti.
+- **Hasil dipilih pengguna** disimpan sebagai node `ml_prediksi` baru di kanvas yang sama (tombol "Pakai pendekatan
+  ini"), tersambung dari node hasil itu (satu-satunya sisi keluar yang boleh dipunyai `hasil`). Node ini murni catatan
+  (`kolom_target`, `pendekatan_terpilih`, `ringkasan_ai`); panel propertinya menampilkan ringkasan apa adanya, tanpa
+  pratinjau SQL (node ini tidak ikut disusun jadi query).
 
 ## Uji graf besar (PK 3.11)
 

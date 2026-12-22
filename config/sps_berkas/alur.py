@@ -10,6 +10,10 @@ Isi ZIP di dalam berkas (sebelum dienkripsi):
 
 Berkas .ald alur tidak pernah membawa data, alamat server, atau koneksi — sama seperti .ald dashboard.
 
+Node ml_prediksi (PK B, "Coba Prediksi" - lihat `sps_studio/ml_prediksi.py`) ikut terekspor/terimpor apa adanya:
+tidak punya dataset_id (jadi tidak perlu dipetakan di `impor()`) dan validasinya memakai `alur.periksa()` yang
+sama dengan node lain, tanpa kode khusus di sini.
+
 Zona (PK D, pengelompokan visual node di kanvas): `graf["zona"]` dan `zona_id` tiap node ikut terbawa apa
 adanya lewat `graf.json` (tidak diapit logika khusus di sini; `_buka`/`ekspor`/`impor` memperlakukan seluruh
 `graf` sebagai data opak selain memvalidasinya lewat `alur_v2.periksa`). Berkas .ald versi lama yang tidak

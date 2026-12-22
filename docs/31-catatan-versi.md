@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.24 | **PK B "Coba Prediksi"**: dari panel Properti node hasil mana pun di kanvas graf alur data, pilih satu kolom target lalu latih 2-3 pendekatan model sederhana (regresi linear untuk target angka, klasifikasi logistik untuk target kategori; hanya `numpy`, bukan dependency baru) lewat `POST /studio/api/alur/ml_prediksi`. Akurasi/R² tidak pernah dikirim mentah ke klien — hanya dipakai server memilih mutu kualitatif ("baik"/"sedang"/"lemah") yang mengarahkan ringkasan bahasa biasa (templat jujur dulu, lalu AI pola `saran_ai.py` memperhalusnya); ringkasan WAJIB memuat kata keyakinan ("perkiraan"/"kemungkinan besar") dan tidak pernah menyajikan prediksi seolah pasti. Pendekatan terpilih disimpan sebagai node `ml_prediksi` baru di kanvas yang sama (satu-satunya sisi keluar yang boleh dipunyai node hasil) |
 | 2026.12.19.23 | **Kanvas graf (PK D)**: titik status eksekusi terakhir (belum/berhasil/gagal) per node, dan Zona — pengelompokan node lewat seret kotak (multi-select), nama+warna, lipat/buka, hapus; murni visual, ikut terekspor/terimpor di berkas `.ald` tanpa mengubah kompatibilitas mundur |
 | 2026.12.19.22 | **README disegarkan**: mencakup kanvas graf alur persiapan data v2 (profil kolom, saran AI pembersihan, ekspor/impor `.ald`) dan Studio Bebas paket 2 (variabel hidup, AI Direktur Kreatif), yang belum tercatat sejak penyegaran README terakhir (2026.12.19.4) |
 | 2026.12.19.21 | **PK E — Ruang Kerja kurasi + Mode Aplikasi**: dua fitur baca-saja di atas dashboard yang sudah ada — ruang kerja mengumpulkan beberapa dashboard + catatan pengantar untuk audiens non-teknis; Mode Aplikasi merender satu dashboard dengan filter terkunci lewat formulir sederhana. Keduanya tidak publik secara default dan tidak membuka akses Studio/editor |
@@ -79,6 +80,13 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.24 · PK B: "Coba Prediksi" (ML praktis) di kanvas graf alur v2
+
+- **Fitur**: panel Properti node hasil mana pun punya bagian "Coba Prediksi (ML)": pilih satu kolom target, lalu server melatih 2-3 pendekatan model sederhana lewat `POST /studio/api/alur/ml_prediksi` (`config/sps_studio/ml_prediksi.py`): regresi linear untuk target angka, klasifikasi logistik untuk target kategori; hanya `numpy`, bukan dependency baru.
+- **Jujur**: akurasi/R² tidak pernah dikirim mentah ke klien, hanya dipakai server memilih mutu kualitatif ("baik"/"sedang"/"lemah") untuk ringkasan bahasa biasa; ringkasan WAJIB memuat kata keyakinan ("perkiraan"/"kemungkinan besar") dan tidak pernah menyajikan prediksi seolah pasti. AI (pola `saran_ai.py`) hanya memperhalus kalimat dan hanya menerima nama fitur + mutu kualitatif, tanpa data.
+- **Hasil**: pendekatan terpilih disimpan sebagai node `ml_prediksi` di kanvas yang sama (satu-satunya sisi keluar yang boleh dipunyai node hasil). Detail: `docs/35`.
+- **Perlu dilakukan setelah memperbarui**: tidak ada.
 
 ## 2026.12.19.23 · Kanvas graf (PK D): status node & Zona
 
