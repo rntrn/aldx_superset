@@ -87,12 +87,23 @@ def jalankan() -> str:
     alur.periksa(ganda)                                       # hasil ganda sah
     if alur.urutan_topologis(g)[0] != "s1" or alur.urutan_topologis(g)[-1] != "h1":
         raise RuntimeError("urutan topologis salah")
+    # zona (PK D): pengelompokan visual node, murni opsional dan tidak ikut dikompilasi
+    alur.periksa(g)                                           # graf tanpa 'zona' sama sekali tetap sah (kompatibel mundur)
+    zg = {**g, "zona": [{"id": "z1", "nama": "Zona A", "warna": "#2B5DB0"}],
+          "node": [{**n, "zona_id": "z1"} if n["id"] == "s1" else n for n in g["node"]]}
+    ind = alur.periksa(zg)
+    if "z1" not in ind["zona"]:
+        raise RuntimeError("zona sah tidak masuk indeks periksa()")
+    _salah({**zg, "node": [{**n, "zona_id": "tak_ada"} if n["id"] == "s1" else n for n in zg["node"]]}, "zona 'tak_ada' tidak ada")
+    _salah({**zg, "zona": [{"id": "z1", "nama": "", "warna": "#2B5DB0"}]}, "belum diberi nama")
+    _salah({**zg, "zona": [{"id": "z1", "nama": "Zona A", "warna": "biru"}]}, "kode heksa")
+    _salah({**zg, "zona": [{"id": "z1", "nama": "Zona A", "warna": "#2B5DB0"}, {"id": "z1", "nama": "Lain", "warna": "#111111"}]}, "dipakai dua kali")
     n3 = _uji_node()
     n4 = _uji_api()
     n5 = _uji_profil()
     n6 = _uji_saran()
     n7 = _uji_berkas()
-    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi, hasil ganda sah; {n3}; {n4}; {n5}; {n6}; {n7}"
+    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi + 4 aturan zona (PK D), hasil ganda sah; {n3}; {n4}; {n5}; {n6}; {n7}"
 
 
 # --- PK 3.3: cabang kanan, union, pivot, unpivot ---------------------------------------------------
@@ -593,10 +604,19 @@ def _uji_berkas() -> str:
             pass
         else:
             raise RuntimeError("berkas yang diubah seharusnya ditolak")
+
+        # 9. PK D: graf dengan zona bolak-balik identik (zona/zona_id ikut terekspor+terimpor apa adanya);
+        #    berkas LAMA tanpa field ini (`graf` di atas) sudah diimpor tanpa galat di langkah 3 -- kompatibel mundur.
+        graf_zona = {**graf, "zona": [{"id": "z1", "nama": "Zona A", "warna": "#2B5DB0"}],
+                     "node": [{**s1, "zona_id": "z1"}, h1]}
+        _, isi_zona, _ = alur_berkas.ekspor(graf_zona, "alur zona", "tester")
+        selesai_zona = alur_berkas.impor(isi_zona, None, {"s1": 1}, "tester")
+        _yakin(selesai_zona["selesai"] is True and selesai_zona["graf"] == graf_zona,
+               f"impor-ekspor zona tidak identik: {selesai_zona['graf']} vs {graf_zona}")
     finally:
         alat._dataset, alat.daftar_dataset = lama_dataset, lama_daftar
     return ("ekspor/impor .ald alur: bolak-balik identik, dataset_id/nama di berkas tidak pernah dipercaya, "
-           "dataset tak ada/batas node/jenis salah/berkas diubah ditolak")
+           "dataset tak ada/batas node/jenis salah/berkas diubah ditolak; zona (PK D) ikut bolak-balik & berkas lama tanpa zona tetap sah")
 
 
 # --- PK 3.4: matriks hak akses terhadap Superset sungguhan --------------------------------------------------------------

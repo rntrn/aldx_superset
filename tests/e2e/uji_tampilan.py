@@ -320,7 +320,78 @@ def uji_alur_graf(hal: Page) -> str:
     return f"3 node tersambung dengan seret, validasi, Delete/Esc, pratinjau, profil kolom & saran AI, simpan '{nama}' & muat kembali"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf]
+def uji_status_node(hal: Page) -> str:
+    """PK D: status eksekusi terakhir (titik warna di kartu node) -- abu (belum dipratinjau), hijau (pratinjau terakhir
+    berhasil), merah (pratinjau terakhir gagal, mis. rumus kolom hitung merujuk kolom yang tidak ada)."""
+    hal.goto(f"{URL}/studio/?tab=prep")
+    f = bingkai(hal, "/studio/")
+    f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.click('#modeAlur button[data-mode="graf"]')
+    f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
+    # h1 belum pernah dipilih/dipratinjau -> titik "belum" (abu)
+    periksa("belum" in (f.get_attribute('#agDunia .agNode[data-id="h1"] .agTitik', "class") or ""),
+            "node yang belum dipratinjau seharusnya bertitik status 'belum'")
+    # s1 otomatis terpilih saat kanvas dibuka -> pratinjau sungguhan berhasil -> titik hijau (ok)
+    f.wait_for_selector('#agDunia .agNode[data-id="s1"] .agTitik.ok', timeout=TUNGGU_MS)
+    # node Bersihkan baru dengan langkah "Kolom hitung" ber-rumus kolom asing -> server menolak (periksa_rumus) -> titik merah
+    f.click('.agTambah[data-jenis="bersihkan"]')
+    f.wait_for_selector('#agDunia .agNode[data-id="b1"]', timeout=TUNGGU_MS)
+    f.select_option("#agTambahLs", "hitung")
+    f.fill('#agLsIsi0 [data-f="nama"]', "x")
+    f.fill('#agLsIsi0 [data-f="rumus"]', "kolom_yang_tidak_pernah_ada + 1")
+    f.wait_for_selector('#agDunia .agNode[data-id="b1"] .agTitik.gagal', timeout=TUNGGU_MS)
+    judul = (f.get_attribute('#agDunia .agNode[data-id="b1"] .agTitik', "title") or "").lower()
+    periksa("tidak ada" in judul, f"tooltip titik 'gagal' tidak menjelaskan sebab galat server: {judul!r}")
+    hal.screenshot(path=str(HASIL / "status_node.png"))
+    return "titik status node: 'belum' sebelum dipratinjau, 'ok' (hijau) setelah pratinjau sungguhan berhasil, 'gagal' (merah) saat server menolak rumus"
+
+
+def uji_zona_kanvas(hal: Page) -> str:
+    """PK D: pengelompokan node jadi Zona di kanvas graf -- seret kotak memilih banyak node, "Kelompokkan jadi Zona"
+    (nama+warna), melipat/membuka zona menyembunyikan/menampilkan anggotanya, menghapus zona tidak ikut menghapus node."""
+    hal.goto(f"{URL}/studio/?tab=prep")
+    f = bingkai(hal, "/studio/")
+    f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.click('#modeAlur button[data-mode="graf"]')
+    f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
+    f.click('.agTambah[data-jenis="bersihkan"]')            # s1 -> b1 (otomatis tersambung), masih ada h1 terpisah
+    f.wait_for_selector('#agDunia .agNode[data-id="b1"]', timeout=TUNGGU_MS)
+    f.click("#agRapikan")                                    # posisi s1/b1/h1 rapi & bisa diprediksi untuk seret kotak
+    s1, b1 = f.locator('#agDunia .agNode[data-id="s1"]').bounding_box(), f.locator('#agDunia .agNode[data-id="b1"]').bounding_box()
+    # seret kotak dari kanvas kosong meliputi s1 & b1 saja (bukan h1 yang lebih jauh ke kanan)
+    hal.mouse.move(s1["x"] - 15, s1["y"] - 15)
+    hal.mouse.down()
+    hal.mouse.move(b1["x"] + b1["width"] / 2, b1["y"] + b1["height"] / 2, steps=4)
+    hal.mouse.move(b1["x"] + b1["width"] + 15, b1["y"] + b1["height"] + 15, steps=4)
+    hal.mouse.up()
+    periksa(f.locator("#agDunia .agNode.banyak").count() == 2, "seret kotak tidak memilih tepat 2 node (s1 & b1)")
+    periksa("2 node" in f.inner_text("#agBanyak"), "bilah seleksi banyak tidak menampilkan jumlah node terpilih")
+    f.click("#agBanyakZona")
+    f.wait_for_selector("#dlgZonaNama", timeout=TUNGGU_MS)
+    f.fill("#dlgZonaNama", "Zona Uji")
+    f.click("#dlgOk")
+    f.wait_for_selector(".agZona[data-zona]", timeout=TUNGGU_MS)
+    periksa(f.inner_text(".agZona .agZonaNama") == "Zona Uji", "nama zona tidak tampil di kanvas")
+    sama = f.evaluate("() => { const g = window.alurGraf.G.graf; const z = g.node.find(n => n.id === 's1').zona_id; "
+                       "return z && z === g.node.find(n => n.id === 'b1').zona_id && !g.node.find(n => n.id === 'h1').zona_id; }")
+    periksa(bool(sama), "s1 & b1 seharusnya satu zona, h1 (di luar kotak seleksi) seharusnya tidak ikut")
+    # lipat zona -> anggotanya (s1, b1) disembunyikan dari kanvas; h1 tetap tampil
+    f.click("[data-lipat]")
+    periksa(f.locator('#agDunia .agNode[data-id="s1"]').count() == 0, "node anggota zona tidak disembunyikan saat dilipat")
+    periksa(f.locator('#agDunia .agNode[data-id="h1"]').count() == 1, "node di luar zona ikut hilang saat zona lain dilipat")
+    periksa(f.locator(".agZona.lipat").count() == 1, "zona tidak ditandai terlipat secara visual")
+    f.click("[data-lipat]")                                  # buka lagi
+    f.wait_for_selector('#agDunia .agNode[data-id="s1"]', timeout=TUNGGU_MS)
+    f.click("[data-hapuszona]")                               # hapus zona: anggotanya TETAP ada, hanya keluar dari zona
+    periksa(f.locator(".agZona").count() == 0, "zona tidak terhapus dari kanvas")
+    periksa(f.locator('#agDunia .agNode[data-id="s1"]').count() == 1 and f.locator('#agDunia .agNode[data-id="b1"]').count() == 1,
+            "node ikut terhapus saat zona dihapus (seharusnya hanya keluar dari zona)")
+    hal.screenshot(path=str(HASIL / "zona_kanvas.png"))
+    return "seret kotak -> Kelompokkan jadi Zona (nama+warna), s1+b1 sezona & h1 tidak, lipat/buka menyembunyikan/menampilkan anggota, hapus zona tidak menghapus node"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai,
+       uji_alur_graf, uji_status_node, uji_zona_kanvas]
 
 
 def main() -> int:

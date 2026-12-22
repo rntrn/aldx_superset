@@ -32,6 +32,14 @@ satu subquery per langkah/node. Node gabung = langkah `gabung` prep.py, sehingga
 menghasilkan SQL IDENTIK dengan sebelumnya. Sisi kanan berupa cabang disusun rekursif sebagai
 alur sendiri lalu ditempel sebagai subquery. Hak akses (RLS) memakai `Alur.asal`/`Alur.gabung` yang
 sama, jadi hasil mewarisi aturan semua sumber (PK 3.4 menambah uji matriks).
+
+Zona (PK D): pengelompokan kanvas murni visual, tidak ikut dikompilasi. Tiap node boleh punya `zona_id`
+opsional yang merujuk ke entri di `graf["zona"]` (daftar {"id", "nama", "warna" ('#rrggbb'), "terlipat"}).
+`periksa()` memvalidasi referensi ini (id unik, nama/warna terisi, zona_id node harus ada di daftar zona)
+tetapi tidak mewajibkannya: graf lama tanpa `zona`/`zona_id` tetap sah (diperlakukan sebagai daftar kosong).
+Status eksekusi terakhir tiap node (ditampilkan sebagai titik warna di kanvas) tidak disimpan di sini:
+itu murni status pratinjau terakhir di sisi klien (alurgraf.js), karena server tidak menyimpan riwayat
+eksekusi per node.
 """
 
 from __future__ import annotations
@@ -50,6 +58,7 @@ DUA_SISI = ("gabung", "union")                 # node dengan sisi masuk kiri + k
 MAKS_EKSPANSI = 3 * MAKS_NODE                  # batas node yang disusun ulang per hasil (sisi yang dipakai bersama dihitung tiap pemakai)
 LANGKAH_NODE = ("gabung", "union", "pivot", "unpivot")   # bukan langkah di node bersihkan: pakai node sendiri
 NAMA_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,19}$")
+WARNA_ZONA = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
 # --- Konversi alur lama -> graf --------------------------------------------------------------
@@ -177,7 +186,34 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
         db = {database_dari(int(n["dataset_id"])) for n in node.values() if n["jenis"] == "sumber"}
         if len(db) > 1:
             raise alat.InputSalah("Semua sumber dalam satu alur harus berada di database yang sama.")
-    return {"node": node, "masuk": masuk, "hasil": hasil}
+    zona = _periksa_zona(graf.get("zona") or [], node)
+    return {"node": node, "masuk": masuk, "hasil": hasil, "zona": zona}
+
+
+def _periksa_zona(daftar: Any, node: dict) -> dict:
+    """Validasi `graf["zona"]` (pengelompokan visual node, PK D); kembalikan {id: zona}. Opsional: graf lama
+    tanpa field ini (atau node tanpa `zona_id`) tetap sah."""
+    if not isinstance(daftar, list):
+        raise alat.InputSalah("'zona' harus berupa daftar.")
+    zona: dict[str, dict] = {}
+    for z in daftar:
+        if not isinstance(z, dict):
+            raise alat.InputSalah("Setiap zona harus berupa objek.")
+        zid = str(z.get("id") or "")
+        if not NAMA_ID.match(zid):
+            raise alat.InputSalah(f"Id zona '{zid}' tidak sah (huruf/angka/_, maks. 20, diawali huruf).")
+        if zid in zona:
+            raise alat.InputSalah(f"Id zona '{zid}' dipakai dua kali.")
+        if not str(z.get("nama") or "").strip():
+            raise alat.InputSalah(f"Zona '{zid}' belum diberi nama.")
+        if not WARNA_ZONA.match(str(z.get("warna") or "")):
+            raise alat.InputSalah(f"Zona '{zid}': warna harus kode heksa '#rrggbb'.")
+        zona[zid] = z
+    for nid, n in node.items():
+        zid = n.get("zona_id")
+        if zid is not None and str(zid) not in zona:
+            raise alat.InputSalah(f"Node '{nid}': zona '{zid}' tidak ada.")
+    return zona
 
 
 def _ukuran_ekspansi(node: dict, masuk: dict, nid: str, cache: dict | None = None) -> int:

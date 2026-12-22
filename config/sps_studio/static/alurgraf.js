@@ -21,11 +21,18 @@
   const AGG = ["SUM", "AVG", "MIN", "MAX", "COUNT"];
   const TIPE = ["teks", "angka", "tanggal"];
 
-  const G = {graf: {versi: 2, node: [], sisi: []}, pilih: null, sisiPilih: null, zoom: 1, sambung: null, buka: null,
+  const G = {graf: {versi: 2, node: [], sisi: [], zona: []}, pilih: null, sisiPilih: null, zoom: 1, sambung: null, buka: null,
              galatServer: null, cache: new Map(), seqPratinjau: 0, seqProps: 0, siap: false, sql: false,
-             profil: null, profilMemuat: null, profilGalat: null, saran: null, saranMemuat: null, saranGalat: null, saranNilai: false};
+             profil: null, profilMemuat: null, profilGalat: null, saran: null, saranMemuat: null, saranGalat: null, saranNilai: false,
+             banyak: new Set(), statusNode: {}};               // banyak = seleksi kotak (multi-node) untuk "Kelompokkan jadi Zona"; statusNode = status pratinjau terakhir per node (PK D)
   const node = id => G.graf.node.find(n => n.id === id);
   const masukKe = id => G.graf.sisi.filter(e => e.ke === id);
+  const zonaDari = id => (G.graf.zona || []).find(z => z.id === id);
+  const tersembunyiLipat = () => {                 // id node yang disembunyikan karena zona-nya dilipat (PK D)
+    const h = new Set();
+    (G.graf.zona || []).forEach(z => { if (z.terlipat) G.graf.node.forEach(n => { if (n.zona_id === z.id) h.add(n.id); }); });
+    return h;
+  };
   const dua = n => n.jenis === "gabung" || n.jenis === "union";
   const slot = n => dua(n) ? ["kiri", "kanan"] : (n.jenis === "sumber" ? [] : [null]);
   const dataset = id => Studio.awal.dataset.find(d => d.id === Number(id));
@@ -80,11 +87,59 @@
     G.graf.sisi = G.graf.sisi.filter(e => e.dari !== id && e.ke !== id);
     if (G.pilih === id) G.pilih = null;
     G.sisiPilih = null;
+    G.banyak.delete(id);
+    delete G.statusNode[id];
     if (G.profil?.node === id) G.profil = null;
     if (G.profilGalat?.node === id) G.profilGalat = null;
     if (G.saran?.node === id) G.saran = null;
     if (G.saranGalat?.node === id) G.saranGalat = null;
     ubah();
+  }
+
+  /* ---------- Zona (PK D): pengelompokan visual node, murni kosmetik -- tidak ikut dikompilasi ---------- */
+  function idZonaBaru() {
+    for (let i = 1; ; i++) { const id = `z${i}`; if (!(G.graf.zona || []).some(z => z.id === id)) return id; }
+  }
+  function bukaDialogZona() {
+    if (!G.banyak.size) return;
+    Studio.dialog({
+      judul: `Kelompokkan ${G.banyak.size} node jadi Zona`,
+      isi: `<div class="agBaris"><label>Nama zona</label><div><input type="text" id="dlgZonaNama" value="Zona baru"></div></div>
+            <div class="agBaris"><label>Warna</label><div><input type="color" id="dlgZonaWarna" value="#2B5DB0"></div></div>`,
+      ok: "Buat",
+      padaOk: () => {
+        const nama = $("#dlgZonaNama").value.trim();
+        if (!nama) { Studio.notif("Beri nama zona.", true); return false; }
+        const warna = $("#dlgZonaWarna").value, zid = idZonaBaru();
+        G.graf.zona = G.graf.zona || [];
+        G.graf.zona.push({id: zid, nama, warna, terlipat: false});
+        G.banyak.forEach(nid => { const n = node(nid); if (n) n.zona_id = zid; });
+        G.banyak.clear();
+        ubah(); renderBanyak();
+      },
+    });
+  }
+  function hapusZona(zid) {                                   // zona hilang; anggotanya TETAP ada di kanvas, hanya keluar dari zona
+    G.graf.node.forEach(n => { if (n.zona_id === zid) delete n.zona_id; });
+    G.graf.zona = (G.graf.zona || []).filter(z => z.id !== zid);
+    ubah();
+  }
+  function lipatZona(zid) {
+    const z = zonaDari(zid);
+    if (!z) return;
+    z.terlipat = !z.terlipat;
+    gambar();
+  }
+  function keluarZona(nid) {
+    const n = node(nid);
+    if (n) delete n.zona_id;
+    ubah();
+  }
+  function renderBanyak() {
+    const bar = $("#agBanyak");
+    if (!bar) return;
+    bar.hidden = G.banyak.size === 0;
+    if (!bar.hidden) $("#agBanyakJml").textContent = `${G.banyak.size} node terpilih`;
   }
   /** Sambungkan dari -> ke. Mengembalikan teks galat (atau null bila berhasil). */
   function sambungkan(dari, ke, sisi, diam = false) {
@@ -168,7 +223,7 @@
   /** Graf kecil sampai node `id` (dengan hasil sementara bila id bukan hasil) supaya pratinjau tidak terhalang bagian lain yang belum lengkap. */
   function subgraf(id, {ganti = null, posisi = false} = {}) {
     const him = leluhur(id);
-    const salin = n => { const c = JSON.parse(JSON.stringify(ganti && ganti.id === n.id ? ganti : n)); if (!posisi) { delete c.x; delete c.y; } return c; };
+    const salin = n => { const c = JSON.parse(JSON.stringify(ganti && ganti.id === n.id ? ganti : n)); if (!posisi) { delete c.x; delete c.y; } delete c.zona_id; return c; };
     const daftar = G.graf.node.filter(n => him.has(n.id)).map(salin);
     const sisi = G.graf.sisi.filter(e => him.has(e.ke) && him.has(e.dari)).map(e => ({...e}));
     if (node(id)?.jenis !== "hasil") { daftar.push({id: "hpratinjau", jenis: "hasil", nama: "pratinjau"}); sisi.push({dari: id, ke: "hpratinjau"}); }
@@ -216,6 +271,29 @@
   const titikKeluar = n => ({x: n.x + W, y: n.y + H / 2});
   const kurva = (a, b) => { const d = Math.max(50, Math.abs(b.x - a.x) / 2); return `M${a.x},${a.y} C${a.x + d},${a.y} ${b.x - d},${b.y} ${b.x},${b.y}`; };
 
+  const statusKelas = id => (G.statusNode[id] || {}).tingkat || "belum";
+  const statusJudul = id => {
+    const s = G.statusNode[id];
+    if (!s) return "Belum dijalankan (belum dipratinjau)";
+    return s.tingkat === "ok" ? "Pratinjau terakhir berhasil" : `Pratinjau terakhir gagal: ${s.pesan || ""}`;
+  };
+  function zonaHtml() {
+    const grup = {};
+    G.graf.node.forEach(n => { if (n.zona_id) (grup[n.zona_id] = grup[n.zona_id] || []).push(n); });
+    return (G.graf.zona || []).map(z => {
+      const anggota = grup[z.id] || [];
+      if (!anggota.length) return "";
+      const minX = Math.min(...anggota.map(n => n.x)) - 16, minY = Math.min(...anggota.map(n => n.y)) - 34;
+      const maxX = Math.max(...anggota.map(n => n.x + W)) + 16, maxY = Math.max(...anggota.map(n => n.y + H)) + 16;
+      const lebar = maxX - minX, tinggi = z.terlipat ? 28 : maxY - minY;
+      return `<div class="agZona${z.terlipat ? " lipat" : ""}" data-zona="${esc(z.id)}" style="left:${minX}px;top:${minY}px;width:${lebar}px;height:${tinggi}px;--zwarna:${esc(z.warna || "#2B5DB0")}">
+        <div class="agZonaKepala">
+          <button type="button" class="agZonaLipat" data-lipat="${esc(z.id)}" aria-label="${z.terlipat ? "Buka" : "Lipat"} zona ${esc(z.nama)}" aria-expanded="${!z.terlipat}">${z.terlipat ? "▸" : "▾"}</button>
+          <span class="agZonaNama">${esc(z.nama)}</span><span class="ket">${anggota.length} node</span>
+          <button type="button" class="agZonaHapus" data-hapuszona="${esc(z.id)}" aria-label="Hapus zona ${esc(z.nama)} (node tidak ikut terhapus)">✕</button>
+        </div></div>`;
+    }).join("");
+  }
   function gambar() {
     const wadah = $("#agDunia");
     if (!wadah) return;
@@ -225,36 +303,40 @@
     const lebar = Math.max(900, ...G.graf.node.map(n => n.x + W + 80)), tinggi = Math.max(420, ...G.graf.node.map(n => n.y + H + 80));
     $("#agSkala").style.width = lebar * G.zoom + "px"; $("#agSkala").style.height = tinggi * G.zoom + "px";
     wadah.style.width = lebar + "px"; wadah.style.height = tinggi + "px"; wadah.style.transform = `scale(${G.zoom})`;
-    const simpul = G.graf.node.map(n => {
+    const tersembunyi = tersembunyiLipat();
+    const simpul = G.graf.node.filter(n => !tersembunyi.has(n.id)).map(n => {
       const masuk = slot(n).map(s => `<span class="agPort masuk" data-sisi="${s || ""}" style="top:${H * (dua(n) ? (s === "kanan" ? 0.72 : 0.28) : 0.5) - 7}px" title="${s ? `Sisi masuk ${s}` : "Sisi masuk"}"></span>`).join("");
       const keluar = n.jenis === "hasil" ? "" : `<span class="agPort keluar" style="top:${H / 2 - 7}px" title="Seret dari sini ke sisi masuk node lain"></span>`;
       const tanda = berGalat.has(n.id) ? " galat" : (berPeringatan.has(n.id) ? " peringatan" : "");
       const sel = G.pilih === n.id;
-      return `<div class="agNode j-${n.jenis}${sel ? " pilih" : ""}${tanda}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-pressed="${sel}"
+      return `<div class="agNode j-${n.jenis}${sel ? " pilih" : ""}${G.banyak.has(n.id) ? " banyak" : ""}${tanda}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-pressed="${sel}"
         aria-label="${esc(`${JENIS[n.jenis]} ${n.id}: ${ringkasNode(n)}${berGalat.has(n.id) ? ". Ada masalah" : ""}`)}"
-        style="left:${n.x}px;top:${n.y}px;width:${W}px;height:${H}px"><span class="agJ">${esc(JENIS[n.jenis])}<span class="agId">${esc(n.id)}</span></span>
+        style="left:${n.x}px;top:${n.y}px;width:${W}px;height:${H}px"><span class="agJ"><span class="agJLabel"><span class="agTitik ${statusKelas(n.id)}" title="${esc(statusJudul(n.id))}"></span>${esc(JENIS[n.jenis])}</span><span class="agId">${esc(n.id)}</span></span>
         <span class="agR">${esc(ringkasNode(n))}</span>${masuk}${keluar}</div>`;
     }).join("");
-    wadah.innerHTML = `<svg id="agSvg" width="${lebar}" height="${tinggi}" aria-hidden="true"><defs><marker id="agPanah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="agPanah"/></marker></defs><g id="agSisi"></g><path id="agSementara" class="agSisi sementara" d=""></path></svg>${simpul}`;
+    wadah.innerHTML = `<svg id="agSvg" width="${lebar}" height="${tinggi}" aria-hidden="true"><defs><marker id="agPanah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="agPanah"/></marker></defs><g id="agSisi"></g><path id="agSementara" class="agSisi sementara" d=""></path></svg>${zonaHtml()}${simpul}`;
+    $$("[data-lipat]", wadah).forEach(b => b.onclick = e => { e.stopPropagation(); lipatZona(b.dataset.lipat); });
+    $$("[data-hapuszona]", wadah).forEach(b => b.onclick = e => { e.stopPropagation(); hapusZona(b.dataset.hapuszona); });
     gambarSisi();
     $("#agNol").hidden = G.graf.node.length > 0;
   }
   function gambarSisi() {
     const g = $("#agSisi");
     if (!g) return;
+    const tersembunyi = tersembunyiLipat();
     g.innerHTML = G.graf.sisi.map((e, i) => {
       const a = node(e.dari), b = node(e.ke);
-      if (!a || !b) return "";
+      if (!a || !b || tersembunyi.has(e.dari) || tersembunyi.has(e.ke)) return "";
       const d = kurva(titikKeluar(a), titikMasuk(b, e.sisi));
       return `<g class="agSisiG${G.sisiPilih === i ? " pilih" : ""}" data-i="${i}"><path class="agHit" d="${d}"/><path class="agSisi" d="${d}" marker-end="url(#agPanah)"/></g>`;
     }).join("");
   }
   function tandaiPilih() {
-    $$("#agDunia .agNode").forEach(el => { const s = el.dataset.id === G.pilih; el.classList.toggle("pilih", s); el.setAttribute("aria-pressed", s); });
+    $$("#agDunia .agNode").forEach(el => { const s = el.dataset.id === G.pilih; el.classList.toggle("pilih", s); el.setAttribute("aria-pressed", s); el.classList.toggle("banyak", G.banyak.has(el.dataset.id)); });
     $$("#agSisi .agSisiG").forEach(el => el.classList.toggle("pilih", Number(el.dataset.i) === G.sisiPilih));
   }
   function pilihNode(id, tanpaGambar) {
-    G.pilih = id; G.sisiPilih = null; G.buka = null;
+    G.pilih = id; G.sisiPilih = null; G.buka = null; G.banyak.clear(); renderBanyak();
     if (!tanpaGambar) tandaiPilih();
     renderProps(); jadwalPratinjau();
     $("#agHapus").disabled = !id;
@@ -305,10 +387,13 @@
       tabel.innerHTML = Studio.tabelHtml(h.kolom, h.baris, 100);
       $("#agSql").textContent = h.sql || "";
       info.textContent = `${node(id).id} · ${h.kolom.length} kolom · ${fmtPenuh.format(h.baris.length)} baris contoh (sesuai hak akses Anda)`;
-      if (G.galatServer?.dari === "pratinjau") { G.galatServer = null; renderValidasi(); gambar(); }
+      G.statusNode[id] = {tingkat: "ok"};                 // status eksekusi terakhir node (titik warna di kanvas, PK D)
+      if (G.galatServer?.dari === "pratinjau") { G.galatServer = null; renderValidasi(); }
+      gambar();
     } catch (e) {
       if (seq !== G.seqPratinjau) return;
       tabel.innerHTML = `<p class="ket agKosong" style="color:var(--merah)">${esc(e.message)}</p>`; info.textContent = "";
+      G.statusNode[id] = {tingkat: "gagal", pesan: e.message};
       galatDariServer(e.message, "pratinjau");
     }
   }, 300);
@@ -427,10 +512,13 @@
       const calon = G.graf.node.filter(x => x.id !== n.id && x.jenis !== "hasil" && !mencapai(n.id, x.id));
       return baris(`Masuk${s ? " " + s : ""}`, `<select data-masuk="${s || ""}"><option value="">(belum tersambung)</option>${calon.map(x => `<option value="${esc(x.id)}" ${x.id === sekarang ? "selected" : ""}>${esc(`${x.id} · ${JENIS[x.jenis]}`)}</option>`).join("")}</select>`);
     }).join("");
+    const z = n.zona_id ? zonaDari(n.zona_id) : null;
+    const zonaInfo = z ? `<div class="agBarisAntar"><span class="ket">Zona: <b style="color:${esc(z.warna)}">${esc(z.nama)}</b></span><button type="button" class="teks" id="agKeluarZona">Keluar dari zona</button></div>` : "";
     p.innerHTML = `<div class="agJudul"><b>${esc(JENIS[n.jenis])} ${esc(n.id)}</b><button type="button" class="teks" id="agHapusProps">Hapus node</button></div>
-      ${isi}${sisiMasuk ? `<div class="agJudulKecil">Sambungan</div>${sisiMasuk}` : ""}
+      ${zonaInfo}${isi}${sisiMasuk ? `<div class="agJudulKecil">Sambungan</div>${sisiMasuk}` : ""}
       <div class="agJudulKecil">Profil kolom &amp; saran AI</div><div id="agProfilSaran"></div>`;
     $("#agHapusProps").onclick = () => hapusNode(n.id);
+    if ($("#agKeluarZona")) $("#agKeluarZona").onclick = () => keluarZona(n.id);
     pasangProps(n, kol);
     if (n.jenis === "bersihkan" && G.buka !== null) bukaLangkah(n, G.buka, seq);
     renderProfilSaran(n);
@@ -604,8 +692,8 @@
     const elNode = e.target.closest(".agNode");
     if (!elNode) {
       const sisi = e.target.closest(".agSisiG");
-      if (sisi) { G.sisiPilih = Number(sisi.dataset.i); G.pilih = null; tandaiPilih(); renderProps(); jadwalPratinjau(); $("#agKanvas").focus(); e.preventDefault(); return; }
-      if (G.pilih || G.sisiPilih !== null) { G.pilih = null; G.sisiPilih = null; tandaiPilih(); renderProps(); jadwalPratinjau(); $("#agHapus").disabled = true; }
+      if (sisi) { G.sisiPilih = Number(sisi.dataset.i); G.pilih = null; G.banyak.clear(); renderBanyak(); tandaiPilih(); renderProps(); jadwalPratinjau(); $("#agKanvas").focus(); e.preventDefault(); return; }
+      mulaiSeleksiKotak(e);
       return;
     }
     const n = node(elNode.dataset.id);
@@ -648,12 +736,44 @@
     document.addEventListener("pointermove", gerak); document.addEventListener("pointerup", selesai);
   }
 
+  /** Seret di kanvas kosong = kotak seleksi (drag-select) banyak node sekaligus, untuk "Kelompokkan jadi Zona" (PK D).
+   * Klik tanpa seret (di kanvas kosong) tetap membatalkan pilihan seperti sebelumnya. */
+  function mulaiSeleksiKotak(e) {
+    const dunia = $("#agDunia"), mulai = titikDunia(e);
+    let bergeser = false, kotak = null;
+    const kena = (x0, y0, lb, tb) => G.graf.node.filter(n => n.x < x0 + lb && n.x + W > x0 && n.y < y0 + tb && n.y + H > y0).map(n => n.id);
+    const gerak = ev => {
+      const t = titikDunia(ev);
+      if (!bergeser && Math.hypot(t.x - mulai.x, t.y - mulai.y) < 3) return;
+      bergeser = true;
+      if (!kotak) { kotak = document.createElement("div"); kotak.id = "agSeleksiKotak"; dunia.appendChild(kotak); }
+      const x0 = Math.min(mulai.x, t.x), y0 = Math.min(mulai.y, t.y), lb = Math.abs(t.x - mulai.x), tb = Math.abs(t.y - mulai.y);
+      kotak.style.cssText = `left:${x0}px;top:${y0}px;width:${lb}px;height:${tb}px`;
+      const terkena = new Set(kena(x0, y0, lb, tb));
+      $$("#agDunia .agNode").forEach(el => el.classList.toggle("banyak", terkena.has(el.dataset.id)));
+    };
+    const selesai = ev => {
+      document.removeEventListener("pointermove", gerak); document.removeEventListener("pointerup", selesai);
+      kotak?.remove();
+      if (!bergeser) {
+        if (G.pilih || G.sisiPilih !== null || G.banyak.size) { G.pilih = null; G.sisiPilih = null; G.banyak.clear(); tandaiPilih(); renderProps(); jadwalPratinjau(); $("#agHapus").disabled = true; renderBanyak(); }
+        return;
+      }
+      const t = titikDunia(ev);
+      const x0 = Math.min(mulai.x, t.x), y0 = Math.min(mulai.y, t.y), lb = Math.abs(t.x - mulai.x), tb = Math.abs(t.y - mulai.y);
+      G.banyak = new Set(kena(x0, y0, lb, tb));
+      G.pilih = null; G.sisiPilih = null;
+      tandaiPilih(); renderProps(); jadwalPratinjau(); $("#agHapus").disabled = true; renderBanyak();
+    };
+    document.addEventListener("pointermove", gerak); document.addEventListener("pointerup", selesai);
+  }
+
   function papanKetik(e) {
     const di = e.target;
     if (di.matches?.("input,select,textarea")) return;
     if (e.key === "Escape") {
       if (G.sambung) { G.sambung = null; $("#agSementara")?.setAttribute("d", ""); return; }
-      if (G.pilih || G.sisiPilih !== null) { G.pilih = null; G.sisiPilih = null; tandaiPilih(); renderProps(); jadwalPratinjau(); $("#agHapus").disabled = true; }
+      if (G.pilih || G.sisiPilih !== null || G.banyak.size) { G.pilih = null; G.sisiPilih = null; G.banyak.clear(); tandaiPilih(); renderProps(); jadwalPratinjau(); $("#agHapus").disabled = true; renderBanyak(); }
       return;
     }
     if (e.key === "Delete" || e.key === "Backspace") {
@@ -691,9 +811,11 @@
     tombolSimpan();
   }
   function subgrafSimpan(idHasil) {                                // satu hasil: hanya bagian hulunya (graf yang dicatat di dataset)
-    if (!idHasil) return {versi: 2, node: JSON.parse(JSON.stringify(G.graf.node)), sisi: JSON.parse(JSON.stringify(G.graf.sisi))};
-    const him = leluhur(idHasil);
-    return {versi: 2, node: JSON.parse(JSON.stringify(G.graf.node.filter(n => him.has(n.id)))), sisi: JSON.parse(JSON.stringify(G.graf.sisi.filter(e => him.has(e.ke) && him.has(e.dari))))};
+    if (!idHasil) return {versi: 2, node: JSON.parse(JSON.stringify(G.graf.node)), sisi: JSON.parse(JSON.stringify(G.graf.sisi)), zona: JSON.parse(JSON.stringify(G.graf.zona || []))};
+    const him = leluhur(idHasil), simpulNode = G.graf.node.filter(n => him.has(n.id));
+    const idZona = new Set(simpulNode.map(n => n.zona_id).filter(Boolean));
+    return {versi: 2, node: JSON.parse(JSON.stringify(simpulNode)), sisi: JSON.parse(JSON.stringify(G.graf.sisi.filter(e => him.has(e.ke) && him.has(e.dari)))),
+            zona: JSON.parse(JSON.stringify((G.graf.zona || []).filter(z => idZona.has(z.id))))};
   }
   async function muat() {
     const id = Number($("#agMuatPilih").value);
@@ -701,9 +823,9 @@
     try {
       const j = await Studio.api(`/studio/api/alur/muat?dataset_id=${id}`);
       if (!j.graf) { Studio.notif(`Dataset <b>${esc(j.nama)}</b> tidak dibuat dari alur v2, jadi tidak ada graf yang bisa dimuat.`, true); return; }
-      G.graf = {versi: 2, node: j.graf.node.map(n => ({...n})), sisi: (j.graf.sisi || []).map(e => ({...e}))};
+      G.graf = {versi: 2, node: j.graf.node.map(n => ({...n})), sisi: (j.graf.sisi || []).map(e => ({...e})), zona: (j.graf.zona || []).map(z => ({...z}))};
       if (G.graf.node.some(n => typeof n.x !== "number" || typeof n.y !== "number")) rapikan();
-      G.pilih = null; G.sisiPilih = null; G.buka = null; G.cache.clear();
+      G.pilih = null; G.sisiPilih = null; G.buka = null; G.cache.clear(); G.banyak = new Set(); G.statusNode = {};
       G.profil = null; G.profilGalat = null; G.saran = null; G.saranGalat = null;
       ubah();
       const h = G.graf.node.find(n => n.jenis === "hasil"); if (h) pilihNode(h.id);
@@ -730,6 +852,9 @@
         <button type="button" class="kedua" id="agSimpanSemua" hidden>Simpan semua hasil</button>
         <button type="button" class="utama" id="agSimpan">Simpan hasil</button>
       </div>
+      <div class="agBanyak" id="agBanyak" hidden><span id="agBanyakJml"></span><span style="flex:1"></span>
+        <button type="button" class="kecil" id="agBanyakZona">Kelompokkan jadi Zona</button>
+        <button type="button" class="teks" id="agBanyakBatal">Batal</button></div>
       <div class="agTengah">
         <div class="agKanvas" id="agKanvas" tabindex="0" role="region" aria-label="Kanvas alur data. Panah menggeser node terpilih, Delete menghapus, Esc membatalkan pilihan.">
           <div id="agSkala"><div id="agDunia"></div></div>
@@ -748,8 +873,10 @@
     $("#agZoomTambah").onclick = () => aturZoom(G.zoom + 0.1);
     $("#agHapus").onclick = () => { if (G.pilih) hapusNode(G.pilih); };
     $("#agMuat").onclick = muat;
-    $("#agBaru").onclick = () => { G.graf = {versi: 2, node: [], sisi: []}; G.pilih = null; G.cache.clear();
-      G.profil = null; G.profilGalat = null; G.saran = null; G.saranGalat = null; ubah(); };
+    $("#agBaru").onclick = () => { G.graf = {versi: 2, node: [], sisi: [], zona: []}; G.pilih = null; G.cache.clear(); G.banyak = new Set(); G.statusNode = {};
+      G.profil = null; G.profilGalat = null; G.saran = null; G.saranGalat = null; ubah(); renderBanyak(); };
+    $("#agBanyakZona").onclick = bukaDialogZona;
+    $("#agBanyakBatal").onclick = () => { G.banyak.clear(); tandaiPilih(); renderBanyak(); };
     $("#agSimpan").onclick = () => simpan(false);
     $("#agSimpanSemua").onclick = () => simpan(true);
     $("#agLihatSql").onclick = () => { G.sql = !G.sql; $("#agSql").classList.toggle("tampil", G.sql); $("#agLihatSql").textContent = G.sql ? "Sembunyikan SQL" : "Lihat SQL"; };
