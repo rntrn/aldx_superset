@@ -131,6 +131,8 @@ Tips bertanya:
 - Asisten bisa salah. Cocokkan angka penting dengan dashboard resmi.
 - Di Beranda, ketik pertanyaan di kotak Cari lalu klik **Tanya AI**.
 
+![ald merangkum dashboard](../gambar/tutorial/t-ald-analisa.png)
+
 **Yang dijawab ald dalam hitungan detik** (tidak perlu menunggu model AI), dari halaman mana pun:
 
 | Tulis | Hasil |

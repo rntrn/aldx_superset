@@ -908,6 +908,13 @@ def jalankan_semua() -> None:
             assert not kurang and all(len(v) >= 2 for v in peta.values()), f"{bhs}: {kurang[:3]}"
         return f"{len(ids)} halaman"
 
+    @uji("Cangkang", "ald ringkasan peta titik tidak membaca koordinat sebagai angka")
+    def _():
+        from sps_ai import layar
+        t = {"kolom": ["lon", "lat"], "baris": [{"lon": 116.7, "lat": -1.2}, {"lon": 106.8, "lat": -6.2}], "dimensi": []}
+        assert layar.poin(t) == ["Peta berisi 2 titik lokasi."], layar.poin(t)
+        return "koordinat dilewati"
+
     @uji("Cangkang", "ald sakelar jawaban berpola: otomatis ikut jenis model, aktif/mati memaksa")
     def _():
         import dataclasses

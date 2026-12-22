@@ -96,6 +96,7 @@
       sambungkan(n.id, h.id, undefined, true);
     } else if (sel && jenis === "sumber" && dua(sel) && !G.graf.sisi.some(e => e.ke === sel.id && e.sisi === "kanan")) {
       sambungkan(n.id, sel.id, "kanan", true);                    // sumber baru mengisi sisi kanan Gabung/Union
+      Object.assign(n, {x: Math.max(40, sel.x - W - 90), y: sel.y + H + 40});   // di kiri-bawahnya, agar garis tidak memutar
     } else if (sel && sel.jenis !== "hasil" && jenis !== "sumber") sambungkan(sel.id, n.id, dua(n) ? "kiri" : undefined, true);
     pilihNode(n.id, true);
     ubah();
