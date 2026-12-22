@@ -134,7 +134,7 @@
   },
   "kueri": {
     "judul": "Kueri Visual",
-    "ringkas": "Menyusun kueri dengan klik, tanpa mengetik SQL. Butuh peran Analis.",
+    "ringkas": "Menyiapkan data (gabung, filter, ringkas) tanpa SQL, lalu disimpan jadi dataset. Untuk membuat chart, buka Studio Visual.",
     "langkah": [
       "Pilih database dan skema; hanya tabel skema itu yang tampil.",
       "Klik dua kali tabel: kueri langsung jadi dan dijalankan.",

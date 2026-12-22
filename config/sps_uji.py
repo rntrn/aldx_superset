@@ -892,6 +892,22 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"tujuan {tujuan} tidak terdaftar")
         return f"{len(ids)} item terpetakan ke 6 tujuan"
 
+    @uji("Cangkang", "Sinergi ald: setiap halaman NAV punya 2 contoh prompt berterjemahan id/en/ja")
+    def _():
+        import json, re
+        from pathlib import Path
+        app = Path("/app/pythonpath/sps_app")
+        nav = (app / "static/app.js").read_text(encoding="utf-8").split("const NAV = [", 1)[1].split("const TUJUAN", 1)[0]
+        ids = re.findall(r'\{id: "(\w+)"', nav)
+        ai = (app / "static/ai.js").read_text(encoding="utf-8").split("const SINERGI = {", 1)[1].split("\n  };", 1)[0]
+        peta = {k: json.loads(c) for k, c in re.findall(r'"([\w-]+)": \{peran: [^,]+, contoh: (\[.*?\])\},', ai)}
+        assert not set(ids) - set(peta), f"tanpa contoh: {set(ids) - set(peta)}"
+        for bhs in ("en", "ja"):
+            kamus = (app / f"static/bahasa/{bhs}.json").read_text(encoding="utf-8")
+            kurang = [c for v in peta.values() for c in v if json.dumps(c, ensure_ascii=False) not in kamus]
+            assert not kurang and all(len(v) >= 2 for v in peta.values()), f"{bhs}: {kurang[:3]}"
+        return f"{len(ids)} halaman"
+
     @uji("Cangkang", "Rel tujuan: penanda halaman, tab tujuan, pengalih klasik, CSS rel & ponsel tetap laci")
     def _():
         from pathlib import Path as _P

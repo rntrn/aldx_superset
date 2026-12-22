@@ -26,13 +26,13 @@
     {id: "katalog", grup: "Data", label: "Katalog data", ikon: "cari", alamat: "/katalog/", izin: "Datasets", tetap: true, cocok: /^\/katalog/},
     {id: "prep", grup: "Data", label: "Persiapan data", ikon: "siapkan", alamat: "/studio/?tab=prep", izin: "Persiapan data", langkah: 2},
     {id: "ekstrak", grup: "Data", label: "Ekstrak ke ALDx Engine", ikon: "ekstrak", alamat: "/pusat-kendali/?tab=ekstrak", izin: "Ekstrak data", admin: true},
-    {id: "kueri", grup: "Kueri", label: "Kueri Visual", ikon: "kueri", alamat: "/kueri/", izin: "Kueri Visual", cocok: /^\/kueri/},
-    {id: "sqllab", grup: "Kueri", label: "SQL Lab", ikon: "sql", alamat: "/sqllab/", izin: "SQL Editor", cocok: /^\/sqllab\/?$|^\/sqllab\/\?/},
-    {id: "tersimpan", grup: "Kueri", label: "Kueri tersimpan", ikon: "simpan", alamat: "/savedqueryview/list/", izin: "Saved Queries", cocok: /^\/savedqueryview/},
     // Studio Visual = satu-satunya menu membangun & mengedit chart (daftar chart ada di dalamnya). Halaman chart/Explore
     // Superset termasuk menu ini; Explore hanya dipakai sebagai "Mode lanjutan" (bingkai.js mengarahkan ke Studio).
     {id: "studio", grup: "Visual", label: "Studio Visual", ikon: "studio", alamat: "/studio/", izin: "Studio Visual", langkah: 3,
      cocok: /^\/(studio\/?(\?(?!tab=prep).*)?$|chart\/|explore)/},
+    {id: "kueri", grup: "Kueri", label: "Kueri Visual", ikon: "kueri", alamat: "/kueri/", izin: "Kueri Visual", cocok: /^\/kueri/},
+    {id: "sqllab", grup: "Kueri", label: "SQL Lab", ikon: "sql", alamat: "/sqllab/", izin: "SQL Editor", cocok: /^\/sqllab\/?$|^\/sqllab\/\?/},
+    {id: "tersimpan", grup: "Kueri", label: "Kueri tersimpan", ikon: "simpan", alamat: "/savedqueryview/list/", izin: "Saved Queries", cocok: /^\/savedqueryview/},
     {id: "dashboard", grup: "Dashboard & Story", label: "Daftar dashboard", ikon: "dashboard", alamat: "/dashboard/list/", izin: "Dashboards",
      langkah: 4, cocok: /^\/(dashboard\/list|superset\/dashboard)/},
     {id: "ruangkerja", grup: "Dashboard & Story", label: "Ruang Kerja", ikon: "dashboard", alamat: "/ruang-kerja/", izin: "Ruang Kerja", cocok: /^\/ruang-kerja/},
@@ -133,7 +133,14 @@
     const daftar = modeRel() && n && n.tujuan ? terlihat().filter(x => x.tujuan === n.tujuan) : [];
     if (daftar.length < 2) { wadah.hidden = true; isi.classList.remove("ada-tab"); return; }
     wadah.hidden = false; isi.classList.add("ada-tab");
-    wadah.innerHTML = daftar.map(x => `<a href="${esc(tautan(x))}" data-rute="${x.id}" data-terpasang="1" class="${x.id === n.id ? "aktif" : ""}">${esc(t(x.label))}</a>`).join("");
+    let grup = null;
+    wadah.innerHTML = daftar.map(x => {
+      // Analisis memuat dua jenis alat: beri label saat grup berganti (Visual lalu Kueri).
+      const pemisah = n.tujuan === "analisis" && x.grup !== grup ? `<span class="pemisah-tab">${esc(t(x.grup))}</span>` : "";
+      grup = x.grup;
+      const nomor = x.langkah ? `<span class="langkah" title="${esc(t("Langkah ke-") + x.langkah)}" aria-label="${esc(t("Langkah ke-") + x.langkah)}">${x.langkah}</span>` : "";
+      return pemisah + `<a href="${esc(tautan(x))}" data-rute="${x.id}" data-terpasang="1" class="${x.id === n.id ? "aktif" : ""}">${esc(t(x.label))}${nomor}</a>`;
+    }).join("");
     wadah.querySelectorAll("a").forEach(a => a.addEventListener("click", e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
       e.preventDefault(); buka(alamatItem(NAV.find(x => x.id === a.dataset.rute)));
@@ -270,6 +277,8 @@
     if (d.sps === "rute") laporAlamat(d.alamat, d.judul);
     else if (d.sps === "tombol") tanganiTombol(d);
     else if (d.sps === "buka") buka(d.alamat);
+    else if (d.sps === "bantuan") bukaBantuan();
+    else if (d.sps === "tanya" && SPS.ai && !$("#bukaAi").hidden) SPS.ai.buka();
   });
 
   // ---------------- Lapisan (tirai, palet, laci, menu) ----------------
@@ -465,12 +474,16 @@
     const tombol = k => k.split(" → ").map(u => u.split(" + ").map(x => `<kbd>${esc(x)}</kbd>`).join(" + ")).join(" → ");
     const baris = daftar => daftar.map(([k, v]) => `<span>${tombol(k)}</span><span>${esc(v)}</span>`).join("");
     $("#judulLaci").textContent = isi.judul || t("Cara pakai");
+    const adaAld = SPS.ai && !$("#bukaAi").hidden && id !== "pintasan";
     $("#badanLaci").innerHTML =
+      (adaAld ? `<p><button type="button" class="tombol-ald" id="tanyaAld">${ik("ai", 15)}<span>${esc(t("Tanya ald"))}</span></button></p>` : "") +
       (isi.ringkas ? `<p>${esc(isi.ringkas)}</p>` : "") +
       (isi.langkah && isi.langkah.length ? `<section><h4>${esc(t("Langkah"))}</h4><ol>${isi.langkah.map(l => `<li>${esc(l)}</li>`).join("")}</ol></section>` : "") +
       (isi.tips && isi.tips.length ? isi.tips.map(x => `<div class="tip">💡 ${esc(x)}</div>`).join("") : "") +
       (pintas.length ? `<section><h4>${esc(t("Pintasan di halaman ini"))}</h4><div class="pintas">${baris(pintas)}</div></section>` : "") +
       `<section><h4>${esc(t("Pintasan di semua halaman"))}</h4><div class="pintas">${baris(umum)}</div></section>`;
+    const tanya = $("#tanyaAld");
+    if (tanya) tanya.onclick = () => { tutupSemua(); SPS.ai.buka(); };
     tutupSemua();
     $("#laci").classList.add("tampil"); tirai.classList.add("tampil");
     $("#tutupLaci").focus();

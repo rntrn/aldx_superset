@@ -73,7 +73,8 @@ HALAMAN = [
     (re.compile(r"^/pusat-kendali/?(\?tab=(status|topologi|pengaturan|batas))?$"), "hw-engineer"),
     (re.compile(r"^/pusat-kendali/\?tab=identitas"), "ahli-ui-ux"),
     (re.compile(r"^/(pusat-kendali/\?tab=(hubungkan|ekstrak)|tablemodelview|databaseview|kueri|sqllab|studio/\?tab=prep)"), "data-engineer"),
-    (re.compile(r"^/panduan"), "panduan"),
+    (re.compile(r"^/(panduan|studio-bebas|ruang-kerja)"), "panduan"),
+    (re.compile(r"^/(katalog|jejak-data)"), "data-engineer"),
     (re.compile(r"^/(superset/dashboard|explore|studio)"), "analis"),
 ]
 LANJUTAN = re.compile(r"^\s*(?:ya|iya|yes|y|ok(?:e|ay)?|sip|lanjut\w*|boleh|silakan|setuju|betul|benar|tidak|nggak|gak|no|"

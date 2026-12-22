@@ -137,6 +137,14 @@ body.rel .nav a.tujuan[data-tujuan="kelola"] { margin-top: auto; }
 .tab-tujuan a { padding: 10px 14px 9px; color: var(--teks-2); text-decoration: none; font-weight: 600; white-space: nowrap;
   border-bottom: 2px solid transparent; transition: color var(--cepat), border-color var(--cepat); }
 .tab-tujuan a:hover { color: var(--teks); }
+.tab-tujuan a .langkah { display: inline-block; margin-left: 6px; min-width: 17px; text-align: center; font-size: 10.5px; font-weight: 700;
+  line-height: 15px; color: var(--teks-2); border: 1px solid var(--garis-kuat); border-radius: 999px; padding: 0 4px; }
+.tab-tujuan a.aktif .langkah { color: var(--aksen-teks); border-color: currentColor; }
+.tab-tujuan .pemisah-tab { align-self: center; flex: none; padding: 0 2px 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--teks-2); border-left: 1px solid var(--garis); }
+.tab-tujuan .pemisah-tab:first-child { border-left: 0; padding-left: 0; }
+.tombol-ald { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; cursor: pointer; font: inherit;
+  font-weight: 650; border: 1px solid var(--garis-kuat); background: transparent; color: var(--aksen-teks); }
 .tab-tujuan a.aktif { color: var(--aksen-teks); border-bottom-color: var(--aksen); }
 .isi.ada-tab > iframe { top: 44px; height: calc(100% - 44px); }
 .isi.ada-tab > .beranda { padding-top: 44px; }

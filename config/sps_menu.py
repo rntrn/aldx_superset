@@ -1,8 +1,8 @@
 """Susunan menu navbar mengikuti alur membuat laporan BI.
 
     Data        Hubungkan data · Dataset · Persiapan data · Ekstrak
-    Kueri       Kueri Visual · SQL Lab · Kueri tersimpan
     Analisis    Studio Visual · Daftar chart · Asisten AI
+    Kueri       Kueri Visual · SQL Lab · Kueri tersimpan
     Dashboard   Daftar dashboard · Story · Berkas .ald / .aldx
     (Settings, di kanan: Keamanan & Kelola: Pusat Kendali Server, Koneksi database, Riwayat kueri)
 Satu fungsi = satu item menu: menu yang mirip dipindah ke Settings (KE_PENGATURAN).
@@ -33,15 +33,15 @@ SUSUNAN = [
         ("Persiapan data", "Persiapan data", "/studio/?tab=prep"),
         ("Ekstrak data", "Ekstrak ke ALDx Engine", "/pusat-kendali/?tab=ekstrak"),
     ]),
-    ("SPS Kueri", "Kueri", [
-        ("Kueri Visual", "Kueri Visual (tanpa SQL)", "/kueri/"),
-        ("SQL Editor", "SQL Lab", None),
-        ("Saved Queries", "Kueri tersimpan", None),
-    ]),
     ("SPS Analisis", "Analisis & Visual", [
         ("Studio Visual", "Studio Visual", None),
         ("Charts", "Daftar chart", None),
         ("Asisten AI", "Asisten AI", None),
+    ]),
+    ("SPS Kueri", "Kueri", [
+        ("Kueri Visual", "Kueri Visual (tanpa SQL)", "/kueri/"),
+        ("SQL Editor", "SQL Lab", None),
+        ("Saved Queries", "Kueri tersimpan", None),
     ]),
     ("SPS Dashboard", "Dashboard & Story", [
         ("Dashboards", "Daftar dashboard", None),
