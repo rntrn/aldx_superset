@@ -35,6 +35,7 @@
      cocok: /^\/(studio\/?(\?(?!tab=prep).*)?$|chart\/|explore)/},
     {id: "dashboard", grup: "Dashboard & Story", label: "Daftar dashboard", ikon: "dashboard", alamat: "/dashboard/list/", izin: "Dashboards",
      langkah: 4, cocok: /^\/(dashboard\/list|superset\/dashboard)/},
+    {id: "ruangkerja", grup: "Dashboard & Story", label: "Ruang Kerja", ikon: "dashboard", alamat: "/ruang-kerja/", izin: "Ruang Kerja", cocok: /^\/ruang-kerja/},
     {id: "studiobebas", grup: "Dashboard & Story", label: "Studio Bebas", ikon: "studio", alamat: "/studio-bebas/", izin: "Studio Bebas", cocok: /^\/studio-bebas/},
     {id: "story", grup: "Dashboard & Story", label: "Story", ikon: "story", alamat: "/asisten/?tab=story", izin: "Story", langkah: 5},
     {id: "langganan", grup: "Dashboard & Story", label: "Langganan laporan", ikon: "riwayat", alamat: "/report/list/", izin: "Alerts & Report", tetap: true,
@@ -72,7 +73,7 @@
   ];
   const TUJUAN_ITEM = {beranda: "beranda", hubungkan: "data", dataset: "data", jejak: "data", katalog: "data", prep: "data", ekstrak: "data",
     kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis",
-    dashboard: "dashboard", studiobebas: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
+    dashboard: "dashboard", studiobebas: "dashboard", ruangkerja: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
     asisten: "ai", panduan: "ai"};
   NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
   // Sinonim / nama lama per item (Ctrl K, PK 2.4): mis. "alur" menemukan Persiapan data, "sumber" menemukan Hubungkan data.
@@ -80,7 +81,7 @@
     katalog: "catalog cari jelajah pemilik owner koneksi metadata",
     prep: "alur flow pipeline etl bersihkan", ekstrak: "cache engine clickhouse", kueri: "query builder penyusun kueri",
     sqllab: "sql editor", tersimpan: "saved query simpanan", studio: "visual chart grafik bagan explore analisis",
-    dashboard: "papan dasbor", story: "cerita presentasi", langganan: "laporan email jadwal report",
+    dashboard: "papan dasbor", ruangkerja: "workspace kurasi mode aplikasi baca-saja", story: "cerita presentasi", langganan: "laporan email jadwal report",
     peringatan: "alert alarm notifikasi", berkas: "ald aldx impor ekspor import export", sematkan: "embed iframe",
     asisten: "ai auto otomatis", panduan: "bantuan help tutorial", sambungai: "llm model koneksi ai",
     pusat: "admin server kendali control", pengguna: "user akun", role: "peran izin permission", lihatsebagai: "impersonate sebagai",
@@ -540,7 +541,7 @@
     $("#bukaLainnya").onclick = () => {                // ponsel: isi menu = tombol bilah atas yang sedang tersedia
       const item = [["bukaUlasan", "komentar", "Komentar & rating"], ["bukaTelusur", "telusur", "Telusuri ke dashboard lain"],
                     ["bukaFilter", "corong", "Filter global"],
-                    ["bukaAi", "ai", "Asisten AI"], ["bukaBantuan", "bantuan", "Cara pakai halaman ini"]]
+                    ["bukaAi", "ai", "ald (Ctrl + I)"], ["bukaBantuan", "bantuan", "Cara pakai halaman ini"]]
         .filter(([id]) => !$("#" + id).hidden);
       const m = menuMengambang($("#bukaLainnya"), item.map(([id, ikon, label]) =>
         `<button type="button" data-tombol="${id}">${ik(ikon, 18)}<span>${esc(t(label))}</span></button>`).join(""));

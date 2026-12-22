@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.26 | **Asisten ald**: nama & persona pendengar yang baik; konteks dan keahlian mengikuti halaman; Panduan untuk 10 halaman yang kosong; Ruang Kerja masuk navigasi |
 | 2026.12.19.25 | **PK A**: node `sql` baru di kanvas graf alur v2 — query SQL bebas (`SELECT` saja) atas satu/lebih node Sumber yang ada, dirujuk lewat id node sebagai nama tabel; validasi berlapis (satu pernyataan, tolak DDL/DML & tabel di luar `node_masuk`), dijalankan lewat jalur RLS yang sama seperti node lain; kolom hasil dianggap turunan kecuali satu sumber & dipilih apa adanya. Tombol "Buat chart dari sini" melompat ke Kueri Visual dengan dataset terpasang |
 | 2026.12.19.24 | **PK B "Coba Prediksi"**: dari panel Properti node hasil mana pun di kanvas graf alur data, pilih satu kolom target lalu latih 2-3 pendekatan model sederhana (regresi linear untuk target angka, klasifikasi logistik untuk target kategori; hanya `numpy`, bukan dependency baru) lewat `POST /studio/api/alur/ml_prediksi`. Akurasi/R² tidak pernah dikirim mentah ke klien — hanya dipakai server memilih mutu kualitatif ("baik"/"sedang"/"lemah") yang mengarahkan ringkasan bahasa biasa (templat jujur dulu, lalu AI pola `saran_ai.py` memperhalusnya); ringkasan WAJIB memuat kata keyakinan ("perkiraan"/"kemungkinan besar") dan tidak pernah menyajikan prediksi seolah pasti. Pendekatan terpilih disimpan sebagai node `ml_prediksi` baru di kanvas yang sama (satu-satunya sisi keluar yang boleh dipunyai node hasil) |
 | 2026.12.19.23 | **Kanvas graf (PK D)**: titik status eksekusi terakhir (belum/berhasil/gagal) per node, dan Zona — pengelompokan node lewat seret kotak (multi-select), nama+warna, lipat/buka, hapus; murni visual, ikut terekspor/terimpor di berkas `.ald` tanpa mengubah kompatibilitas mundur |
@@ -81,6 +82,18 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.26 · Asisten ald mengenali halaman
+
+- Asisten AI kini bernama **ald** dan bersikap sebagai pendengar yang baik; keahlian /analis, /panduan, dan lainnya tetap.
+- ald mengenali halaman yang dibuka (termasuk Studio Bebas) dan membaca ringkasan panduannya. Pertanyaan seperti
+  "apa yang bisa saya lakukan di halaman ini?" dijawab keahlian /panduan.
+- Di Studio Visual, alamat memuat chart yang terbuka, sehingga "chart ini" mengenai chart yang benar.
+- Panduan (tombol ?) terisi untuk Studio Bebas, Ruang Kerja, Jejak data, Katalog data, Langganan, Peringatan,
+  Sematkan, Sambungan AI, Kesehatan kueri, dan Lihat sebagai.
+- Ruang Kerja tampil di navigasi.
+
+**Perlu dilakukan setelah memperbarui:** tidak ada.
 
 ## 2026.12.19.25 · PK A: node SQL di kanvas graf + lompat ke Kueri Visual
 

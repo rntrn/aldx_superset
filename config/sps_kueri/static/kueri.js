@@ -15,6 +15,9 @@
   const ANGKA = /INT|DEC|NUM|FLOAT|DOUBLE|REAL|MONEY|NUMBER/i;
 
   const Q = {db: null, skema: "", tabel: [], gabung: [], kolom: [], filter: [], urut: {kunci: "", arah: "ASC"}};
+  window.SPS_KONTEKS = () => (!Q.tabel.length ? "" :          // dibaca panel Asisten AI
+    `Kueri yang sedang disusun. Tabel: ${Q.tabel.map(t => t.nama).join(", ")}. Kolom: ${Q.kolom.slice(0, 30).map(c => (c.agg ? c.agg + " " : "") + c.k).join(", ")}.` +
+    (Q.filter.length ? ` Filter: ${Q.filter.map(f => `${f.k} ${f.op} ${f.v ?? ""}`).join("; ")}.` : ""));
   let DB = [], TABEL = [];
   // Aturan nama per koneksi (/kueri/api/dialek/<id>): kutip, normalisasi huruf (Oracle/Snowflake/DB2), kata khusus.
   let DIALEK = {kutip_awal: '"', kutip_akhir: '"', normalisasi: false, kata_khusus: new Set()};

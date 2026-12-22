@@ -729,6 +729,43 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"huruf lokal hilang: {berkas}")
         return "Lumen: kontras AA, sudut 12, Inter lokal (400/700)"
 
+    @uji("Asisten AI", "Halaman -> keahlian & konteks: semua menu punya panduan 3 bahasa; persona ald")
+    def _():
+        import json as _json
+        import re as _re
+        from pathlib import Path as _P
+        from sps_ai import agen, orkestrator, rute
+        d = next(c for c in (_P("/app/pythonpath/sps_app"), _P(__file__).resolve().parent / "sps_app") if c.exists())
+        js = (d / "static/app.js").read_text(encoding="utf-8")
+        nav = js[js.index("const NAV = ["):js.index("const TUJUAN = [")]
+        item = _re.findall(r'\{id: "(\w+)".*?alamat: "([^"]+)"', nav)
+        salah = [(i, a, rute.dari_alamat("/app/" if a == "beranda" else a)) for i, a in item
+                 if rute.dari_alamat("/app/" if a == "beranda" else a) != i]
+        if salah:
+            raise RuntimeError(f"alamat menu salah dikenali: {salah[:4]}")
+        for bhs in ("id", "en", "ja"):
+            b = _json.loads((d / f"static/bantuan/{bhs}.json").read_text(encoding="utf-8"))
+            kurang = [i for i, _ in item if i != "panduan" and not (b.get(i, {}).get("judul") and b[i].get("ringkas") and b[i].get("langkah"))]
+            if kurang:
+                raise RuntimeError(f"panduan {bhs} kurang: {kurang}")
+        ids = ["analis", "panduan", "data-engineer"]
+        for tanya, alamat, harap in (("Apa yang bisa saya lakukan di halaman ini?", "/report/list/", "panduan"),
+                                     ("Ini halaman apa?", "/studio-bebas/", "panduan"),
+                                     ("What can I do on this page?", "/kueri/", "panduan"),
+                                     ("Apa yang janggal di dashboard ini?", "/superset/dashboard/1/", "analis")):
+            dapat = orkestrator.pilih(tanya, ids, {"alamat": alamat})[0]
+            if dapat != harap:
+                raise RuntimeError(f"'{tanya}' -> {dapat}, seharusnya {harap}")
+        s = agen._sistem(None, {"alamat": "/studio-bebas/", "judul": "Studio Bebas"}, "id", None, False)
+        if "Nama Anda ald" not in s or "TENTANG HALAMAN INI" not in s or "Kanvas bebas" not in s:
+            raise RuntimeError("persona ald / panduan halaman tidak ada di instruksi")
+        from sps_ai import wawasan
+        if wawasan.konteks_halaman("/studio-bebas/") != "Halaman ini Studio Bebas.":
+            raise RuntimeError("Studio Bebas masih dikenali sebagai halaman lain")
+        if not _re.search(r"(?:slice_id=|^/studio/?\?(?:[^#]*&)?chart=)(\d+)", "/studio/?tab=lembar&chart=7"):
+            raise RuntimeError("alamat chart Studio tidak dikenali")
+        return f"{len(item)} menu dikenali; panduan id/en/ja lengkap; pertanyaan halaman -> /panduan; ald"
+
     @uji("Asisten AI", "Konteks bersama: objek aktif & filter global masuk instruksi; panel AI melayang (tanpa kolom ketiga)")
     def _():
         from pathlib import Path as _P

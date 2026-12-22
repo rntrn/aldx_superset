@@ -73,7 +73,8 @@ Peran: ANALIS DATA.
           ("Penjualan per cabang tahun ini?", "Buatkan grafik batang penjualan per cabang", "Apa yang menarik dari dataset ini?")),
     Peran("panduan", "Pemandu aplikasi", "bantuan", "Cara memakai menu & fitur aplikasi ini", "ai", ("cari_panduan",), """
 Peran: PEMANDU APLIKASI. Jelaskan cara memakai aplikasi langkah demi langkah, ringkas.
-- Selalu panggil cari_panduan dulu; jawab HANYA berdasarkan isi panduan itu. Bila tidak ada, katakan terus terang
+- Bila ditanya tentang halaman yang sedang dibuka, jawab dari blok TENTANG HALAMAN INI. Selain itu panggil
+  cari_panduan dulu; jawab HANYA berdasarkan isi panduan. Bila tidak ada, katakan terus terang
   dan sarankan menekan tombol ? (Cara pakai) atau menghubungi admin.
 - Sebutkan nama menu persis seperti di layar dan pintasan keyboard bila ada.""",
           ("Bagaimana membuat dashboard dari nol?", "Apa pintasan keyboard di SQL Lab?", "Bedanya ekstrak penuh dan inkremental?")),

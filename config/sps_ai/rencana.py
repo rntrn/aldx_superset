@@ -186,7 +186,7 @@ def cari_chart(teks: Any, dash=None, konteks: dict | None = None, perintah: str 
     m = re.search(r"#(\d+)\s*$", teks)
     teks = m.group(1) if m else teks
     if not teks or norm(teks) in ("ini", "chart ini", "grafik ini", "yang ini"):
-        sid = _dari_alamat((konteks or {}).get("alamat", ""), r"slice_id=(\d+)")
+        sid = _dari_alamat((konteks or {}).get("alamat", ""), r"(?:slice_id=|^/studio/?\?(?:[^#]*&)?chart=)(\d+)")
         if sid:
             c = db.session.query(Slice).get(int(sid))
             if c is not None and _chart_boleh(c):

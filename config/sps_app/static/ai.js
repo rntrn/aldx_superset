@@ -81,7 +81,7 @@
     const p = peran(peranAktif);
     if (!p) return;
     $("#obrolanAi").innerHTML = `<div class="sapa-ai"><div class="ikon-bulat">${ik(p.ikon, 22)}</div>
-      <b>${esc(t(p.nama))}</b><p>${esc(t(p.ringkas))}</p>
+      <b>${esc(t(p.nama))}</b><p>${esc(t("Halo, saya ald. Ceritakan dulu apa yang sedang Anda kerjakan."))}</p><p>${esc(t(p.ringkas))}</p>
       <div class="contoh-ai">${[...contohHalaman(), ...p.contoh].map(c => `<button type="button" data-contoh="${esc(c)}">${esc(t(c))}</button>`).join("")}</div>
       <small>${esc(t("Ketik / untuk berganti peran"))}: ${daftarPeran.map(x => `<code>${esc(x.perintah)}</code>`).join(" ")}</small></div>`;
     document.querySelectorAll("[data-contoh]").forEach(b => b.onclick = () => kirim(t(b.dataset.contoh)));
@@ -436,7 +436,9 @@
       const f = document.querySelector("iframe#bingkai, .isi iframe");
       const dok = f && !f.hidden && f.contentDocument;
       const sumber = dok ? dok.body : document.querySelector("#beranda");
-      if (sumber) k.teks = (sumber.innerText || "").replace(/\n{3,}/g, "\n\n").slice(0, 4000);
+      // Halaman editor memberi ringkasan isinya sendiri (SPS_KONTEKS): pilihan & isian tidak terbaca lewat innerText.
+      const ringkas = dok && f.contentWindow.SPS_KONTEKS ? String(f.contentWindow.SPS_KONTEKS() || "") : "";
+      if (sumber) k.teks = [ringkas, (sumber.innerText || "").replace(/\n{3,}/g, "\n\n")].filter(Boolean).join("\n").slice(0, 4000);
     } catch (e) { /* halaman lain origin: cukup alamat & judul */ }
     return k;
   }
@@ -577,7 +579,7 @@
     $("#sambungAi").onclick = () => ($("#panelAi").classList.contains("mode-sambung") && model.length ? keluarSambung() : layarSambung());
     $("#kirimAi").innerHTML = ik("kirim", 18);
     $("#ikonJudulAi").innerHTML = ik("ai", 18);
-    $("#masukanAi").placeholder = t("Tanya, atau ketik / untuk memilih peran…");   // textarea dilewati penerjemah DOM
+    $("#masukanAi").placeholder = t("Tanya ald, atau ketik / untuk memilih peran…");   // textarea dilewati penerjemah DOM
     $("#bukaAi").onclick = () => (terbuka() ? tutup() : buka());
     $("#tutupAi").onclick = tutup;
     $("#baruAi").onclick = baru;
