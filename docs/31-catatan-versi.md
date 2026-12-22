@@ -83,6 +83,7 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 - **RLS**: daftar dataset dibaca lewat `security_manager.can_access_datasource`, jalur yang SAMA dengan `sps_ai.alat.daftar_dataset` (Explore/Studio) dan `sps_jejak`; dataset yang tidak boleh diakses pengguna tidak pernah muncul, maupun dihitung sebagai "alur turunan" dataset lain.
 - **Fitur**: cari teks (nama, keterangan, pemilik) + filter pemilik/koneksi/terakhir diubah (7/30/90 hari); kolom "dipakai di" (jumlah chart & dashboard, seperti `sps_jejak`) dan lencana "dari alur" / "N alur turunan" dari lineage `extra.aldx_alur` (`sps_studio/alur.py`, dicatat sejak PK 3.7). Klik dataset membuka Explore, atau Studio Kanvas graf dengan graf asalnya langsung dimuat (`?tab=prep&alur=graf&muat=<id>`, dukungan baru di `alurgraf.js`) bila dataset itu dibuat dari alur persiapan data v2.
 - **Ctrl K**: sumber hasil tambahan "Katalog" (cocok lewat nama/keterangan/pemilik, bukan hanya nama tabel seperti hasil Dataset bawaan), membuka alur asal langsung bila ada.
+- **Data latihan & uji**: dataset latihan kini dimiliki akun admin (`sps_latihan._daftarkan`), sehingga filter pemilik Katalog terisi di instalasi baru; tiga teks Katalog ('Katalog', 'Katalog data', 'dari alur') ditambahkan ke kamus id/en/ja; uji tampilan Katalog memakai API pengguna Superset 6.1 (tanpa `conf_password`).
 - **Perlu dilakukan setelah memperbarui**: tidak ada.
 
 ## 2026.12.19.16 · Fase 3 (PK 3.11 + 3.12): penutup Fase 3 — regresi/RLS/kinerja, terjemahan & docs

@@ -369,7 +369,7 @@ def uji_katalog_data(hal: Page) -> str:
     pengguna_uji, sandi_uji = f"uji_katalog_{ts}", f"UjiKatalog#{ts}X"
     pengguna = _fetch_admin(hal, "/api/v1/security/users/", "POST", {
         "first_name": "Uji", "last_name": "Katalog", "username": pengguna_uji, "email": f"{pengguna_uji}@example.invalid",
-        "active": True, "roles": [id_peran], "password": sandi_uji, "conf_password": sandi_uji})
+        "active": True, "roles": [id_peran], "password": sandi_uji})
     periksa(pengguna["status"] < 300 and pengguna["isi"] and pengguna["isi"].get("id"), f"gagal membuat pengguna uji: {pengguna}")
     id_pengguna = pengguna["isi"]["id"]
     try:
