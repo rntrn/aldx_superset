@@ -20,7 +20,7 @@ LUAR = {"cara-pasang": "CARA-PASANG.md"}          # CHANGELOG = log pengembangan
 
 # Sidebar per peran: (judul kelompok, [(halaman, judul)]). Bab yang tidak terdaftar tetap bisa dibuka.
 NAVIGASI = [
-    ("Mulai", [("00-mulai-di-sini", "Peta dokumentasi"), ("33-peta-menu-per-level", "Peta menu per level"), ("cara-pasang", "Cara pasang"),
+    ("Mulai", [("00-mulai-di-sini", "Peta dokumentasi"), ("37-rute-pemakaian", "Rute pemakaian"), ("33-peta-menu-per-level", "Peta menu per level"), ("cara-pasang", "Cara pasang"),
                ("22-cangkang-aplikasi", "Mengenal aplikasi")]),
     ("Pengguna & analis", [("21-kueri-visual-dan-alur-menu", "Menu & Kueri Visual"), ("12-studio-visual", "Studio Visual"),
                            ("17-katalog-chart-peta-prediksi", "Katalog chart, peta, ramalan"),
@@ -38,7 +38,7 @@ NAVIGASI = [
                       ("05-login-ldap", "Login lokal & LDAP"), ("09-identitas-tema", "Identitas & tema"),
                       ("20-model-ai-lokal", "Model AI lokal (rinci)"), ("15-sizing", "Sizing CPU, RAM, disk"),
                       ("16-upgrade-downgrade", "Upgrade & downgrade"),
-                      ("29-versi-pembaruan-hapus-total", "Versi & hapus total"), ("31-catatan-versi", "Catatan versi"), ("32-peta-fitur", "Peta fitur"), ("19-runbook-faq-admin", "Runbook & FAQ"),
+                      ("29-versi-pembaruan-hapus-total", "Versi & hapus total"), ("31-catatan-versi", "Catatan versi"), ("32-peta-fitur", "Peta fitur"), ("38-analisis-menu", "Analisis menu"), ("19-runbook-faq-admin", "Runbook & FAQ"),
                       ("04-troubleshooting", "Troubleshooting"), ("27-daftar-periksa-audit-keamanan", "Audit keamanan")]),
     ("Tutorial", [("tutorial/", "Ringkasan"), ("tutorial/level-1-pengguna", "Level 1 · Pengguna"),
                   ("tutorial/level-2-analis", "Level 2 · Analis"), ("tutorial/level-3-admin-data", "Level 3 · Admin data"),

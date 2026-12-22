@@ -47,6 +47,14 @@ class Pengaturan:
     cadangan_otomatis: bool = True  # model sibuk/kuota habis -> lanjut dengan model aktif lain (sps_ai/agen.cadangan)
     batas_per_jam: int = 60         # pertanyaan per pengguna per jam (0 = tanpa batas); Admin tidak dibatasi
 
+    berpola: str = "otomatis"       # jawaban berpola (tanpa model): otomatis | aktif | mati, diatur Superadmin
+
+    def pakai_pola(self, model: "ModelAI") -> bool:
+        """Otomatis: pola dipakai kecuali modelnya cloud yang boleh membaca angka (cukup pintar menjawab sendiri)."""
+        if self.berpola in ("aktif", "mati"):
+            return self.berpola == "aktif"
+        return not (model.api_key and model.kirim_data)
+
     def batas_untuk(self, model: "ModelAI") -> int:
         """Model lokal (tanpa key, sering di CPU) diberi waktu lebih lama daripada layanan cloud."""
         return self.batas_detik_model if model.api_key else max(self.batas_detik_model, self.batas_detik_lokal)
@@ -148,4 +156,5 @@ def muat(hanya_aktif: bool = True) -> Pengaturan:
         batas_latar=max(60, min(int(data.get("batas_latar_detik", 900)), 3600)),
         cadangan_otomatis=bool(data.get("cadangan_otomatis", True)),
         batas_per_jam=max(0, int(data.get("batas_pertanyaan_per_jam", 60))),
+        berpola=tersimpan.get(kunci_api.BERPOLA) or "otomatis",
     )

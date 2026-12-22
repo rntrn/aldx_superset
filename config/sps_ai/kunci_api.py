@@ -29,6 +29,7 @@ KUNCI = Table("sps_ai_kunci", _meta,
               Column("diubah", DateTime), Column("oleh", String(128)))
 
 UMUR_DETIK = 15
+BERPOLA = "_JAWAB_BERPOLA"        # bukan key: sakelar jawaban berpola (Superadmin)
 BAWAAN = "_MODEL_BAWAAN"          # bukan key: id model yang dipilih Admin sebagai bawaan
 _tembolok: tuple[float, dict[str, str]] | None = None
 _kunci = threading.Lock()

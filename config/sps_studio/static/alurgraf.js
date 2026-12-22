@@ -85,7 +85,18 @@
     const sel = node(G.pilih);
     const n = {id: idBaru(jenis), jenis, ...isiAwal(jenis), ...tempatKosong(sel)};
     G.graf.node.push(n);
-    if (sel && sel.jenis !== "hasil" && jenis !== "sumber") sambungkan(sel.id, n.id, dua(n) ? "kiri" : undefined, true);
+    // Node baru DISISIPKAN ke alur (bukan jadi cabang gantung): sumber -> [baru] -> hasil.
+    const keHasil = sel && G.graf.sisi.filter(e => e.dari === sel.id && node(e.ke)?.jenis === "hasil");
+    if (sel && sel.jenis !== "hasil" && !["sumber", "hasil", "sql"].includes(jenis) && keHasil.length === 1) {
+      const h = node(keHasil[0].ke);
+      G.graf.sisi = G.graf.sisi.filter(e => e !== keHasil[0]);
+      Object.assign(n, {x: h.x, y: h.y});
+      h.x += W + 70;
+      sambungkan(sel.id, n.id, dua(n) ? "kiri" : undefined, true);
+      sambungkan(n.id, h.id, undefined, true);
+    } else if (sel && jenis === "sumber" && dua(sel) && !G.graf.sisi.some(e => e.ke === sel.id && e.sisi === "kanan")) {
+      sambungkan(n.id, sel.id, "kanan", true);                    // sumber baru mengisi sisi kanan Gabung/Union
+    } else if (sel && sel.jenis !== "hasil" && jenis !== "sumber") sambungkan(sel.id, n.id, dua(n) ? "kiri" : undefined, true);
     pilihNode(n.id, true);
     ubah();
     return n;
