@@ -233,6 +233,8 @@ def _pasang_tambahan(app) -> None:
     sps_filter_global.daftarkan(app)
     import sps_jejak
     sps_jejak.daftarkan(app)                # Jejak data (lineage): sumber -> dataset -> chart -> dashboard
+    import sps_katalog
+    sps_katalog.daftarkan(app)              # Katalog data: cari & jelajahi semua dataset yang boleh diakses
     import sps_sso
     sps_sso.daftarkan(app)                  # Masuk dengan SSO (OpenID Connect), tambahan di samping login password
     import sps_pptx
