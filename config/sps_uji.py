@@ -908,6 +908,19 @@ def jalankan_semua() -> None:
             assert not kurang and all(len(v) >= 2 for v in peta.values()), f"{bhs}: {kurang[:3]}"
         return f"{len(ids)} halaman"
 
+    @uji("Cangkang", "ald sakelar jawaban berpola: otomatis ikut jenis model, aktif/mati memaksa")
+    def _():
+        import dataclasses
+        from sps_ai import pengaturan as P
+        lokal = P.ModelAI(id="l", nama="l", base_url="http://x", model="m", api_key="", kirim_data=True)
+        cloud = P.ModelAI(id="c", nama="c", base_url="http://x", model="m", api_key="k", kirim_data=True)
+        buta = dataclasses.replace(cloud, kirim_data=False)
+        atur = P.muat(hanya_aktif=False)
+        hasil = {m: [dataclasses.replace(atur, berpola=m).pakai_pola(x) for x in (lokal, cloud, buta)]
+                 for m in ("otomatis", "aktif", "mati")}
+        assert hasil == {"otomatis": [True, False, True], "aktif": [True] * 3, "mati": [False] * 3}, hasil
+        return "otomatis/aktif/mati sesuai"
+
     @uji("Cangkang", "ald jalur cepat: prompt acak dipetakan benar, pertanyaan data tetap ke model")
     def _():
         from sps_ai import layar

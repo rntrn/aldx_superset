@@ -53,6 +53,14 @@
       <div style="display:flex;gap:8px;margin-bottom:6px"><button class="kedua" id="aiPeriksa" type="button">Periksa lagi</button>
         <span class="ket" id="aiPesan" style="align-self:center"></span></div>
 
+      <h2>Jawaban berpola <span class="ket">analisa layar, buat dashboard, omzet, cari, cetak: dijawab seketika tanpa model</span></h2>
+      <div class="kartu">${[["otomatis", "Otomatis (disarankan)", "model lokal: pola dipakai agar cepat; model cloud yang boleh membaca angka: semua dijawab AI"],
+          ["aktif", "Selalu pakai pola", "pertanyaan berpola tidak pernah dikirim ke model"],
+          ["mati", "Matikan", "semua pertanyaan dijawab model AI (lambat bila model lokal tanpa GPU)"]].map(([v, j, k]) =>
+        `<label style="display:flex;gap:8px;align-items:baseline;margin:3px 0"><input type="radio" name="aiPola" value="${v}" ${d.berpola === v ? "checked" : ""} ${d.superadmin ? "" : "disabled"}>
+          <span><b>${j}</b> <span class="ket">${k}</span></span></label>`).join("")}
+        ${d.superadmin ? "" : `<div class="ket">Hanya Superadmin yang bisa mengubah.</div>`}</div>
+
       <h2>Model aktif</h2>
       <div class="kartu" style="overflow:auto">${d.model.length ? `<table><tr><th>Model</th><th>Jalur</th><th>Data ke model</th><th>Uji</th><th></th></tr>${
         d.model.map(m => `<tr><td><b>${esc(m.nama)}</b>${m.id === d.bawaan ? ` ${lencana("baru", "bawaan")}` : ""}</td>
@@ -84,6 +92,10 @@
 
     const pesan = (t, ok) => { const p = $("#aiPesan"); p.textContent = t; p.className = ok ? "sukses" : "galat"; };
     $("#aiPeriksa").onclick = () => gambar(true);
+    el().querySelectorAll("[name=aiPola]").forEach(r => r.onchange = async () => {
+      try { await api("/asisten/api/berpola", {mode: r.value}); pesan("Jawaban berpola disimpan.", true); }
+      catch (e) { pesan(e.message, false); }
+    });
     el().querySelectorAll("[data-uji]").forEach(b => b.onclick = async () => {
       const h = el().querySelector(`[data-hasil="${CSS.escape(b.dataset.uji)}"]`);
       b.disabled = true; h.textContent = "menunggu jawaban…"; h.className = "ket";

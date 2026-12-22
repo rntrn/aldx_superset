@@ -480,7 +480,7 @@ def jawab(riwayat: list[dict], model: ModelAI, atur: Pengaturan, username: str, 
             return {"jawaban": jawaban_niat(langsung, list(peristiwa)),
                     "peristiwa": [p for p in peristiwa if p.get("tipe") != "teks"],
                     "status": "ok", "peran": peran.id, "model": model.id, "lanjutan": []}
-    if bahasa == "id" and not llm.sedang_pikir():
+    if bahasa == "id" and atur.pakai_pola(model) and not llm.sedang_pikir():
         pertama = not any(p["role"] == "assistant" for p in pesan)
         h = _jawab_cepat(pertanyaan, konteks, peristiwa, "buat_dashboard" in peran.alat, pertama)
         if h is not None:

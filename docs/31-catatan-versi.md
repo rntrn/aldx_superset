@@ -92,6 +92,7 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 ## 2026.12.19.32 · Rute pemakaian & Kanvas graf
 
 - Panduan baru "Rute pemakaian" dan "Analisis menu".
+- Sakelar Superadmin **Jawaban berpola** (Pusat Kendali › Asisten AI): Otomatis, Selalu, atau Matikan.
 - Kanvas graf: node baru tersisip ke alur, Sumber kedua tersambung ke Gabung, tampilan ponsel diperbaiki, tanggal tampil 2025-07-01.
 
 ## 2026.12.19.31 · ald serba bisa

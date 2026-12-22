@@ -403,7 +403,9 @@ def api_sambungan():
     if not boleh:                                   # pengguna biasa cukup tahu ada/tidaknya
         cloud = [{k: v for k, v in c.items() if k not in ("samar", "sumber")} for c in cloud]
     model = [{**m.publik, "jalur": "cloud" if m.api_key else "lokal"} for m in atur.model]
+    import sps_superadmin
     return jsonify(lokal=lokal, cloud=cloud, boleh_atur=boleh, model=model,
+                   berpola=atur.berpola, superadmin=sps_superadmin.adalah(),
                    bawaan=atur.cari_model(None).id if atur.model else "")
 
 
@@ -420,6 +422,23 @@ def api_bawaan():
         raise ValueError("Model itu sedang tidak aktif.")
     kunci_api.simpan(kunci_api.BAWAAN, model_id, g.user.username)
     sps_audit.catat("ai", "model bawaan", model_id or "(ikut ai.yaml)")
+    return jsonify(ok=True)
+
+
+@bp.route("/api/berpola", methods=["POST"])
+@_butuh_akses()
+def api_berpola():
+    """Superadmin: jawaban berpola (tanpa model) otomatis / selalu aktif / mati (semua lewat model AI)."""
+    import sps_audit
+    import sps_superadmin
+    from sps_ai import kunci_api
+    if not sps_superadmin.adalah():
+        return jsonify(error="Hanya Superadmin yang boleh mengubah jawaban berpola."), 403
+    mode = str(_data().get("mode") or "")
+    if mode not in ("otomatis", "aktif", "mati"):
+        raise ValueError("Pilihan tidak dikenal.")
+    kunci_api.simpan(kunci_api.BERPOLA, mode, g.user.username)
+    sps_audit.catat("ai", "jawaban berpola", mode)
     return jsonify(ok=True)
 
 

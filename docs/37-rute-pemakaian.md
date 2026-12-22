@@ -95,7 +95,8 @@ Pilih alat yang mana?
 2. Jalankan **ALDx-Setup.exe** → isi akun **Superadmin** → **Pasang** ([cara pasang](../CARA-PASANG.md)).
 3. Login → kartu **Siapkan ALDx** di Beranda: AI, data kantor, pengguna, nama & logo, cadangan.
 4. **Pusat Kendali › Status**: semua layanan hijau.
-5. **Sambungkan AI**: model cloud jauh lebih cepat dan pintar; model lokal tanpa GPU bisa beberapa menit per jawaban.
+5. **Jawaban berpola** (Pusat Kendali › Asisten AI): biarkan *Otomatis*; pilih *Matikan* bila ingin semua dijawab AI.
+   **Sambungkan AI**: model cloud jauh lebih cepat dan pintar; model lokal tanpa GPU bisa beberapa menit per jawaban.
 6. **Pusat Kendali › Batas data** dan **Pengaturan**: ikuti rekomendasi, ubah satu hal dalam satu waktu.
 7. **Cadangan terjadwal**, lalu uji pulih sekali ([runbook](19-runbook-faq-admin.md)).
 8. Rutin: **Kesehatan kueri** (yang lambat → ekstrak), **Jejak audit**.

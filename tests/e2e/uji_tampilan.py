@@ -263,6 +263,15 @@ def uji_alur_graf(hal: Page) -> str:
     # + Bersihkan otomatis tersambung dari node terpilih (sumber)
     f.click('.agTambah[data-jenis="bersihkan"]')
     periksa(jumlah() == 3, "node Bersihkan tidak bertambah")
+    sisi = f.evaluate("() => JSON.stringify(window.alurGraf.G.graf.sisi)")
+    periksa('"dari":"s1","ke":"b1"' in sisi and '"dari":"b1","ke":"h1"' in sisi, f"node bersihkan tidak disisipkan ke alur: {sisi}")
+    # seret Sumber -> Hasil menggantikan sisi b1 -> h1, sehingga Bersihkan menggantung dan dilaporkan
+    asal = f.locator('#agDunia .agNode[data-id="s1"] .agPort.keluar').bounding_box()
+    tujuan = f.locator('#agDunia .agNode[data-id="h1"] .agPort.masuk').bounding_box()
+    hal.mouse.move(asal["x"] + asal["width"] / 2, asal["y"] + asal["height"] / 2)
+    hal.mouse.down()
+    hal.mouse.move(tujuan["x"] + tujuan["width"] / 2, tujuan["y"] + tujuan["height"] / 2, steps=12)
+    hal.mouse.up()
     periksa("belum tersambung" in f.inner_text("#agValidasi"), "node bersihkan yang menggantung tidak dilaporkan")
     # seret sisi: keluaran Bersihkan -> masukan Hasil (menggantikan sisi lama sumber -> hasil)
     asal = f.locator('#agDunia .agNode[data-id="b1"] .agPort.keluar').bounding_box()
@@ -587,17 +596,17 @@ def uji_zona_kanvas(hal: Page) -> str:
     f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
     f.click('#modeAlur button[data-mode="graf"]')
     f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
-    f.click('.agTambah[data-jenis="bersihkan"]')            # s1 -> b1 (otomatis tersambung), masih ada h1 terpisah
+    f.click('.agTambah[data-jenis="bersihkan"]')            # disisipkan: s1 -> b1 -> h1
     f.wait_for_selector('#agDunia .agNode[data-id="b1"]', timeout=TUNGGU_MS)
     f.click("#agRapikan")                                    # posisi s1/b1/h1 rapi & bisa diprediksi untuk seret kotak
-    s1, h1 = f.locator('#agDunia .agNode[data-id="s1"]').bounding_box(), f.locator('#agDunia .agNode[data-id="h1"]').bounding_box()
-    # "Rapikan" menaruh s1 & h1 di baris atas dan b1 di baris bawah: kotak dari kanvas kosong meliputi s1 & h1 saja (bukan b1)
+    s1, b1 = f.locator('#agDunia .agNode[data-id="s1"]').bounding_box(), f.locator('#agDunia .agNode[data-id="b1"]').bounding_box()
+    # "Rapikan" menaruh s1, b1, h1 sebaris: kotak dari kanvas kosong meliputi s1 & b1 saja (bukan h1)
     hal.mouse.move(s1["x"] - 15, s1["y"] - 15)
     hal.mouse.down()
-    hal.mouse.move(h1["x"] + h1["width"] / 2, h1["y"] + h1["height"] / 2, steps=4)
-    hal.mouse.move(h1["x"] + h1["width"] + 15, h1["y"] + h1["height"] + 8, steps=4)
+    hal.mouse.move(b1["x"] + b1["width"] / 2, b1["y"] + b1["height"] / 2, steps=4)
+    hal.mouse.move(b1["x"] + b1["width"] + 15, b1["y"] + b1["height"] + 8, steps=4)
     hal.mouse.up()
-    periksa(f.locator("#agDunia .agNode.banyak").count() == 2, "seret kotak tidak memilih tepat 2 node (s1 & h1)")
+    periksa(f.locator("#agDunia .agNode.banyak").count() == 2, "seret kotak tidak memilih tepat 2 node (s1 & b1)")
     periksa("2 node" in f.inner_text("#agBanyak"), "bilah seleksi banyak tidak menampilkan jumlah node terpilih")
     f.click("#agBanyakZona")
     f.wait_for_selector("#dlgZonaNama", timeout=TUNGGU_MS)
@@ -606,21 +615,21 @@ def uji_zona_kanvas(hal: Page) -> str:
     f.wait_for_selector(".agZona[data-zona]", timeout=TUNGGU_MS)
     periksa(f.inner_text(".agZona .agZonaNama") == "Zona Uji", "nama zona tidak tampil di kanvas")
     sama = f.evaluate("() => { const g = window.alurGraf.G.graf; const z = g.node.find(n => n.id === 's1').zona_id; "
-                       "return z && z === g.node.find(n => n.id === 'h1').zona_id && !g.node.find(n => n.id === 'b1').zona_id; }")
-    periksa(bool(sama), "s1 & h1 seharusnya satu zona, b1 (di luar kotak seleksi) seharusnya tidak ikut")
-    # lipat zona -> anggotanya (s1, h1) disembunyikan dari kanvas; b1 tetap tampil
+                       "return z && z === g.node.find(n => n.id === 'b1').zona_id && !g.node.find(n => n.id === 'h1').zona_id; }")
+    periksa(bool(sama), "s1 & b1 seharusnya satu zona, h1 (di luar kotak seleksi) seharusnya tidak ikut")
+    # lipat zona -> anggotanya (s1, b1) disembunyikan dari kanvas; h1 tetap tampil
     f.click("[data-lipat]")
     periksa(f.locator('#agDunia .agNode[data-id="s1"]').count() == 0, "node anggota zona tidak disembunyikan saat dilipat")
-    periksa(f.locator('#agDunia .agNode[data-id="b1"]').count() == 1, "node di luar zona ikut hilang saat zona lain dilipat")
+    periksa(f.locator('#agDunia .agNode[data-id="h1"]').count() == 1, "node di luar zona ikut hilang saat zona lain dilipat")
     periksa(f.locator(".agZona.lipat").count() == 1, "zona tidak ditandai terlipat secara visual")
     f.click("[data-lipat]")                                  # buka lagi
     f.wait_for_selector('#agDunia .agNode[data-id="s1"]', timeout=TUNGGU_MS)
     f.click("[data-hapuszona]")                               # hapus zona: anggotanya TETAP ada, hanya keluar dari zona
     periksa(f.locator(".agZona").count() == 0, "zona tidak terhapus dari kanvas")
-    periksa(f.locator('#agDunia .agNode[data-id="s1"]').count() == 1 and f.locator('#agDunia .agNode[data-id="h1"]').count() == 1,
+    periksa(f.locator('#agDunia .agNode[data-id="s1"]').count() == 1 and f.locator('#agDunia .agNode[data-id="b1"]').count() == 1,
             "node ikut terhapus saat zona dihapus (seharusnya hanya keluar dari zona)")
     hal.screenshot(path=str(HASIL / "zona_kanvas.png"))
-    return "seret kotak -> Kelompokkan jadi Zona (nama+warna), s1+h1 sezona & b1 tidak, lipat/buka menyembunyikan/menampilkan anggota, hapus zona tidak menghapus node"
+    return "seret kotak -> Kelompokkan jadi Zona (nama+warna), s1+b1 sezona & h1 tidak, lipat/buka menyembunyikan/menampilkan anggota, hapus zona tidak menghapus node"
 
 
 def uji_ml_prediksi(hal: Page) -> str:
