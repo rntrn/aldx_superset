@@ -320,7 +320,78 @@ def uji_alur_graf(hal: Page) -> str:
     return f"3 node tersambung dengan seret, validasi, Delete/Esc, pratinjau, profil kolom & saran AI, simpan '{nama}' & muat kembali"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf]
+def _fetch_admin(hal: Page, path: str, metode: str = "GET", isi: dict | None = None) -> dict:
+    """Panggil REST API Superset sebagai pengguna yang sedang login di `hal` (cookie sesi + token CSRF)."""
+    return hal.evaluate(
+        """async ({path, metode, isi}) => {
+            const csrf = await fetch("/api/v1/security/csrf_token/", {credentials: "same-origin"}).then(r => r.json()).then(j => j.result);
+            const r = await fetch(path, {method: metode, credentials: "same-origin",
+                headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
+                body: isi ? JSON.stringify(isi) : undefined});
+            return {status: r.status, isi: await r.json().catch(() => null)};
+        }""",
+        {"path": path, "metode": metode, "isi": isi})
+
+
+def uji_katalog_data(hal: Page) -> str:
+    """PK C: halaman Katalog data (/katalog/) — cari/filter dataset, lencana "dari alur" (lineage ke Persiapan
+    data v2) menaut ke Kanvas graf, dan RLS: role baru tanpa izin dataset apa pun tidak melihat dataset apa pun
+    (berbeda dari Admin yang melihat banyak), sehingga dataset tetap tidak bocor ke pengguna yang tidak berhak."""
+    hal.goto(f"{URL}/katalog/")
+    hal.wait_for_selector("#hasil table, #hasil .kosong", timeout=TUNGGU_MS)
+    hal.fill("#cari", "latihan")
+    hal.wait_for_timeout(400)
+    teks = hal.inner_text("#hasil")
+    periksa("latihan_penjualan" in teks and "latihan_cabang" in teks, f"dataset latihan tidak tampil di Katalog: {teks[:200]}")
+    periksa(bool(re.search(r"\d+\s*chart", teks)), "jumlah chart tidak tampil di Katalog")
+    periksa(hal.locator("#fPemilik option").count() > 1, "dropdown filter pemilik kosong")
+    periksa(hal.locator("#fKoneksi option").count() > 1, "dropdown filter koneksi kosong")
+
+    # Lineage ke alur v2: dataset "uji_kanvas_*" dibuat uji_alur_graf (berjalan sebelum uji ini); lencana "dari alur"
+    # + klik membuka Kanvas graf langsung dengan grafnya dimuat (bukan kanvas kosong).
+    hal.fill("#cari", "uji_kanvas_")
+    hal.wait_for_timeout(400)
+    baris_alur = hal.locator("#hasil tbody tr", has_text="dari alur")
+    if baris_alur.count():
+        url_alur = baris_alur.first.get_attribute("data-url") or ""
+        periksa("muat=" in url_alur, f"dataset dari alur tidak menaut ke deep-link muat: {url_alur}")
+        hal.goto(f"{URL}{url_alur}")
+        f = bingkai(hal, "/studio/")
+        f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
+        periksa(f.locator("#agDunia .agNode").count() >= 2, "deep-link Katalog tidak memuat graf (kanvas kosong)")
+    hal.goto(f"{URL}/katalog/")
+
+    # RLS (K2): role baru TANPA izin dataset apa pun -> Katalog pengguna itu kosong, berbeda dari Admin di atas.
+    ts = int(time.time())
+    peran = _fetch_admin(hal, "/api/v1/security/roles/", "POST", {"name": f"uji_katalog_kosong_{ts}"})
+    periksa(peran["status"] < 300 and peran["isi"] and peran["isi"].get("id"), f"gagal membuat role uji: {peran}")
+    id_peran = peran["isi"]["id"]
+    pengguna_uji, sandi_uji = f"uji_katalog_{ts}", f"UjiKatalog#{ts}X"
+    pengguna = _fetch_admin(hal, "/api/v1/security/users/", "POST", {
+        "first_name": "Uji", "last_name": "Katalog", "username": pengguna_uji, "email": f"{pengguna_uji}@example.invalid",
+        "active": True, "roles": [id_peran], "password": sandi_uji})
+    periksa(pengguna["status"] < 300 and pengguna["isi"] and pengguna["isi"].get("id"), f"gagal membuat pengguna uji: {pengguna}")
+    id_pengguna = pengguna["isi"]["id"]
+    try:
+        ctx2 = hal.context.browser.new_context()
+        try:
+            h2 = ctx2.new_page()
+            h2.goto(f"{URL}/login/")
+            h2.fill("#username", pengguna_uji); h2.fill("#password", sandi_uji); h2.click("#tombol")
+            h2.wait_for_url(re.compile(r"/app/"), timeout=TUNGGU_MS)
+            h2.goto(f"{URL}/katalog/")
+            h2.wait_for_selector("#hasil table, #hasil .kosong", timeout=TUNGGU_MS)
+            periksa(h2.locator("#hasil table").count() == 0, "role tanpa izin dataset tetap melihat dataset di Katalog (RLS bocor)")
+        finally:
+            ctx2.close()
+    finally:
+        _fetch_admin(hal, f"/api/v1/security/users/{id_pengguna}", "DELETE")
+        _fetch_admin(hal, f"/api/v1/security/roles/{id_peran}", "DELETE")
+    hal.screenshot(path=str(HASIL / "katalog_data.png"))
+    return "cari/filter, lencana 'dari alur' -> Kanvas graf, dan role tanpa izin tidak melihat dataset apa pun"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf, uji_katalog_data]
 
 
 def main() -> int:

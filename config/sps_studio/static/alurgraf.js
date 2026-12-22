@@ -762,6 +762,9 @@
   function mulaiGraf() {
     if (G.siap) return;
     G.siap = true; kerangka();
+    // Deep link dari Katalog data (PK C): ?tab=prep&alur=graf&muat=<dataset_id> langsung memuat graf asalnya.
+    const idMuat = Number(new URLSearchParams(location.search).get("muat"));
+    if (idMuat && dataset(idMuat)) { $("#agMuatPilih").value = idMuat; muat(); return; }
     if (!Studio.awal.dataset.length) { ubah(); return; }
     const s = {id: "s1", jenis: "sumber", ...isiAwal("sumber"), x: 40, y: 40};
     G.graf = {versi: 2, node: [s, {id: "h1", jenis: "hasil", nama: "", x: 40 + W + 90, y: 40}], sisi: [{dari: "s1", ke: "h1"}]};
