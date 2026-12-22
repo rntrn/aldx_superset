@@ -460,7 +460,7 @@
     if (awal.sinkron) return null;
     const tombol = tunggu.querySelector(".batal-ai"), jejak = tunggu.querySelector(".langkah-ai"), teks = tunggu.querySelector(".status-ai");
     tombol.hidden = false;
-    tombol.onclick = () => { tombol.disabled = true; teks.textContent = t("Membatalkan setelah langkah ini…"); kirimJson(`/asisten/api/chat/batal/${awal.id}`, "{}"); };
+    tombol.onclick = () => { tombol.disabled = true; teks.textContent = t("Membatalkan…"); kirimJson(`/asisten/api/chat/batal/${awal.id}`, "{}"); };
     let tampil = 0;
     for (;;) {
       await jedaMs(1500);
@@ -480,9 +480,21 @@
     return j;
   }
 
+  // "batal", "cancel perintah saya tadi", "stop": menghentikan, bukan pertanyaan baru.
+  const POLA_BATAL = /^\s*(batal(kan)?|cancel|stop|hentikan)(\s+(perintah|pertanyaan|permintaan|saya|yang|itu|ini|tadi|sebelumnya|dulu|my|the|last|previous|request|question))*\s*[.!]*\s*$/i;
+  async function batalkan(teks) {
+    gelembung("saya", esc(teks));
+    $("#masukanAi").value = ""; ukurMasukan(); tutupSaran();
+    const r = await kirimJson("/asisten/api/chat/batal", "{}"), j = await bacaJson(r);
+    gelembung("ai", `<div class="teks-ai">${esc(t(j.error ? j.error : j.dibatalkan ? "Baik, pertanyaan sebelumnya saya hentikan." : "Tidak ada pertanyaan yang sedang berjalan."))}</div>`);
+    $("#obrolanAi").scrollTop = 1e9;
+  }
+
   async function kirim(teks) {
     teks = String(teks || "").trim();
-    if (!teks || sibuk) return;
+    if (!teks) return;
+    if (POLA_BATAL.test(teks)) return batalkan(teks);
+    if (sibuk) { SPS.notif(t("ald masih menjawab. Ketik batal untuk menghentikan.")); return; }
     const m = teks.match(/^\/([\w-]+)\s*/);
     if (m && peran(m[1])) { pilihPeran(m[1], true); teks = teks.slice(m[0].length).trim(); if (!teks) return; }
     if (!model.length) { layarSambung(); return; }
@@ -494,7 +506,7 @@
     riwayat.push({role: "user", content: teks});
     const tunggu = gelembung("ai memuat", `<span class="titik"><i></i><i></i><i></i></span> <span class="status-ai">${esc(t("Berpikir…"))}</span>
       <div class="langkah-ai langsung"></div><button type="button" class="batal-ai" hidden>${esc(t("Batalkan"))}</button>`);
-    sibuk = true; $("#kirimAi").disabled = true;
+    sibuk = true;
     try {
       const isi = JSON.stringify({riwayat, model: $("#modelAi").value, peran: peranAktif, konteks: konteksHalaman(),
                                   peran_terakhir: riwayat.peranDipakai || ""});
@@ -527,7 +539,7 @@
       gelembung("galat", esc(e.message));
       riwayat.pop();
     }
-    sibuk = false; $("#kirimAi").disabled = false; $("#obrolanAi").scrollTop = 1e9;
+    sibuk = false; $("#obrolanAi").scrollTop = 1e9;
   }
 
   // ---------------- Saran perintah "/" ----------------

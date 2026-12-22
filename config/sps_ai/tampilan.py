@@ -230,6 +230,14 @@ def api_chat_status(job_id: str):
     return jsonify({**j, "detik": int(time.time() - j["mulai"]) if j.get("mulai") else None})
 
 
+@bp.route("/api/chat/batal", methods=["POST"])
+@_butuh_akses()
+def api_chat_batal_semua():
+    """Ketikan "batal" di panel: hentikan semua pertanyaan milik pengguna ini."""
+    from sps_ai import latar
+    return jsonify(dibatalkan=latar.batal_semua(g.user.username) if latar.tersedia() else 0)
+
+
 @bp.route("/api/chat/batal/<job_id>", methods=["POST"])
 @_butuh_akses()
 def api_chat_batal(job_id: str):
