@@ -269,7 +269,7 @@ Halaman lain dalam tujuan yang sama muncul sebagai **tab** di atas isi. Alamat, 
 | Tujuan | Isi (tab) |
 |---|---|
 | **Beranda** | status isi ALDx, kotak tanya & contoh pertanyaan menurut peran, 3 terakhir dibuka, kartu *Siapkan ALDx* (Admin) |
-| **Data** | Hubungkan data · Dataset · Persiapan data · Ekstrak · Jejak data |
+| **Data** | Hubungkan data · Dataset · Persiapan data · Ekstrak · Jejak data · Katalog data |
 | **Analisis** | Studio Visual · Kueri Visual · SQL Lab · Kueri tersimpan |
 | **Dashboard** | Dashboard · Story · **Studio Bebas** · Langganan · Peringatan · Berkas · Sematkan (Admin) |
 | **Asisten** | Auto chart & dashboard · Panduan |
@@ -306,7 +306,7 @@ atau `/app/?nav=klasik` (`?nav=rel` untuk rel lagi); ponsel memakai laci menu. R
 | **Analitik** | % dari total · kumulatif · YoY · **ambang hijau/merah** · rata bergerak · target · simulasi what-if (bisa disimpan sebagai skenario) · mini-chart tren di tooltip · kelompokkan nilai · ukuran & dimensi buatan sendiri (rumus) · hierarki telusur bertingkat |
 | **Dashboard** | **menu ⋯ di kepala dashboard** (PowerPoint, ekspor `.aldx`, langganan, peringatan, sematkan, riwayat versi, tata ponsel, tambah filter) · **Studio Bebas** (`/studio-bebas/`): kanvas tanpa grid, objek teks/angka/chart/peta/filter/gambar bisa digeser & diubah ukurannya, 4 template, 6 suasana warna × 3 varian, **variabel hidup** (klik kartu/peta/batang mengubah judul, angka, grafik garis & narasi lewat token `{nama} {porsi} {total} {tumbuh} {tempo}`), **AI Direktur Kreatif** (tulis suasana/cerita → AI mengusulkan palet, huruf, judul & varian Gelap/Terang/Kontras), disimpan di metadb · **ringkasan AI otomatis** · **tambah filter langsung di dashboard** (berlaku di semua chart yang punya kolomnya, bisa diurungkan) · tab · tinggi kotak · objek desain (teks, gambar) · klik-filter antar-chart · telusuri antar-dashboard · label kesegaran data · riwayat versi · tata letak ponsel |
 | **Berbagi** | ekspor PNG/PDF/Excel/CSV · **PowerPoint** · berkas `.ald/.aldx` terenkripsi · Story · langganan laporan & peringatan data via email · sematkan ke web lain dengan RLS per penonton |
-| **Data** | 14+ jenis database + Access/Excel/CSV · jejak data (lineage) · persiapan data tanpa SQL (alur klasik atau **kanvas graf**: node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, **profil kolom** & **saran AI pembersihan** per node, ekspor/impor `.ald` antar instalasi) · gabung otomatis · ekstrak ke ALDx Engine |
+| **Data** | 14+ jenis database + Access/Excel/CSV · jejak data (lineage) · **katalog data** (cari & jelajahi semua dataset lintas proyek, lewat RLS) · persiapan data tanpa SQL (alur klasik atau **kanvas graf**: node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, **profil kolom** & **saran AI pembersihan** per node, ekspor/impor `.ald` antar instalasi) · gabung otomatis · ekstrak ke ALDx Engine |
 | **Admin** | Pusat Kendali (pengaturan, batas, topologi) · kesehatan kueri · jejak audit · cadangan & pulihkan · multi-node · HTTPS |
 | **Tampilan** | white-label (preset **Tinta & Sakura** bawaan, **Lumen** [kanvas abu terang, aksen pink, huruf Inter lokal], Neon malam, warna manual) · mode gelap · Indonesia / English / 日本語 · ponsel |
 

@@ -320,7 +320,240 @@ def uji_alur_graf(hal: Page) -> str:
     return f"3 node tersambung dengan seret, validasi, Delete/Esc, pratinjau, profil kolom & saran AI, simpan '{nama}' & muat kembali"
 
 
-UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf]
+def _fetch_admin(hal: Page, path: str, metode: str = "GET", isi: dict | None = None) -> dict:
+    """Panggil REST API Superset sebagai pengguna yang sedang login di `hal` (cookie sesi + token CSRF)."""
+    return hal.evaluate(
+        """async ({path, metode, isi}) => {
+            const csrf = await fetch("/api/v1/security/csrf_token/", {credentials: "same-origin"}).then(r => r.json()).then(j => j.result);
+            const r = await fetch(path, {method: metode, credentials: "same-origin",
+                headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
+                body: isi ? JSON.stringify(isi) : undefined});
+            return {status: r.status, isi: await r.json().catch(() => null)};
+        }""",
+        {"path": path, "metode": metode, "isi": isi})
+
+
+def uji_katalog_data(hal: Page) -> str:
+    """PK C: halaman Katalog data (/katalog/) — cari/filter dataset, lencana "dari alur" (lineage ke Persiapan
+    data v2) menaut ke Kanvas graf, dan RLS: role baru tanpa izin dataset apa pun tidak melihat dataset apa pun
+    (berbeda dari Admin yang melihat banyak), sehingga dataset tetap tidak bocor ke pengguna yang tidak berhak."""
+    hal.goto(f"{URL}/katalog/")
+    hal.wait_for_selector("#hasil table, #hasil .kosong", timeout=TUNGGU_MS)
+    hal.fill("#cari", "latihan")
+    hal.wait_for_timeout(400)
+    teks = hal.inner_text("#hasil")
+    periksa("latihan_penjualan" in teks and "latihan_cabang" in teks, f"dataset latihan tidak tampil di Katalog: {teks[:200]}")
+    periksa(bool(re.search(r"\d+\s*chart", teks)), "jumlah chart tidak tampil di Katalog")
+    periksa(hal.locator("#fPemilik option").count() > 1, "dropdown filter pemilik kosong")
+    periksa(hal.locator("#fKoneksi option").count() > 1, "dropdown filter koneksi kosong")
+
+    # Lineage ke alur v2: dataset "uji_kanvas_*" dibuat uji_alur_graf (berjalan sebelum uji ini); lencana "dari alur"
+    # + klik membuka Kanvas graf langsung dengan grafnya dimuat (bukan kanvas kosong).
+    hal.fill("#cari", "uji_kanvas_")
+    hal.wait_for_timeout(400)
+    baris_alur = hal.locator("#hasil tbody tr", has_text="dari alur")
+    if baris_alur.count():
+        url_alur = baris_alur.first.get_attribute("data-url") or ""
+        periksa("muat=" in url_alur, f"dataset dari alur tidak menaut ke deep-link muat: {url_alur}")
+        hal.goto(f"{URL}{url_alur}")
+        f = bingkai(hal, "/studio/")
+        f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
+        periksa(f.locator("#agDunia .agNode").count() >= 2, "deep-link Katalog tidak memuat graf (kanvas kosong)")
+    hal.goto(f"{URL}/katalog/")
+
+    # RLS (K2): role baru TANPA izin dataset apa pun -> Katalog pengguna itu kosong, berbeda dari Admin di atas.
+    ts = int(time.time())
+    peran = _fetch_admin(hal, "/api/v1/security/roles/", "POST", {"name": f"uji_katalog_kosong_{ts}"})
+    periksa(peran["status"] < 300 and peran["isi"] and peran["isi"].get("id"), f"gagal membuat role uji: {peran}")
+    id_peran = peran["isi"]["id"]
+    pengguna_uji, sandi_uji = f"uji_katalog_{ts}", f"UjiKatalog#{ts}X"
+    pengguna = _fetch_admin(hal, "/api/v1/security/users/", "POST", {
+        "first_name": "Uji", "last_name": "Katalog", "username": pengguna_uji, "email": f"{pengguna_uji}@example.invalid",
+        "active": True, "roles": [id_peran], "password": sandi_uji})
+    periksa(pengguna["status"] < 300 and pengguna["isi"] and pengguna["isi"].get("id"), f"gagal membuat pengguna uji: {pengguna}")
+    id_pengguna = pengguna["isi"]["id"]
+    try:
+        ctx2 = hal.context.browser.new_context()
+        try:
+            h2 = ctx2.new_page()
+            h2.goto(f"{URL}/login/")
+            h2.fill("#username", pengguna_uji); h2.fill("#password", sandi_uji); h2.click("#tombol")
+            h2.wait_for_url(re.compile(r"/app/"), timeout=TUNGGU_MS)
+            h2.goto(f"{URL}/katalog/")
+            h2.wait_for_selector("#hasil table, #hasil .kosong", timeout=TUNGGU_MS)
+            periksa(h2.locator("#hasil table").count() == 0, "role tanpa izin dataset tetap melihat dataset di Katalog (RLS bocor)")
+        finally:
+            ctx2.close()
+    finally:
+        _fetch_admin(hal, f"/api/v1/security/users/{id_pengguna}", "DELETE")
+        _fetch_admin(hal, f"/api/v1/security/roles/{id_peran}", "DELETE")
+    hal.screenshot(path=str(HASIL / "katalog_data.png"))
+    return "cari/filter, lencana 'dari alur' -> Kanvas graf, dan role tanpa izin tidak melihat dataset apa pun"
+
+
+_PENGGUNA_UJI: dict[str, int] = {}     # nama -> id, untuk dibersihkan sesudah uji
+
+
+def _buat_pengguna_uji(hal: Page, awalan: str) -> tuple[str, str]:
+    """Buat akun non-admin sekali pakai (role Gamma saja, tanpa izin khusus) lewat REST API Superset 6.1
+    (halaman /users/add/ FAB tidak ada lagi; API tidak mengenal conf_password). Hapus lewat _hapus_pengguna_uji."""
+    nama = f"{awalan}{int(time.time())}"
+    sandi = "UjiE2e#12345"
+    gamma = _fetch_admin(hal, "/api/v1/security/roles/search/?q=(filters:!((col:name,opr:eq,value:Gamma)))")
+    periksa(gamma["status"] < 300 and gamma["isi"] and gamma["isi"].get("ids"), f"role Gamma tidak ditemukan: {gamma}")
+    pengguna = _fetch_admin(hal, "/api/v1/security/users/", "POST", {
+        "first_name": "Uji", "last_name": "E2E", "username": nama, "email": f"{nama}@uji.local",
+        "active": True, "roles": [gamma["isi"]["ids"][0]], "password": sandi})
+    periksa(pengguna["status"] < 300 and pengguna["isi"] and pengguna["isi"].get("id"), f"pengguna uji {nama} gagal dibuat: {pengguna}")
+    _PENGGUNA_UJI[nama] = pengguna["isi"]["id"]
+    return nama, sandi
+
+
+def _hapus_pengguna_uji(hal: Page, nama: str) -> None:
+    """Hapus akun uji buatan _buat_pengguna_uji (aman dipanggil berulang)."""
+    id_ = _PENGGUNA_UJI.pop(nama, None)
+    if id_ is not None:
+        _fetch_admin(hal, f"/api/v1/security/users/{id_}", "DELETE")
+
+
+def _login_konteks(hal: Page, username: str, sandi: str):
+    """Login pengguna lain di browser context terpisah (cookie sesi sendiri). Kembalikan (context, page)."""
+    konteks = hal.context.browser.new_context()
+    hal2 = konteks.new_page()
+    hal2.goto(f"{URL}/login/")
+    hal2.fill("#username", username); hal2.fill("#password", sandi); hal2.click("#tombol")
+    hal2.wait_for_url(re.compile(r"/app/"), timeout=TUNGGU_MS)
+    return konteks, hal2
+
+
+def _dashboard_wilayah(hal: Page) -> dict:
+    """{id, judul} dashboard latihan-wilayah lewat API Ruang Kerja sendiri (dashboard milik admin)."""
+    hal.goto(f"{URL}/ruang-kerja/")
+    f = bingkai(hal, "/ruang-kerja/")
+    f.wait_for_selector("#daftarRuangKerja", timeout=TUNGGU_MS)
+    awal = f.evaluate("() => fetch('/ruang-kerja/api/awal').then(r => r.json())")
+    dash = next((d for d in awal["dashboard_saya"] if "Wilayah" in d["judul"]), None)
+    periksa(dash is not None, "dashboard latihan-wilayah tidak ada di dashboard_saya (PK E)")
+    return f, dash
+
+
+def uji_ruang_kerja(hal: Page) -> str:
+    """Ruang Kerja (PK E): tombol aksi di dashboard, kurasi baca-saja, default TIDAK publik, izin bisa ditambah."""
+    hal.goto(f"{URL}/superset/dashboard/latihan-wilayah/")
+    fd = bingkai(hal, "/superset/dashboard/")
+    fd.wait_for_selector(".sps-versi", timeout=TUNGGU_MS)
+    fd.click(".sps-versi")
+    fd.wait_for_selector("#spsMenuAldx", timeout=TUNGGU_MS)
+    menu = fd.inner_text("#spsMenuAldx")
+    periksa("Tambah ke Ruang Kerja" in menu, "aksi 'Tambah ke Ruang Kerja' tidak ada di menu dashboard")
+    periksa("Jalankan sebagai Aplikasi" in menu, "aksi 'Jalankan sebagai Aplikasi' tidak ada di menu dashboard")
+    hal.keyboard.press("Escape")
+
+    nama_user, sandi_user = _buat_pengguna_uji(hal, "ujirk")
+    f, dash = _dashboard_wilayah(hal)
+    csrf = f.evaluate("() => document.body.dataset.csrf")
+    hasil = f.evaluate(
+        """([csrf, dashId]) => fetch('/ruang-kerja/api/simpan', {method: 'POST',
+             headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+             body: JSON.stringify({ruang_kerja: {nama: 'Uji Ruang Kerja', catatan: '**Contoh** catatan uji',
+               dashboard_ids: [dashId], peran_boleh: [], pengguna_boleh: []}})}).then(r => r.json())""",
+        [csrf, dash["id"]])
+    periksa("id" in hasil, f"gagal membuat ruang kerja: {hasil}")
+    rk_id = hasil["id"]
+
+    hal.goto(f"{URL}/ruang-kerja/a/{rk_id}")
+    f = bingkai(hal, f"/ruang-kerja/a/{rk_id}")
+    f.wait_for_selector("#judulBuka:not(:empty)", timeout=TUNGGU_MS)
+    periksa(f.inner_text("#judulBuka") == "Uji Ruang Kerja", "judul ruang kerja tidak tampil (pemilik)")
+    periksa("Contoh" in f.inner_text("#catatanBuka"), "catatan markdown tidak tampil")
+    periksa(f.locator(".daftar-dashboard iframe").count() == 1, "dashboard tidak dirender baca-saja di ruang kerja")
+
+    konteks2, hal2 = _login_konteks(hal, nama_user, sandi_user)
+    try:
+        hal2.goto(f"{URL}/ruang-kerja/a/{rk_id}")
+        f2 = bingkai(hal2, f"/ruang-kerja/a/{rk_id}")
+        f2.wait_for_selector("#notif.galat", timeout=TUNGGU_MS)
+        periksa("tidak diberi akses" in f2.inner_text("#notif").lower(),
+                f"pengguna tanpa izin seharusnya ditolak: {f2.inner_text('#notif')}")
+
+        csrf = f.evaluate("() => document.body.dataset.csrf")
+        hasil2 = f.evaluate(
+            """([csrf, id, dashId, user]) => fetch('/ruang-kerja/api/simpan', {method: 'POST',
+                 headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+                 body: JSON.stringify({id, ruang_kerja: {nama: 'Uji Ruang Kerja', catatan: '**Contoh** catatan uji',
+                   dashboard_ids: [dashId], peran_boleh: [], pengguna_boleh: [user]}})}).then(r => r.json())""",
+            [csrf, rk_id, dash["id"], nama_user])
+        periksa("id" in hasil2, f"gagal menambah izin: {hasil2}")
+
+        hal2.goto(f"{URL}/ruang-kerja/a/{rk_id}")
+        f2 = bingkai(hal2, f"/ruang-kerja/a/{rk_id}")
+        f2.wait_for_selector("#judulBuka:not(:empty)", timeout=TUNGGU_MS)
+        periksa(f2.inner_text("#judulBuka") == "Uji Ruang Kerja", "pengguna yang sudah diberi izin tetap ditolak")
+    finally:
+        f.evaluate("([csrf, id]) => fetch(`/ruang-kerja/api/ruang-kerja/${id}/hapus`, {method: 'POST', "
+                   "headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/json'}, body: '{}'})", [csrf, rk_id])
+        konteks2.close()
+        _hapus_pengguna_uji(hal, nama_user)
+    return f"ruang kerja #{rk_id}: aksi di dashboard, baca-saja, default tidak publik (ditolak), izin ditambah (diterima)"
+
+
+def uji_mode_aplikasi(hal: Page) -> str:
+    """Mode Aplikasi (PK E): parameter dipetakan ke filter native dashboard; formulir terkunci; izin terpisah."""
+    f, dash = _dashboard_wilayah(hal)
+    csrf = f.evaluate("() => document.body.dataset.csrf")
+    pengaturan = f.evaluate(
+        """([csrf, dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/pengaturan`, {method: 'POST',
+             headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+             body: JSON.stringify({parameter: [{nama: 'Provinsi', kolom: 'nama_provinsi', tipe: 'dropdown'}],
+               peran_boleh: [], pengguna_boleh: []})}).then(r => r.json())""",
+        [csrf, dash["id"]])
+    periksa("dashboard_id" in pengaturan, f"gagal mengatur Mode Aplikasi: {pengaturan}")
+
+    formulir = f.evaluate(
+        "([dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/formulir`).then(r => r.json())", [dash["id"]])
+    periksa(formulir.get("parameter") and formulir["parameter"][0]["kolom"] == "nama_provinsi",
+            f"formulir Mode Aplikasi tidak memuat parameter Provinsi: {formulir}")
+    pilihan = formulir["parameter"][0].get("pilihan") or []
+    periksa(len(pilihan) > 0, "dropdown Provinsi tidak punya pilihan nilai (dari dataset dashboard)")
+
+    jalan = f.evaluate(
+        """([dashId, nilai]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/jalankan`, {method: 'POST',
+             headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.body.dataset.csrf},
+             body: JSON.stringify({nilai: {Provinsi: nilai}})}).then(r => r.json())""",
+        [dash["id"], pilihan[0]])
+    periksa(str(jalan.get("url", "")).startswith("/superset/dashboard/") and "native_filters=" in jalan["url"],
+            f"tautan Mode Aplikasi tidak merender dashboard dengan filter terkunci: {jalan}")
+
+    nama_user, sandi_user = _buat_pengguna_uji(hal, "ujiap")
+    konteks2, hal2 = _login_konteks(hal, nama_user, sandi_user)
+    try:
+        tolak = hal2.evaluate(
+            "([dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/formulir`).then(r => r.json())", [dash["id"]])
+        periksa("tidak diberi akses" in str(tolak.get("error", "")).lower(),
+                f"pengguna tanpa izin seharusnya ditolak membuka Mode Aplikasi: {tolak}")
+
+        beri = f.evaluate(
+            """([dashId, user]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/pengaturan`, {method: 'POST',
+                 headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.body.dataset.csrf},
+                 body: JSON.stringify({parameter: [{nama: 'Provinsi', kolom: 'nama_provinsi', tipe: 'dropdown'}],
+                   peran_boleh: [], pengguna_boleh: [user]})}).then(r => r.json())""",
+            [dash["id"], nama_user])
+        periksa("dashboard_id" in beri, f"gagal menambah izin Mode Aplikasi: {beri}")
+
+        boleh = hal2.evaluate(
+            "([dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/formulir`).then(r => r.json())", [dash["id"]])
+        periksa(boleh.get("parameter") and boleh["parameter"][0]["kolom"] == "nama_provinsi",
+                f"pengguna yang sudah diberi izin tetap ditolak: {boleh}")
+    finally:
+        f.evaluate("([dashId]) => fetch(`/ruang-kerja/api/aplikasi/${dashId}/hapus`, {method: 'POST', "
+                   "headers: {'X-CSRFToken': document.body.dataset.csrf, 'Content-Type': 'application/json'}, body: '{}'})",
+                   [dash["id"]])
+        konteks2.close()
+        _hapus_pengguna_uji(hal, nama_user)
+    return f"dashboard #{dash['id']}: parameter -> filter native terkunci, default tidak publik (ditolak), izin ditambah (diterima)"
+
+
+UJI = [uji_login_dan_beranda, uji_studio, uji_dashboard, uji_panduan, uji_pusat_kendali, uji_visual, uji_studio_bebas, uji_studio_bebas_variabel_ai, uji_alur_graf, uji_katalog_data, uji_ruang_kerja, uji_mode_aplikasi]
 
 
 def main() -> int:

@@ -23,6 +23,7 @@
     {id: "hubungkan", grup: "Data", label: "Hubungkan data", ikon: "sambung", alamat: "/pusat-kendali/?tab=hubungkan", izin: "Hubungkan data", langkah: 1, admin: true, cocok: /^\/(pusat-kendali\/\?tab=hubungkan|databaseview)/},
     {id: "dataset", grup: "Data", label: "Dataset", ikon: "tabel", alamat: "/tablemodelview/list/", izin: "Datasets", langkah: 1, cocok: /^\/tablemodelview/},
     {id: "jejak", grup: "Data", label: "Jejak data", ikon: "telusur", alamat: "/jejak-data/", izin: "Datasets", tetap: true, cocok: /^\/jejak-data/},
+    {id: "katalog", grup: "Data", label: "Katalog data", ikon: "cari", alamat: "/katalog/", izin: "Datasets", tetap: true, cocok: /^\/katalog/},
     {id: "prep", grup: "Data", label: "Persiapan data", ikon: "siapkan", alamat: "/studio/?tab=prep", izin: "Persiapan data", langkah: 2},
     {id: "ekstrak", grup: "Data", label: "Ekstrak ke ALDx Engine", ikon: "ekstrak", alamat: "/pusat-kendali/?tab=ekstrak", izin: "Ekstrak data", admin: true},
     {id: "kueri", grup: "Kueri", label: "Kueri Visual", ikon: "kueri", alamat: "/kueri/", izin: "Kueri Visual", cocok: /^\/kueri/},
@@ -69,13 +70,14 @@
     {id: "analisis", label: "Analisis", ikon: "studio"}, {id: "dashboard", label: "Dashboard", ikon: "dashboard"},
     {id: "ai", label: "Asisten", ikon: "ai"}, {id: "kelola", label: "Kelola", ikon: "server"},
   ];
-  const TUJUAN_ITEM = {beranda: "beranda", hubungkan: "data", dataset: "data", jejak: "data", prep: "data", ekstrak: "data",
+  const TUJUAN_ITEM = {beranda: "beranda", hubungkan: "data", dataset: "data", jejak: "data", katalog: "data", prep: "data", ekstrak: "data",
     kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis",
     dashboard: "dashboard", studiobebas: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
     asisten: "ai", panduan: "ai"};
   NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
   // Sinonim / nama lama per item (Ctrl K, PK 2.4): mis. "alur" menemukan Persiapan data, "sumber" menemukan Hubungkan data.
   const ALIAS_NAV = {hubungkan: "sumber koneksi database source connect", dataset: "tabel data set", jejak: "lineage silsilah asal data",
+    katalog: "catalog cari jelajah pemilik owner koneksi metadata",
     prep: "alur flow pipeline etl bersihkan", ekstrak: "cache engine clickhouse", kueri: "query builder penyusun kueri",
     sqllab: "sql editor", tersimpan: "saved query simpanan", studio: "visual chart grafik bagan explore analisis",
     dashboard: "papan dasbor", story: "cerita presentasi", langganan: "laporan email jadwal report",
@@ -396,10 +398,11 @@
     if (q.length < 2) return;
     const f = (kol, nilai) => `(filters:!((col:${kol},opr:ct,value:${rison(nilai)})),page_size:5,order_column:changed_on_delta_humanized,order_direction:desc)`;
     // Hasil yang disertifikasi ("Resmi") diurutkan lebih dulu (F5).
-    const [d, c, s] = await Promise.all([
+    const [d, c, s, k] = await Promise.all([
       ambil(`/api/v1/dashboard/?q=${encodeURIComponent(f("dashboard_title", q))}`),
       ambil(`/api/v1/chart/?q=${encodeURIComponent(f("slice_name", q))}`),
-      ambil(`/api/v1/dataset/?q=${encodeURIComponent(f("table_name", q))}`)]);
+      ambil(`/api/v1/dataset/?q=${encodeURIComponent(f("table_name", q))}`),
+      ambil(`/katalog/api/daftar?q=${encodeURIComponent(q)}`)]);
     if (nomor !== nomorCari) return;                                             // hasil lama: abaikan
     const tambah = (j, kelompok, ikon, label, alamat) => (j && j.result || [])
       .sort((a, b) => !!b.certified_by - !!a.certified_by).forEach(x =>
@@ -408,6 +411,10 @@
     tambah(c, t("Chart"), "chart", x => x.slice_name, x => `/studio/?chart=${x.id}`);
     if (s && s.result) s.result = s.result.filter(x => !/^ramalan__/.test(x.table_name));   // dataset sistem (U17)
     tambah(s, t("Dataset"), "tabel", x => x.table_name, x => `/explore/?datasource_type=table&datasource_id=${x.id}`);
+    // Katalog data (PK C): sumber hasil tambahan, cocok lewat nama/keterangan/pemilik (bukan hanya nama tabel) dan
+    // membawa metadata (pemilik, "dari alur") yang hasil Dataset di atas tidak punya.
+    (k && k.dataset || []).slice(0, 5).forEach(x => pilihan.push({kelompok: t("Katalog"), ikon: "cari", label: x.nama,
+      ket: x.pemilik.length ? x.pemilik.join(", ") : (x.dari_alur ? t("dari alur") : ""), jalan: () => buka(x.url_alur || x.url)}));
     gambarPalet();
   }
   function gambarPalet() {
