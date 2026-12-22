@@ -686,6 +686,8 @@ def uji_node_sql(hal: Page) -> str:
     # DDL/DML ditolak oleh server (hanya SELECT yang diizinkan)
     f.fill('#agProps [data-f="sql_teks"]', "DROP TABLE s1")
     f.click("#agSqlJalankan")
+    # .agKosong sudah ada dari penolakan sebelumnya: tunggu TEKS penolakan DDL/DML-nya, bukan elemennya
+    f.wait_for_function("() => /DDL\\/DML|SELECT/.test(document.querySelector('#agTabel').innerText)", timeout=TUNGGU_MS)
     f.wait_for_selector('#agTabel .agKosong', timeout=TUNGGU_MS)
     periksa("DDL/DML" in f.inner_text("#agTabel") or "SELECT" in f.inner_text("#agTabel"), "DDL/DML pada node SQL tidak ditolak server")
     hal.screenshot(path=str(HASIL / "node_sql.png"))
