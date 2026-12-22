@@ -18,7 +18,8 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
-| 2026.12.19.17 | **Kanvas graf (PK D)**: titik status eksekusi terakhir (belum/berhasil/gagal) per node, dan Zona — pengelompokan node lewat seret kotak (multi-select), nama+warna, lipat/buka, hapus; murni visual, ikut terekspor/terimpor di berkas `.ald` tanpa mengubah kompatibilitas mundur |
+| 2026.12.19.23 | **Kanvas graf (PK D)**: titik status eksekusi terakhir (belum/berhasil/gagal) per node, dan Zona — pengelompokan node lewat seret kotak (multi-select), nama+warna, lipat/buka, hapus; murni visual, ikut terekspor/terimpor di berkas `.ald` tanpa mengubah kompatibilitas mundur |
+| 2026.12.19.16 | **Fase 3 (PK 3.11 + 3.12)**: penutup Fase 3 — uji regresi graf besar (20 node, batas maksimum: 5 sumber, 4 gabung bercabang, pivot, unpivot) memastikan kanvas/kompilator dan ekspor/impor `.ald` tetap benar & tidak lambat; matriks uji hak akses (PK 3.4) diverifikasi ulang mencakup semua kombinasi yang didesain di `docs/35`; audit teks UI (kanvas, panel profil/saran AI) dan dokumentasi Fase 3 — tidak ada perubahan perilaku aplikasi |
 | 2026.12.19.14 | **Fase 3 (PK 3.9)**: panel profil kolom & saran AI pembersihan di kanvas graf — Panel Properti node mana pun dapat menampilkan kartu profil (tipe, terisi/kosong/unik, min/maks, histogram 5 nilai teratas) lewat `/studio/api/alur/profil`, dan daftar saran AI pembersihan lewat `/studio/api/alur/saran` yang diterima/ditolak satu per satu (tidak pernah dipasang otomatis); menerima menambah langkah `bersihkan` ke node itu atau ke node `bersihkan` baru |
 | 2026.12.19.13 | **Fase 3 (PK 3.10)**: format `.ald` untuk ekspor/impor satu graf alur v2 antar instalasi ALDx (wadah biner sama dengan .ald/.aldx dashboard: AES-256-GCM + tanda tangan). API `POST /studio/api/alur/ekspor` dan `POST /studio/api/alur/impor`. Impor tidak pernah mempercayai `dataset_id`/nama dataset tercatat di berkas (hanya info/saran): tiap node sumber dipetakan eksplisit ke dataset tujuan, diverifikasi ulang (ada & boleh diakses pengimpor) sebelum graf diperiksa ulang penuh. Belum ada perubahan tampilan |
 | 2026.12.19.12 | **Fase 3 (PK 3.8)**: *kanvas graf* alur persiapan data v2 di Studio (tab Persiapan data > Kanvas graf): node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, sisi disambung dengan seret, panel properti, pratinjau baris per node, validasi jelas, simpan hasil & muat kembali graf; id/en/ja |
@@ -76,13 +77,22 @@ Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya
 
 ---
 
-## 2026.12.19.17 · Kanvas graf (PK D): status node & Zona
+## 2026.12.19.23 · Kanvas graf (PK D): status node & Zona
 
 - **Titik status eksekusi terakhir** di tiap kartu node (Kanvas graf): abu (belum pernah dipratinjau), hijau (pratinjau terakhir berhasil), merah (pratinjau terakhir gagal — kursor di titik menampilkan pesan galat server). Status murni di sisi klien (`G.statusNode`, dari pratinjau yang sudah otomatis terjadi saat node dipilih); tidak ada riwayat eksekusi tersimpan di server.
 - **Zona**: seret kotak (drag-select) dari kanvas kosong memilih beberapa node sekaligus; bilah "N node terpilih" menawarkan **Kelompokkan jadi Zona** (nama + warna lewat dialog) atau **Batal**. Zona digambar sebagai kotak berlabel di belakang anggotanya, bisa dilipat (▾/▸, menyembunyikan sementara node & sisi anggotanya) atau dihapus (✕, anggota TETAP ada di kanvas — hanya keluar dari zona). Panel Properti menampilkan zona node terpilih + tombol "Keluar dari zona".
 - **Skema**: `graf["zona"]` (daftar `{id, nama, warna '#rrggbb', terlipat}`) dan `zona_id` opsional per node, divalidasi di `alur.periksa()` (`_periksa_zona`, referensi id harus ada) tapi tidak wajib — graf lama tanpa field ini tetap sah. Murni kosmetik: tidak ikut dikompilasi/disusun ke SQL. "Simpan hasil" hanya membawa zona yang anggotanya termasuk hulu hasil itu.
 - **Berkas `.ald`** (`sps_berkas/alur.py`, PK 3.10): `zona`/`zona_id` ikut terekspor/terimpor apa adanya (graf diperlakukan sebagai data opak selain divalidasi); berkas lama tanpa field ini tetap bisa diimpor tanpa galat (uji regresi di `alur_uji.py`).
 - Berkas: `config/sps_studio/alur.py` (`_periksa_zona`), `config/sps_studio/static/alurgraf.js`, `halaman.html` (CSS), `config/sps_berkas/alur.py` (dokumentasi, tanpa ubah kode), `config/sps_studio/alur_uji.py`, `tests/e2e/uji_tampilan.py` (`uji_status_node`, `uji_zona_kanvas`), `docs/35`.
+- **Perlu dilakukan setelah memperbarui**: tidak ada.
+
+## 2026.12.19.16 · Fase 3 (PK 3.11 + 3.12): penutup Fase 3 — regresi/RLS/kinerja, terjemahan & docs
+
+- **PK 3.11 — uji regresi graf besar** (`sps_studio/alur_uji.py`, `_uji_besar`): graf persis di batas `alur.MAKS_NODE` (20 node: 5 sumber, chain bersihkan + 4 gabung masing-masing dengan cabang kanan kecil, pivot, unpivot, hasil) disusun dan dijalankan di SQLite, lalu diekspor/diimpor sebagai `.ald` (PK 3.10) dan dibandingkan bolak-balik — harus identik dan tidak lambat tak wajar (< 5 detik tiap tahap).
+- **PK 3.11 — matriks hak akses (PK 3.4)** (`alur_uji.jalankan_nyata`): dijalankan ulang terhadap Superset sungguhan dan diverifikasi mencakup semua kombinasi yang dijelaskan di `docs/35-alur-v2-graf.md` ("Uji matriks hak akses"): gabung inner/left ke sumber langsung, ke dataset beraturan RLS biasa, ke cabang (bersihkan) dan ke cabang bersarang (gabung di dalam cabang), union, pivot, unpivot, hasil ganda — untuk role Admin/Alpha/Gamma dengan/tanpa profil akses; serta penolakan saat kolom akses hilang (pivot/unpivot/bersihkan/union/cabang) dan saat pengguna tidak punya akses ke salah satu sumber. Tidak ada celah ditemukan; tidak ada kode produksi yang berubah untuk bagian ini.
+- **PK 3.12 — audit teks UI**: `static/alurgraf.js`, `halaman.html`, dan panel profil/saran AI (PK 3.9) diperiksa — semua teks tampil konsisten Bahasa Indonesia, tidak ada sisa teks Inggris atau placeholder pengembangan; `terjemahan.py` dibangun ulang (en/ja tetap sinkron, tidak ada perubahan).
+- **PK 3.12 — audit `docs/35-alur-v2-graf.md`**: dicocokkan ulang dengan kode yang sudah merge (PK 3.1-3.10); dokumen sudah akurat, hanya bagian "Belum dikerjakan" diperbarui menandai PK 3.11/3.12 selesai.
+- Berkas: `config/sps_studio/alur_uji.py`, `config/sps_versi_aplikasi.py`, `docs/31`, `docs/35`. Tidak ada perubahan backend/tampilan untuk pengguna.
 - **Perlu dilakukan setelah memperbarui**: tidak ada.
 
 ## 2026.12.19.14 · Fase 3 (PK 3.9): panel profil kolom & saran AI di kanvas graf

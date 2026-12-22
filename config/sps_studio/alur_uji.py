@@ -103,7 +103,8 @@ def jalankan() -> str:
     n5 = _uji_profil()
     n6 = _uji_saran()
     n7 = _uji_berkas()
-    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi + 4 aturan zona (PK D), hasil ganda sah; {n3}; {n4}; {n5}; {n6}; {n7}"
+    n8 = _uji_besar()
+    return f"{len(kasus)} alur lama identik via graf, 7 aturan validasi + 4 aturan zona (PK D), hasil ganda sah; {n3}; {n4}; {n5}; {n6}; {n7}; {n8}"
 
 
 # --- PK 3.3: cabang kanan, union, pivot, unpivot ---------------------------------------------------
@@ -617,6 +618,87 @@ def _uji_berkas() -> str:
         alat._dataset, alat.daftar_dataset = lama_dataset, lama_daftar
     return ("ekspor/impor .ald alur: bolak-balik identik, dataset_id/nama di berkas tidak pernah dipercaya, "
            "dataset tak ada/batas node/jenis salah/berkas diubah ditolak; zona (PK D) ikut bolak-balik & berkas lama tanpa zona tetap sah")
+
+
+# --- PK 3.11: regresi graf besar (batas MAKS_NODE) + kinerja --------------------------------------------------------
+def _uji_besar() -> str:
+    """Graf persis di batas `alur.MAKS_NODE` (20): 5 sumber, chain bersihkan + 4 gabung (tiap kanan = cabang kecil
+    dari sumber berbeda) + pivot + unpivot + hasil. Kanvas/kompilator dan .ald ekspor/impor harus tetap benar pada
+    ukuran maksimum ini, dan tidak lambat tak wajar. Tiap cabang kanan punya kunci UNIK (tidak menggandakan baris
+    kiri lewat left join) supaya jumlah baris akhir tetap bisa dihitung dengan tangan."""
+    import time
+
+    s1 = {"id": "s1", "jenis": "sumber", "dataset_id": 1}                     # kd, total, tgl
+    b1 = {"id": "b1", "jenis": "bersihkan", "langkah": [{"jenis": "bersihkan", "kolom": "kd", "aksi": "trim"}]}
+    b2 = {"id": "b2", "jenis": "bersihkan", "langkah": [{"jenis": "pilih", "kolom": ["kd", "total", "tgl"]}]}
+
+    sA1 = {"id": "sA1", "jenis": "sumber", "dataset_id": 8}                   # kd, tag ("A","x")("A","y")("C","z")
+    fA1 = {"id": "fA1", "jenis": "bersihkan", "langkah": [{"jenis": "filter", "kolom": "tag", "op": "==", "nilai": "x"}]}
+    fA2 = {"id": "fA2", "jenis": "bersihkan", "langkah": [{"jenis": "pilih", "kolom": ["kd", "tag"]}]}
+    g1 = {"id": "g1", "jenis": "gabung", "tipe": "left", "kunci": [{"kiri": "kd", "kanan": "kd"}], "kolom": ["tag"]}
+
+    sB1 = {"id": "sB1", "jenis": "sumber", "dataset_id": 9}                   # KD, total ("B",7)("C",9)
+    fB1 = {"id": "fB1", "jenis": "bersihkan", "langkah": [{"jenis": "ganti_nama", "dari": "total", "ke": "totalB"}]}
+    fB2 = {"id": "fB2", "jenis": "bersihkan", "langkah": [{"jenis": "pilih", "kolom": ["KD", "totalB"]}]}
+    g2 = {"id": "g2", "jenis": "gabung", "tipe": "left", "kunci": [{"kiri": "kd", "kanan": "KD"}], "kolom": ["totalB"]}
+
+    sC1 = {"id": "sC1", "jenis": "sumber", "dataset_id": 7}                   # KD, NM ("A","Alfa")("B","Beta")
+    fC1 = {"id": "fC1", "jenis": "bersihkan", "langkah": [{"jenis": "bersihkan", "kolom": "NM", "aksi": "trim"}]}
+    g3 = {"id": "g3", "jenis": "gabung", "tipe": "left", "kunci": [{"kiri": "kd", "kanan": "KD"}], "kolom": ["NM"]}
+
+    sD1 = {"id": "sD1", "jenis": "sumber", "dataset_id": 8}                   # kd, tag kembali -> hanya "A","y" tersisa
+    fD = {"id": "fD", "jenis": "bersihkan", "langkah": [{"jenis": "filter", "kolom": "tag", "op": "==", "nilai": "y"},
+                                                        {"jenis": "ganti_nama", "dari": "tag", "ke": "tagD"}]}
+    g4 = {"id": "g4", "jenis": "gabung", "tipe": "left", "kunci": [{"kiri": "kd", "kanan": "kd"}], "kolom": ["tagD"]}
+
+    pv = {"id": "pv", "jenis": "pivot", "kelompok": ["tgl"], "kolom": "kd", "nilai": ["A", "B"],
+          "ukuran": {"kolom": "total", "agg": "SUM"}}
+    up = {"id": "up", "jenis": "unpivot", "tetap": ["tgl"], "kolom": ["A", "B"], "nama_kolom": "grp", "nama_nilai": "jml"}
+    h1 = {"id": "h1", "jenis": "hasil", "nama": "besar"}
+
+    node = [s1, b1, b2, sA1, fA1, fA2, g1, sB1, fB1, fB2, g2, sC1, fC1, g3, sD1, fD, g4, pv, up, h1]
+    _yakin(len(node) == alur.MAKS_NODE, f"uji graf besar harus persis {alur.MAKS_NODE} node (sekarang {len(node)})")
+    sisi = [
+        {"dari": "s1", "ke": "b1"}, {"dari": "b1", "ke": "b2"}, {"dari": "b2", "ke": "g1", "sisi": "kiri"},
+        {"dari": "sA1", "ke": "fA1"}, {"dari": "fA1", "ke": "fA2"}, {"dari": "fA2", "ke": "g1", "sisi": "kanan"},
+        {"dari": "g1", "ke": "g2", "sisi": "kiri"},
+        {"dari": "sB1", "ke": "fB1"}, {"dari": "fB1", "ke": "fB2"}, {"dari": "fB2", "ke": "g2", "sisi": "kanan"},
+        {"dari": "g2", "ke": "g3", "sisi": "kiri"},
+        {"dari": "sC1", "ke": "fC1"}, {"dari": "fC1", "ke": "g3", "sisi": "kanan"},
+        {"dari": "g3", "ke": "g4", "sisi": "kiri"},
+        {"dari": "sD1", "ke": "fD"}, {"dari": "fD", "ke": "g4", "sisi": "kanan"},
+        {"dari": "g4", "ke": "pv"}, {"dari": "pv", "ke": "up"}, {"dari": "up", "ke": "h1"},
+    ]
+    graf = _graf(node, sisi)
+
+    mulai = time.monotonic()
+    a, sql, baris = _jalankan(graf)
+    detik_susun = time.monotonic() - mulai
+    # Tiap cabang kanan (A/B/C/D) punya kunci unik -> left join tidak menggandakan 3 baris kiri (dataset1).
+    # g4 akhir: (A,10,01-01,tag=x,totalB=None,NM=Alfa,tagD=y), (B,20,01-02,tag=None,totalB=7,NM=Beta,tagD=None),
+    # (A,5,01-03,tag=x,totalB=None,NM=Alfa,tagD=y) -> pivot kelompok tgl, SUM(total) per kd A/B -> 3 baris
+    # (01-01: A=10,B=None; 01-02: A=None,B=20; 01-03: A=5,B=None) -> unpivot A/B -> 2 baris per tetap -> 6 baris.
+    _yakin(a.kolom == ["tgl", "grp", "jml"], f"kolom graf besar salah: {a.kolom}")
+    _yakin(len(baris) == 6, f"jumlah baris graf besar salah: {baris}")
+    _yakin(detik_susun < 5.0, f"kompilasi graf besar terlalu lambat: {detik_susun:.1f} dtk")
+
+    from sps_berkas import alur as alur_berkas
+    lama_dataset, lama_daftar = alat._dataset, alat.daftar_dataset
+    alat._dataset = lambda i: _Ds(i, DS[i])
+    alat.daftar_dataset = lambda *a, **k: [{"id": i, "nama": f"t{i}"} for i in DS]
+    try:
+        mulai = time.monotonic()
+        _, isi, manifest = alur_berkas.ekspor(graf, "alur besar", "tester")
+        _yakin(manifest["jumlah_node"] == alur.MAKS_NODE, f"manifest graf besar salah: {manifest}")
+        peta = {"s1": 1, "sA1": 8, "sB1": 9, "sC1": 7, "sD1": 8}
+        selesai = alur_berkas.impor(isi, None, peta, "tester")
+        detik_berkas = time.monotonic() - mulai
+        _yakin(selesai["selesai"] is True and selesai["graf"] == graf, "ekspor/impor graf besar tidak bolak-balik identik")
+        _yakin(detik_berkas < 5.0, f"ekspor/impor .ald graf besar terlalu lambat: {detik_berkas:.1f} dtk")
+    finally:
+        alat._dataset, alat.daftar_dataset = lama_dataset, lama_daftar
+    return (f"graf {alur.MAKS_NODE} node (batas maksimum, 5 sumber, 4 gabung bercabang, pivot, unpivot) disusun benar "
+            f"({detik_susun:.1f} dtk) dan .ald ekspor/impor bolak-balik identik ({detik_berkas:.1f} dtk)")
 
 
 # --- PK 3.4: matriks hak akses terhadap Superset sungguhan --------------------------------------------------------------
