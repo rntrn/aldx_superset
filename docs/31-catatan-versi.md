@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.23 | **Kanvas graf (PK D)**: titik status eksekusi terakhir (belum/berhasil/gagal) per node, dan Zona — pengelompokan node lewat seret kotak (multi-select), nama+warna, lipat/buka, hapus; murni visual, ikut terekspor/terimpor di berkas `.ald` tanpa mengubah kompatibilitas mundur |
 | 2026.12.19.22 | **README disegarkan**: mencakup kanvas graf alur persiapan data v2 (profil kolom, saran AI pembersihan, ekspor/impor `.ald`) dan Studio Bebas paket 2 (variabel hidup, AI Direktur Kreatif), yang belum tercatat sejak penyegaran README terakhir (2026.12.19.4) |
 | 2026.12.19.21 | **PK E — Ruang Kerja kurasi + Mode Aplikasi**: dua fitur baca-saja di atas dashboard yang sudah ada — ruang kerja mengumpulkan beberapa dashboard + catatan pengantar untuk audiens non-teknis; Mode Aplikasi merender satu dashboard dengan filter terkunci lewat formulir sederhana. Keduanya tidak publik secara default dan tidak membuka akses Studio/editor |
 | 2026.12.19.19 | **Katalog data** (`/katalog/`, rel Data): halaman ringan untuk mencari & menjelajahi semua dataset yang boleh dilihat pengguna (lewat jalur RLS sama dengan Explore/Studio), dengan pemilik, koneksi, terakhir diubah, jumlah chart/dashboard, dan tanda "dari alur"/"alur turunan" (lineage ke Persiapan data v2). Cari teks + filter pemilik/koneksi/terakhir diubah. Klik dataset membuka Explore, atau Studio (Kanvas graf) langsung dengan alur asalnya dimuat bila dataset itu dibuat dari alur v2. Terhubung ke Ctrl K sebagai sumber hasil tambahan |
@@ -78,6 +79,14 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.23 · Kanvas graf (PK D): status node & Zona
+
+- **Titik status eksekusi terakhir** di tiap kartu node (Kanvas graf): abu (belum pernah dipratinjau), hijau (pratinjau terakhir berhasil), merah (pratinjau terakhir gagal — kursor di titik menampilkan pesan galat server). Status murni di sisi klien (`G.statusNode`, dari pratinjau yang sudah otomatis terjadi saat node dipilih); tidak ada riwayat eksekusi tersimpan di server.
+- **Zona**: seret kotak (drag-select) dari kanvas kosong memilih beberapa node sekaligus; bilah "N node terpilih" menawarkan **Kelompokkan jadi Zona** (nama + warna lewat dialog) atau **Batal**. Zona digambar sebagai kotak berlabel di belakang anggotanya, bisa dilipat (▾/▸, menyembunyikan sementara node & sisi anggotanya) atau dihapus (✕, anggota TETAP ada di kanvas — hanya keluar dari zona). Panel Properti menampilkan zona node terpilih + tombol "Keluar dari zona".
+- **Skema**: `graf["zona"]` (daftar `{id, nama, warna '#rrggbb', terlipat}`) dan `zona_id` opsional per node, divalidasi di `alur.periksa()` (`_periksa_zona`, referensi id harus ada) tapi tidak wajib — graf lama tanpa field ini tetap sah. Murni kosmetik: tidak ikut dikompilasi/disusun ke SQL. "Simpan hasil" hanya membawa zona yang anggotanya termasuk hulu hasil itu.
+- **Berkas `.ald`** (`sps_berkas/alur.py`, PK 3.10): `zona`/`zona_id` ikut terekspor/terimpor apa adanya (graf diperlakukan sebagai data opak selain divalidasi); berkas lama tanpa field ini tetap bisa diimpor tanpa galat (uji regresi di `alur_uji.py`).
+- Berkas: `config/sps_studio/alur.py` (`_periksa_zona`), `config/sps_studio/static/alurgraf.js`, `halaman.html` (CSS), `config/sps_berkas/alur.py` (dokumentasi, tanpa ubah kode), `config/sps_studio/alur_uji.py`, `tests/e2e/uji_tampilan.py` (`uji_status_node`, `uji_zona_kanvas`), `docs/35`.
 
 ## 2026.12.19.22 · README disegarkan: kanvas graf alur v2 & Studio Bebas paket 2
 
