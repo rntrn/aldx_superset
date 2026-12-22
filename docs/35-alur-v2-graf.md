@@ -42,11 +42,14 @@ Tiap hasil disusun dari nol: telusuri sisi kiri ke hulu, ubah tiap node menjadi 
 langkah yang sama, SQL alur lama **identik** (diuji di `alur_uji.py`, dijalankan `sps_uji.py`). Hak akses
 (`klausa_akses`, `aturan_salinan`) memakai `Alur.asal`/`Alur.gabung` yang sama, sehingga hasil mewarisi aturan semua sumber.
 
-## Belum dikerjakan (paket berikut)
+## Status Fase 3
 
-3.5 profil kolom dan 3.6 saran AI (selesai, lihat bawah); 3.7 API simpan per hasil (selesai: `alur.pratinjau/simpan/simpan_semua/muat`);
-3.8 kanvas (selesai, lihat di bawah); 3.9 panel profil/saran di kanvas (selesai, lihat di bawah); 3.10 format .ald/.aldx (selesai, lihat
-di bawah); 3.11 uji regresi/RLS/kinerja; 3.12 terjemahan & docs. PK B "Coba Prediksi" (selesai, lihat di bawah).
+Semua paket (3.1 - 3.12) selesai. 3.5 profil kolom dan 3.6 saran AI (lihat bawah); 3.7 API simpan per hasil
+(`alur.pratinjau/simpan/simpan_semua/muat`); 3.8 kanvas (lihat di bawah); 3.9 panel profil/saran di kanvas (lihat di
+bawah); 3.10 format .ald/.aldx (lihat di bawah); 3.11 uji regresi graf besar + matriks hak akses diverifikasi ulang
+(lihat "Uji graf besar" di bawah dan "Uji matriks hak akses" di atas); 3.12 audit teks UI & dokumen ini (tidak ada
+teks Inggris/placeholder tersisa, dokumen dicocokkan ulang dengan kode). Tambahan pasca-Fase-3: PK D status node & Zona
+(selesai, lihat di bawah); PK B "Coba Prediksi" (selesai, lihat di bawah).
 
 ## Berkas .ald (PK 3.10)
 
@@ -159,3 +162,14 @@ Dari panel Properti NODE HASIL mana pun, bagian "Coba Prediksi (ML)": pengguna m
   ini"), tersambung dari node hasil itu (satu-satunya sisi keluar yang boleh dipunyai `hasil`). Node ini murni catatan
   (`kolom_target`, `pendekatan_terpilih`, `ringkasan_ai`); panel propertinya menampilkan ringkasan apa adanya, tanpa
   pratinjau SQL (node ini tidak ikut disusun jadi query).
+
+## Uji graf besar (PK 3.11)
+
+`alur_uji._uji_besar()` (dipanggil `alur_uji.jalankan()`, lewat `sps_uji.py`) menyusun graf persis di batas `MAKS_NODE`
+(20 node: 5 sumber, rangkaian bersihkan + 4 gabung yang masing-masing kanannya cabang kecil dari sumber berbeda, pivot,
+unpivot, hasil) — menjaga kanvas/kompilator tetap benar pada ukuran maksimum yang bisa dibuat pengguna. Tiap cabang
+kanan memakai kunci gabung yang unik supaya left join tidak menggandakan baris kiri, sehingga jumlah baris akhir tetap
+bisa diperiksa dengan tangan. Graf yang sama kemudian diekspor dan diimpor lagi sebagai `.ald` (PK 3.10) dan harus
+bolak-balik identik. Kedua tahap (susun + ekspor/impor) diberi batas waktu longgar (< 5 detik) supaya regresi kinerja
+pada ukuran maksimum ketahuan. Matriks hak akses (PK 3.4, bagian di atas) dijalankan ulang terhadap Superset sungguhan
+sebagai bagian dari PK 3.11 dan sudah mencakup semua kombinasi cabang/gabung/union/pivot/unpivot x role yang didesain.
