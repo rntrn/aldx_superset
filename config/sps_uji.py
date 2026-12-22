@@ -551,6 +551,38 @@ def jalankan_semua() -> None:
                     raise RuntimeError(f"kesegaran salah: {segar}")
                 return f"{len(j['chart'])} chart, {len(j['dashboard'])} dashboard; tabel sumber SQL terbaca"
 
+            @uji("Data", "Katalog data: cari/filter (RLS lewat jalur sama dengan Explore), tidak bocor ke role tanpa izin")
+            def _():
+                import os as _os
+
+                import sps_jejak
+                import sps_katalog
+                jj = sps_jejak.jejak(P)
+                f = sps_katalog.pilihan_filter()
+                if not f["pemilik"] or not f["koneksi"]:
+                    raise RuntimeError(f"pilihan filter kosong: {f}")
+                d = next((x for x in sps_katalog.daftar("latihan_penjualan") if x["id"] == P), None)
+                if d is None or d["chart"] != len(jj["chart"]) + jj["tersembunyi"] or d["dashboard"] != len(jj["dashboard"]) \
+                        or not d["pemilik"] or "url" not in d:
+                    raise RuntimeError(f"daftar/metadata Katalog tidak cocok dengan Jejak data: {d}")
+                if sps_katalog.daftar("latihan_penjualan", koneksi=str(d["database_id"] + 1_000_000)):
+                    raise RuntimeError("filter koneksi tidak menyaring")
+                # RLS: role baru TANPA izin dataset apa pun -> Katalog pengguna itu kosong (bukan daftar mentah tanpa filter).
+                akhiran = _os.urandom(3).hex()
+                peran = sm.add_role(f"uji_katalog_kosong_{akhiran}")
+                pengguna = sm.add_user(f"uji_katalog_{akhiran}", "Uji", "Katalog", f"uji_katalog_{akhiran}@uji.local",
+                                       peran, password=_os.urandom(8).hex())
+                db.session.commit()
+                try:
+                    with override_user(pengguna):
+                        if sps_katalog.daftar():
+                            raise RuntimeError("role tanpa izin dataset tetap melihat dataset di Katalog (RLS bocor)")
+                finally:
+                    db.session.delete(pengguna)
+                    db.session.delete(peran)
+                    db.session.commit()
+                return f"{len(f['pemilik'])} pemilik, {len(f['koneksi'])} koneksi; role tanpa izin -> 0 dataset"
+
             @uji("Studio", "Template dashboard: semua template (umum & per bidang) menghasilkan lembar kerja yang sah")
             def _():
                 from sps_ai import alat

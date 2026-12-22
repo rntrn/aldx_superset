@@ -234,7 +234,11 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 .agNode.pilih{border-color:var(--emas);border-left-color:var(--emas);box-shadow:0 0 0 2px var(--emas)}
 .agNode.galat{border-color:var(--merah)}.agNode.peringatan{border-style:dashed}
 .agNode.sasaran{box-shadow:0 0 0 2px var(--hijau)}
+.agNode.banyak{box-shadow:0 0 0 2px var(--navy2);border-style:dashed}
 .agJ{font-weight:700;font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.agJLabel{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.agTitik{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--redup);flex:none}
+.agTitik.ok{background:var(--hijau)}.agTitik.gagal{background:var(--merah)}
 .agId{font-weight:400;color:var(--redup);font-size:11px}
 .agR{font-size:11.5px;color:var(--redup);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .j-sumber{border-left-color:#2B5DB0}.j-bersihkan{border-left-color:#7A5AC0}.j-gabung{border-left-color:#1E7A4C}.j-union{border-left-color:#17877F}
@@ -242,6 +246,14 @@ table.data td{padding:5px 8px;border-bottom:1px solid #F0F2F5}table.data td.n{te
 .agPort{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--panel);border:2px solid var(--navy2);cursor:crosshair}
 .agPort.masuk{left:-11px}.agPort.keluar{right:-9px;background:var(--navy2)}
 .agPort:hover,.menyambung .agPort.masuk{border-color:var(--emas);background:var(--emas)}
+.agBanyak{display:flex;align-items:center;gap:10px;background:var(--dim);color:var(--dimT);border-radius:8px;padding:5px 10px;font-size:12px}
+.agBanyak[hidden]{display:none}
+#agSeleksiKotak{position:absolute;left:0;top:0;border:1px dashed var(--emas);background:rgba(224,168,0,.1);pointer-events:none;z-index:5}
+.agZona{position:absolute;border:2px dashed var(--zwarna,var(--navy2));border-radius:10px;background:color-mix(in srgb,var(--zwarna,var(--navy2)) 8%,transparent);pointer-events:none}
+.agZona.lipat{background:color-mix(in srgb,var(--zwarna,var(--navy2)) 16%,transparent)}
+.agZonaKepala{position:absolute;left:6px;top:4px;display:inline-flex;align-items:center;gap:6px;max-width:calc(100% - 12px);background:var(--zwarna,var(--navy2));color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;pointer-events:auto;white-space:nowrap}
+.agZonaNama{overflow:hidden;text-overflow:ellipsis}
+.agZonaLipat,.agZonaHapus{background:none;border:0;color:#fff;cursor:pointer;font-size:12px;line-height:1;padding:0 2px;flex:none}
 .menyambung,.menyambung .agNode{cursor:crosshair}
 .agSamping{width:310px;flex:none;border:1px solid var(--garis);border-radius:8px;background:var(--panel);padding:10px 12px;overflow:auto}
 .agSamping .judulPanel{margin-top:0}

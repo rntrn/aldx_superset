@@ -26,6 +26,7 @@ Jalankan:  scripts\\data-latihan.ps1   (atau  python sps_latihan.py  di dalam co
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 import pandas as pd
@@ -112,6 +113,12 @@ def _daftarkan(nama: str, database, schema: str | None, deskripsi: str):
         t = SqlaTable(table_name=nama, database=database, schema=schema)
         db.session.add(t)
     t.description = deskripsi
+    if not t.owners:
+        # Dataset latihan dimiliki akun admin (seperti dataset buatan pengguna): Katalog data memakai pemilik sebagai filter,
+        # dan instalasi baru (tanpa dataset buatan tangan) tidak boleh punya Katalog tanpa satu pun pemilik.
+        pemilik = sm.find_user(os.environ.get("ADMIN_USERNAME", "admin"))
+        if pemilik is not None:
+            t.owners.append(pemilik)
     db.session.flush()
     t.fetch_metadata()
     for c in t.columns:

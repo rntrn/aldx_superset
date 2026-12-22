@@ -37,11 +37,24 @@ ditolak, hanya SELECT) ada di `sps_studio.prep.periksa_sql`, dipanggil statis di
 dikenali untuk node sql dengan SATU sumber dan kolom yang tidak diubah nama/bentuknya (selain itu kolom dianggap
 turunan -> penyimpanan ditolak bila kolom hak akses dataset asal hilang, sama seperti langkah transformasi lain).
 
+Node ml_prediksi (PK B, "Coba Prediksi"): satu-satunya node yang boleh tersambung DARI node hasil (sisi keluar hasil
+hanya boleh menuju tepat satu node ml_prediksi) - murni catatan di kanvas (hasil "Coba Prediksi" dari ml_prediksi.py:
+model dilatih di luar kompilator ini), tidak ikut disusun jadi SQL (dilewati begitu saja bila ditelusuri). Field:
+`kolom_target`, `pendekatan_terpilih`, `ringkasan_ai`.
+
 Kompilator: tiap hasil disusun dari nol (jalur kiri dari sumber -> hasil) memakai kompilator langkah prep.py,
 satu subquery per langkah/node. Node gabung = langkah `gabung` prep.py, sehingga alur lama (satu garis)
 menghasilkan SQL IDENTIK dengan sebelumnya. Sisi kanan berupa cabang disusun rekursif sebagai
 alur sendiri lalu ditempel sebagai subquery. Hak akses (RLS) memakai `Alur.asal`/`Alur.gabung` yang
 sama, jadi hasil mewarisi aturan semua sumber (PK 3.4 menambah uji matriks).
+
+Zona (PK D): pengelompokan kanvas murni visual, tidak ikut dikompilasi. Tiap node boleh punya `zona_id`
+opsional yang merujuk ke entri di `graf["zona"]` (daftar {"id", "nama", "warna" ('#rrggbb'), "terlipat"}).
+`periksa()` memvalidasi referensi ini (id unik, nama/warna terisi, zona_id node harus ada di daftar zona)
+tetapi tidak mewajibkannya: graf lama tanpa `zona`/`zona_id` tetap sah (diperlakukan sebagai daftar kosong).
+Status eksekusi terakhir tiap node (ditampilkan sebagai titik warna di kanvas) tidak disimpan di sini:
+itu murni status pratinjau terakhir di sisi klien (alurgraf.js), karena server tidak menyimpan riwayat
+eksekusi per node.
 """
 
 from __future__ import annotations
@@ -55,11 +68,12 @@ from . import prep
 
 VERSI_SKEMA = 2
 MAKS_NODE = 20
-JENIS_NODE = ("sumber", "bersihkan", "gabung", "union", "pivot", "unpivot", "sql", "hasil")
+JENIS_NODE = ("sumber", "bersihkan", "gabung", "union", "pivot", "unpivot", "sql", "hasil", "ml_prediksi")
 DUA_SISI = ("gabung", "union")                 # node dengan sisi masuk kiri + kanan
 MAKS_EKSPANSI = 3 * MAKS_NODE                  # batas node yang disusun ulang per hasil (sisi yang dipakai bersama dihitung tiap pemakai)
 LANGKAH_NODE = ("gabung", "union", "pivot", "unpivot", "sql")   # bukan langkah di node bersihkan: pakai node sendiri
 NAMA_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,19}$")
+WARNA_ZONA = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
 # --- Konversi alur lama -> graf --------------------------------------------------------------
@@ -141,6 +155,7 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
         node[nid] = n
     masuk: dict[str, list[tuple[str, str | None]]] = {i: [] for i in node}
     keluar: dict[str, int] = {i: 0 for i in node}
+    keluar_ke: dict[str, list[str]] = {i: [] for i in node}
     for e in graf.get("sisi") or []:
         a, b = e.get("dari"), e.get("ke")
         if a not in node or b not in node:
@@ -149,6 +164,7 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
             raise alat.InputSalah(f"Node '{a}' tidak boleh tersambung ke dirinya sendiri.")
         masuk[b].append((a, e.get("sisi")))
         keluar[a] += 1
+        keluar_ke[a].append(b)
     for nid, n in node.items():
         j, m = n["jenis"], masuk[nid]
         if j == "sumber":
@@ -178,8 +194,19 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
                 raise alat.InputSalah(f"{j.capitalize()} '{nid}' harus menerima tepat 2 sisi masuk: kiri dan kanan.")
         elif len(m) != 1:
             raise alat.InputSalah(f"Node {j} '{nid}' harus menerima tepat 1 sisi masuk (sekarang {len(m)}).")
-        if j == "hasil" and keluar[nid]:
-            raise alat.InputSalah(f"Hasil '{nid}' tidak boleh punya sisi keluar.")
+        if j == "hasil":
+            tujuan = keluar_ke[nid]
+            if tujuan and not (len(tujuan) == 1 and node[tujuan[0]]["jenis"] == "ml_prediksi"):
+                raise alat.InputSalah(f"Hasil '{nid}' tidak boleh punya sisi keluar (kecuali satu node ml_prediksi).")
+        if j == "ml_prediksi":
+            if keluar_ke[nid]:
+                raise alat.InputSalah(f"Node ml_prediksi '{nid}' tidak boleh punya sisi keluar.")
+            if m and node[m[0][0]]["jenis"] != "hasil":
+                raise alat.InputSalah(f"Node ml_prediksi '{nid}' harus tersambung dari node hasil.")
+            if not str(n.get("kolom_target") or "").strip():
+                raise alat.InputSalah(f"Node ml_prediksi '{nid}' butuh kolom_target.")
+            if not str(n.get("ringkasan_ai") or "").strip():
+                raise alat.InputSalah(f"Node ml_prediksi '{nid}' butuh ringkasan_ai.")
         if j == "bersihkan":
             for l in n.get("langkah") or []:
                 if l.get("jenis") in LANGKAH_NODE:
@@ -204,7 +231,34 @@ def periksa(graf: dict, database_dari: Callable[[int], Any] | None = None) -> di
         db = {database_dari(int(n["dataset_id"])) for n in node.values() if n["jenis"] == "sumber"}
         if len(db) > 1:
             raise alat.InputSalah("Semua sumber dalam satu alur harus berada di database yang sama.")
-    return {"node": node, "masuk": masuk, "hasil": hasil}
+    zona = _periksa_zona(graf.get("zona") or [], node)
+    return {"node": node, "masuk": masuk, "hasil": hasil, "zona": zona}
+
+
+def _periksa_zona(daftar: Any, node: dict) -> dict:
+    """Validasi `graf["zona"]` (pengelompokan visual node, PK D); kembalikan {id: zona}. Opsional: graf lama
+    tanpa field ini (atau node tanpa `zona_id`) tetap sah."""
+    if not isinstance(daftar, list):
+        raise alat.InputSalah("'zona' harus berupa daftar.")
+    zona: dict[str, dict] = {}
+    for z in daftar:
+        if not isinstance(z, dict):
+            raise alat.InputSalah("Setiap zona harus berupa objek.")
+        zid = str(z.get("id") or "")
+        if not NAMA_ID.match(zid):
+            raise alat.InputSalah(f"Id zona '{zid}' tidak sah (huruf/angka/_, maks. 20, diawali huruf).")
+        if zid in zona:
+            raise alat.InputSalah(f"Id zona '{zid}' dipakai dua kali.")
+        if not str(z.get("nama") or "").strip():
+            raise alat.InputSalah(f"Zona '{zid}' belum diberi nama.")
+        if not WARNA_ZONA.match(str(z.get("warna") or "")):
+            raise alat.InputSalah(f"Zona '{zid}': warna harus kode heksa '#rrggbb'.")
+        zona[zid] = z
+    for nid, n in node.items():
+        zid = n.get("zona_id")
+        if zid is not None and str(zid) not in zona:
+            raise alat.InputSalah(f"Node '{nid}': zona '{zid}' tidak ada.")
+    return zona
 
 
 def _ukuran_ekspansi(node: dict, masuk: dict, nid: str, cache: dict | None = None) -> int:
