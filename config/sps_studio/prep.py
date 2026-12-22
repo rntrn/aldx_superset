@@ -13,6 +13,11 @@ Langkah yang tersedia (JSON dari browser):
     {"jenis": "gabung",     "dataset_id": 7, "tipe": "inner|left",
                             "kunci": [{"kiri": "kd_cabang", "kanan": "KD_CABANG"}], "kolom": ["NM_CABANG"]}
 
+Node sql (PK A, lihat sps_studio.alur): langkah internal `{"jenis": "sql", "sql_teks": ..., "utama_alias": idnode,
+"cabangs": [idnode, ...]}` disusun oleh alur.py, bukan ditulis langsung oleh pengguna/API. `sql_teks` adalah query
+SQL bebas (hanya SELECT) yang merujuk node sumber lewat ID-nya sendiri sebagai nama tabel; `periksa_sql()` di bawah
+memvalidasinya statis (dipanggil alur.py saat `periksa()`) DAN lagi di sini saat kompilasi (pertahanan berlapis).
+
 Setiap langkah membungkus hasil langkah sebelumnya sebagai subquery dan disusun
 dengan SQLAlchemy, sehingga SQL-nya otomatis cocok untuk Oracle, ClickHouse, MySQL.
 
@@ -26,6 +31,12 @@ KEAMANAN
     - Gabung (join): dataset kanan harus boleh diakses user & di database yang sama. Dataset baru
       memakai hak akses KEDUA sisi (AND); untuk left join, baris kanan yang kosong tetap boleh
       (tidak membawa data). Hanya role yang boleh memakai SEMUA dataset asal yang diberi akses.
+    - Node sql: query bebas, jadi dijaga lebih ketat. `periksa_sql()` menolak lebih dari satu
+      pernyataan, perintah selain SELECT (DDL/DML apa pun), dan rujukan tabel di luar node sumber
+      yang eksplisit diizinkan (`node_masuk`); kolom hasil wajib diberi nama eksplisit (tanpa `*`).
+      Warisan hak akses hanya dikenali bila node sql memakai SATU sumber dan kolomnya tidak diubah
+      nama/bentuk (lewat `exp.Column` apa adanya); selain itu dianggap turunan, sama seperti kolom
+      hasil `hitung`/`ubah_tipe` -- penyimpanan ditolak bila kolom hak akses dataset asal hilang.
 """
 
 from __future__ import annotations
@@ -50,6 +61,8 @@ OP = {"==": lambda c, v: c == v, "!=": lambda c, v: c != v, ">": lambda c, v: c 
       "KOSONG": lambda c, v: c.is_(None), "TIDAK KOSONG": lambda c, v: c.isnot(None)}
 DILARANG = (exp.Select, exp.Subquery, exp.Union, exp.Insert, exp.Update, exp.Delete,
             exp.Drop, exp.Create, exp.Command, exp.Table)
+DILARANG_SQL = (exp.Insert, exp.Update, exp.Delete, exp.Drop, exp.Create, exp.Command,
+                exp.Alter, exp.TruncateTable, exp.Merge, exp.Attach, exp.Grant)
 POLA_AKSES = re.compile(r"(\w+)\s*=\s*'([^']*)'")
 BARIS_PRATINJAU = 500
 DIALEK_SQLGLOT = {"postgresql": "postgres", "mssql": "tsql"}     # nama backend Superset -> nama dialek sqlglot
@@ -102,29 +115,32 @@ def periksa_rumus(rumus: str, kolom: list[str]) -> str:
     return rumus
 
 
-def terapkan(dasar, kolom_dasar: list[str], langkah: list[dict], sumber=None) -> Alur:
+def terapkan(dasar, kolom_dasar: list[str], langkah: list[dict], sumber=None, t=None) -> Alur:
     """Susun SELECT dari `dasar` (FROM-clause) dengan menerapkan langkah satu per satu.
 
     sumber(dataset_id, alias) -> (FROM-clause, kolom): dataset kanan untuk langkah gabung.
+    t: dataset asal (SqlaTable), hanya dibutuhkan untuk langkah `sql` (dialek SQL saat menyusun CTE).
     """
     alur = Alur(select(*[dasar.c[k] for k in kolom_dasar]), list(kolom_dasar), {k: k for k in kolom_dasar})
-    return lanjutkan(alur, langkah, sumber)
+    return lanjutkan(alur, langkah, sumber, t=t)
 
 
-def lanjutkan(alur: Alur, langkah: list[dict], sumber=None, mulai: int = 1) -> Alur:
+def lanjutkan(alur: Alur, langkah: list[dict], sumber=None, mulai: int = 1, t=None) -> Alur:
     """Terapkan `langkah` di atas `alur`; penomoran alias subquery (l<i>, g<i>) dimulai dari `mulai`."""
     for i, l in enumerate(langkah, mulai):
         try:
-            alur = _satu_langkah(alur, l, i, sumber)
+            alur = _satu_langkah(alur, l, i, sumber, t)
         except alat.InputSalah as exc:
             raise alat.InputSalah(f"Langkah {i} ({l.get('jenis')}): {exc}") from exc
     return alur
 
 
-def _satu_langkah(alur: Alur, l: dict, i: int, sumber=None) -> Alur:
+def _satu_langkah(alur: Alur, l: dict, i: int, sumber=None, t=None) -> Alur:
+    jenis = l.get("jenis")
+    if jenis == "sql":
+        return _node_sql(alur, l, i, t)
     s = alur.query.subquery(f"l{i}")
     kolom, asal = alur.kolom, dict(alur.asal)
-    jenis = l.get("jenis")
 
     def lanjut(query, kolom_baru, asal_baru):
         return Alur(query, kolom_baru, asal_baru, list(alur.gabung))
@@ -267,6 +283,91 @@ def _entri_cabang(cabang: Alur, tipe: str, pasang: list[tuple[str | None, str]])
     return [(i, "left" if "left" in (tipe, t) else ("union" if tipe == "union" else t), p) for i, t, p in entri]
 
 
+def periksa_sql(sql_teks: str, alias_sah: set[str]) -> list[str]:
+    """Validasi statis node sql (dipanggil alur.py saat `periksa()` DAN lagi saat kompilasi -- pertahanan berlapis).
+
+    Tolak: lebih dari satu pernyataan, komentar SQL, apa pun selain SELECT (DDL/DML apa pun lewat `DILARANG_SQL`),
+    dan rujukan tabel di luar `alias_sah` (= node_masuk; skema/katalog lain juga ditolak). Kolom hasil wajib
+    disebut eksplisit (tanpa `SELECT *`) dan diberi nama (lewat alias atau nama kolom asalnya); nama dobel ditolak.
+    Kembalikan daftar nama kolom hasil, sesuai urutan SELECT."""
+    sql_teks = str(sql_teks or "").strip()
+    if not sql_teks:
+        raise alat.InputSalah("Query SQL tidak boleh kosong.")
+    if "--" in sql_teks or "/*" in sql_teks:
+        raise alat.InputSalah("Query tidak boleh berisi komentar SQL.")
+    try:
+        pernyataan = [p for p in sqlglot.parse(sql_teks) if p is not None]
+    except sqlglot.errors.ParseError as exc:
+        raise alat.InputSalah(f"Query tidak bisa dibaca: {exc}".split("\n")[0]) from exc
+    if len(pernyataan) != 1:
+        raise alat.InputSalah("Query harus tepat satu pernyataan SELECT (tanpa ';' tambahan).")
+    pohon = pernyataan[0]
+    if not isinstance(pohon, exp.Select) or any(isinstance(n, DILARANG_SQL) for n in pohon.walk()):
+        raise alat.InputSalah("Query hanya boleh berupa SELECT; perintah lain (DDL/DML) tidak diizinkan.")
+    sah = {a.lower() for a in alias_sah}
+    for tb in pohon.find_all(exp.Table):
+        if tb.catalog or tb.db:
+            raise alat.InputSalah(f"Tabel '{tb.name}' tidak boleh pakai skema/katalog lain.")
+        if tb.name.lower() not in sah:
+            raise alat.InputSalah(f"Tabel '{tb.name}' tidak ada di daftar node sumber yang diizinkan (node_masuk).")
+    kolom, terpakai = [], set()
+    for e in pohon.expressions:
+        if e.find(exp.Star):
+            raise alat.InputSalah("Kolom hasil harus disebutkan satu per satu dengan nama eksplisit (tanpa SELECT *).")
+        nama = _nama(str(e.alias_or_name or ""))
+        if nama.lower() in terpakai:
+            raise alat.InputSalah(f"Kolom hasil '{nama}' dobel; beri nama berbeda.")
+        terpakai.add(nama.lower())
+        kolom.append(nama)
+    if not kolom:
+        raise alat.InputSalah("Query butuh minimal satu kolom hasil.")
+    return kolom
+
+
+def _passthrough_sql(sql_teks: str, kolom_hasil: list[str]) -> dict[str, str]:
+    """Kolom hasil node sql yang APA ADANYA (kolom polos, tanpa fungsi/cast) -> nama kolom aslinya.
+
+    Hanya dipakai bila node sql memakai SATU sumber (tanpa ambiguitas tabel); dipakai untuk warisan hak akses
+    (kolom hak akses yang tetap ada & tidak diubah bentuknya tetap mewarisi aturan dataset asal)."""
+    try:
+        pohon = sqlglot.parse_one(sql_teks)
+    except sqlglot.errors.ParseError:
+        return {}
+    hasil = {}
+    for e, nama in zip(pohon.expressions, kolom_hasil):
+        inti = e.this if isinstance(e, exp.Alias) else e
+        if isinstance(inti, exp.Column):
+            hasil[nama] = inti.name
+    return hasil
+
+
+def _node_sql(alur: Alur, l: dict, i: int, t) -> Alur:
+    """Langkah node sql: CTE `utama_alias` = `alur` saat ini (selalu dasar sumber utama -- node sql tidak boleh
+    didahului langkah lain, lihat alur.py), + satu CTE per cabang (`_cabangs`, sudah dikompilasi RLS-nya lewat
+    `_alur_node`), lalu `sql_teks` pengguna dijalankan di atasnya. Hanya kolom hasil diberi nama eksplisit yang
+    keluar; warisan hak akses dataset tambahan (cabang) memakai mekanisme `alur.gabung` yang sudah ada (pasangan
+    kosong = kolom hak akses dataset itu dianggap hilang kalau tidak dipertahankan APA ADANYA di hasil)."""
+    if t is None:
+        raise alat.InputSalah("Node sql butuh dataset asal.")
+    utama_alias = l["utama_alias"]
+    cabangs: dict[str, Alur] = l.get("_cabangs") or {}
+    alias_sah = {utama_alias, *cabangs}
+    sql_teks = str(l.get("sql_teks") or "")
+    kolom_hasil = periksa_sql(sql_teks, alias_sah)          # pertahanan berlapis: sudah diperiksa di alur.periksa()
+    cte = [f"{utama_alias} AS ({_sql(t, alur.query)})"]
+    for mid, cab in cabangs.items():
+        cte.append(f"{mid} AS ({_sql(t, cab.query)})")
+    gabungan = f"WITH {', '.join(cte)} {sql_teks}".replace(":", r"\:")
+    sub = text(gabungan).columns(*[column(k) for k in kolom_hasil]).subquery(f"q{i}")
+    asal: dict[str, str | None] = dict.fromkeys(kolom_hasil)
+    if len(alias_sah) == 1:
+        asal.update(_passthrough_sql(sql_teks, kolom_hasil))
+    gabung_baru = list(alur.gabung)
+    for cab in cabangs.values():
+        gabung_baru.extend(cab.gabung)
+    return Alur(select(*[sub.c[k] for k in kolom_hasil]), kolom_hasil, asal, gabung_baru)
+
+
 def _bagi_tipe(tipe: Any, kolom: list[str]) -> dict[str, str]:
     """{kolom: teks|angka|tanggal} untuk menyamakan tipe kolom (union/unpivot)."""
     hasil = {}
@@ -390,7 +491,7 @@ def _sql(t, query) -> str:
 def _susun(t, langkah: list[dict], pakai_rls: bool) -> Alur:
     kolom = _kolom_dataset(t)
     dasar = (_dasar_rls if pakai_rls else _dasar_mentah)(t, kolom)
-    return terapkan(dasar, kolom, langkah, _pembuat_sumber(t, pakai_rls))
+    return terapkan(dasar, kolom, langkah, _pembuat_sumber(t, pakai_rls), t=t)
 
 
 def pratinjau(dataset_id: int, langkah: list[dict]) -> dict:
