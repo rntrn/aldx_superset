@@ -226,6 +226,10 @@
     window.dispatchEvent(new Event("sps:halaman"));        // mis. chip filter global menyesuaikan dashboard yang dibuka
   }
   let nomorMuat = 0;
+  // Halaman yang tanpa izin akan kosong atau dialihkan diam-diam oleh Superset: tampilkan penolakan yang jelas.
+  const PERLU_TOLAK = ["sqllab", "tersimpan", "langganan", "peringatan", "rls", "riwayat", "pengguna", "role"];
+  const HALAMAN_DAFTAR = /^\/(sqllab(\/history)?|users|roles|[a-z]+(view|security)?\/list|(report|alert)\/list)\/?(\?|$)/;
+  const isiBingkai = (n, alamat) => (n && PERLU_TOLAK.includes(n.id) && !boleh.has(n.izin) && HALAMAN_DAFTAR.test(alamat) ? "/app/tidak-tersedia" : alamat);
   function buka(alamat, {dorong = true} = {}) {
     if (alamat.startsWith("/app")) { const p = new URL(alamat, location.origin).searchParams.get("p"); alamat = p || "beranda"; }
     const n = ruteDari(alamat);
@@ -244,13 +248,14 @@
       bilah.className = "bilah-muat"; void bilah.offsetWidth; bilah.classList.add("jalan");
       // Filter global dipasang SEBELUM bingkai dimuat (1 navigasi, bukan muat dua kali: halaman polos lalu location.replace).
       const nomor = ++nomorMuat, awal = SPS.filterGlobal && SPS.filterGlobal.siapkan;
-      (awal ? awal(alamat) : Promise.resolve(alamat)).then(a => { if (nomor === nomorMuat) bingkai.src = a; });
+      (awal ? awal(isiBingkai(n, alamat)) : Promise.resolve(isiBingkai(n, alamat))).then(a => { if (nomor === nomorMuat) bingkai.src = a; });
     }
     if (dorong) history.pushState({p: alamat}, "", "/app/?p=" + encodeURIComponent(alamat));
   }
   function laporAlamat(alamat, judul) {
     // Pindah halaman di dalam bingkai (klik tautan / navigasi SPA Superset).
     if (alamat.startsWith("/login")) { location.href = "/login/?next=" + encodeURIComponent("/app/?p=" + encodeURIComponent(alamatBingkai)); return; }
+    if (alamat.startsWith("/app/tidak-tersedia")) return;
     if (alamat.startsWith("/app")) { buka(alamat); return; }
     alamatBingkai = alamat;
     const n = ruteDari(alamat);
@@ -578,6 +583,7 @@
 
     const menu = await ambil("/api/v1/menu/");
     kumpulkanMenu(menu && menu.result);
+    if (AWAL.pengguna.ai === false) ["Asisten AI", "Story"].forEach(x => boleh.delete(x));
     gambarNav();
     SPS.siapAi && SPS.siapAi();
     buka(awalDariUrl(), {dorong: false});
