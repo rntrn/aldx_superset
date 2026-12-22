@@ -470,6 +470,22 @@
       en: "Minimum: METRICS = numbers to calculate (e.g. SUM of a value column), DIMENSIONS = group by (e.g. region), FILTERS if needed, then Update chart. Start with Row limit 1000; tree/network charts are capped so the browser does not freeze.",
       ja: "最低限：METRICS＝計算する数値（例：値列の SUM）、DIMENSIONS＝グループ化（例：地域）、必要なら FILTERS、そして Update chart。Row limit は 1000 から。ツリー/ネットワーク図はフリーズ防止のため上限あり。"}},
   ];
+  // Halaman ALDx: tombolnya membuka panel bantuan cangkang atau ald (aksi "panduan").
+  PETUNJUK.push(
+    {pola: /^\/studio-bebas/, kunci: "studiobebas", aksi: "panduan", teks: {
+      id: "Mulai di sini: pilih template, pilih tema, lalu seret objek di kanvas. Simpan bila sudah pas.",
+      en: "Start here: pick a template, pick a theme, then drag objects on the canvas. Save when it looks right.",
+      ja: "はじめに：テンプレートとテーマを選び、キャンバス上でオブジェクトをドラッグします。できたら保存します。"}},
+    {pola: /^\/studio\//, kunci: "studio", aksi: "panduan", teks: {
+      id: "Mulai di sini: pilih dataset, seret kolom ke Baris dan Kolom, lalu Simpan lembar kerja.",
+      en: "Start here: choose a dataset, drag fields to Rows and Columns, then save the worksheet.",
+      ja: "はじめに：データセットを選び、列を行と列にドラッグして、ワークシートを保存します。"}},
+    {pola: /^\/ruang-kerja/, kunci: "ruangkerja", aksi: "panduan", teks: {
+      id: "Ruang Kerja mengumpulkan dashboard dan catatan untuk dibaca audiens. Pilih ruang di daftar, atau buat yang baru bila Anda berhak.",
+      en: "A workspace collects dashboards and notes for readers. Pick one from the list, or create one if you have permission.",
+      ja: "ワークスペースはダッシュボードとメモを閲覧者向けにまとめます。一覧から選ぶか、権限があれば新規作成します。"}});
+  const LENGKAP = {id: "Panduan lengkap", en: "Full guide", ja: "詳しい使い方"};
+  const TANYA = {id: "Tanya ald", en: "Ask ald", ja: "ald に聞く"};
   const TOMBOL = {id: "Buka di Studio Visual", en: "Open in Visual Studio", ja: "ビジュアルスタジオで開く"};
   let idDatasetAwal = new URLSearchParams(location.search).get("datasource_id") || new URLSearchParams(location.search).get("dataset");
   function petunjuk() {
@@ -480,12 +496,13 @@
     const id = /^\d+$/.test(idDatasetAwal || "") ? idDatasetAwal : "";
     const k = document.createElement("div");
     k.id = "spsPetunjuk"; k.setAttribute("role", "note");
-    k.style.cssText = "position:fixed;right:16px;top:64px;z-index:1000;max-width:380px;background:#fff;border:1px solid rgba(15,23,42,.12);" +
+    k.style.cssText = "position:fixed;right:16px;" + (p.aksi ? "bottom:16px" : "top:64px") + ";z-index:1000;max-width:380px;background:#fff;border:1px solid rgba(15,23,42,.12);" +
       "border-left:4px solid var(--sps-aksen,#4F7CF7);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16);padding:10px 34px 10px 12px;" +
       "font:12.5px/1.5 var(--sps-font,'Plus Jakarta Sans',system-ui,sans-serif);color:#1e293b;transition:opacity .2s";
     const JUDUL = {id: "Petunjuk", en: "Tips", ja: "ヒント"};
     k.innerHTML = `<div data-isi>${(p.teks[BHS] || p.teks.id).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]))}
-      <br><button type="button" data-studio style="margin-top:8px;border:0;border-radius:8px;padding:5px 10px;cursor:pointer;color:#fff;background:var(--sps-utama,#1E2A44);font:inherit;font-weight:600">${TOMBOL[BHS] || TOMBOL.id}</button></div>
+      <br>${(p.aksi ? [["bantuan", LENGKAP], ["tanya", TANYA]] : [["studio", TOMBOL]]).map(([a, x]) =>
+        `<button type="button" data-aksi="${a}" style="margin:8px 6px 0 0;border:0;border-radius:8px;padding:5px 10px;cursor:pointer;color:#fff;background:var(--sps-utama,#1E2A44);font:inherit;font-weight:600">${x[BHS] || x.id}</button>`).join("")}</div>
       <button type="button" data-ciut hidden style="border:0;background:none;cursor:pointer;font:inherit;font-weight:600;color:var(--sps-utama,#1E2A44);padding:0">💡 ${JUDUL[BHS] || JUDUL.id}</button>
       <button type="button" data-tutup aria-label="Tutup" title="Jangan tampilkan lagi" style="position:absolute;top:4px;right:6px;border:0;background:none;font-size:18px;cursor:pointer;color:#64748b">×</button>`;
     const ciut = c => {
@@ -493,7 +510,8 @@
       k.style.padding = c ? "6px 30px 6px 10px" : "10px 34px 10px 12px";
     };
     k.querySelector("[data-ciut]").onclick = () => ciut(false);
-    k.querySelector("[data-studio]").onclick = () => induk.postMessage({sps: "buka", alamat: "/studio/" + (id ? "?dataset=" + id : "")}, location.origin);
+    k.querySelectorAll("[data-aksi]").forEach(b => b.onclick = () => induk.postMessage(b.dataset.aksi === "studio"
+      ? {sps: "buka", alamat: "/studio/" + (id ? "?dataset=" + id : "")} : {sps: b.dataset.aksi}, location.origin));
     k.querySelector("[data-tutup]").onclick = () => { k.remove(); try { localStorage.setItem("sps_petunjuk_" + p.kunci, "tutup"); } catch (e) { /* abaikan */ } };
     setTimeout(() => k.isConnected && ciut(true), 12000);      // menciut sendiri agar tidak menutupi kontrol
     document.body.appendChild(k);
@@ -584,7 +602,7 @@
   function mulai() {
     gelapBingkai();
     sqlLabRapi();
-    if (halamanSps) pasangTab();
+    if (halamanSps) { pasangTab(); if (induk !== window) setTimeout(petunjuk, 600); }      // hanya di dalam cangkang
     muatI18n();
     lapor();
   }

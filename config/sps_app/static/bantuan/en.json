@@ -134,7 +134,7 @@
   },
   "kueri": {
     "judul": "Visual Query",
-    "ringkas": "Build a query by clicking, without typing SQL. Requires the Analyst role.",
+    "ringkas": "Prepare data (join, filter, summarize) without SQL, then save it as a dataset. To build a chart, open Visual Studio.",
     "langkah": [
       "Choose a database and schema; only that schema's tables are shown.",
       "Double-click a table: the query is built and run immediately.",

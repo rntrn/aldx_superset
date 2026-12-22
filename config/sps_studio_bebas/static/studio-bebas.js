@@ -142,7 +142,7 @@
           V.data.forEach((d, i) => { const on = i === V.aktif;
             const b = tombolVar("baris-var", null, i, {title: `Pilih ${d.n}`}); b.style.fontSize = 11 * sk + "px"; b.style.color = on ? t.teks : t.redup;
             const nm = el("span", "", d.n); nm.style.fontWeight = on ? "700" : "500";
-            const bar = el("span", "bar"); const isi2 = el("i"); Object.assign(isi2.style, {width: d.porsi / mak * 100 + "%", background: on ? t.a1 : t.a2, opacity: on ? 1 : 0.55}); bar.append(isi2);
+            const bar = el("span", "lajur"); const isi2 = el("i"); Object.assign(isi2.style, {width: d.porsi / mak * 100 + "%", background: on ? t.a1 : t.a2, opacity: on ? 1 : 0.55}); bar.append(isi2);
             b.append(nm, bar, el("span", "", koma(d.porsi) + "%")); w.append(b); });
           e.append(w); e.append(redup("Klik batang untuk mengubah variabel. Data contoh.")); return endIsi();
         }

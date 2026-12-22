@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.28 | Urutan tab Analisis, nomor langkah, petunjuk halaman ALDx, ald per menu |
 | 2026.12.19.27 | **ald lancar**: Batal berlaku seketika dan bisa diketik; pertanyaan berikutnya antre, tidak ditolak; model lokal menjawab tanpa mode pikir sehingga jauh lebih cepat |
 | 2026.12.19.26 | **Asisten ald**: nama & persona pendengar yang baik; konteks dan keahlian mengikuti halaman; Panduan untuk 10 halaman yang kosong; Ruang Kerja masuk navigasi |
 | 2026.12.19.25 | **PK A**: node `sql` baru di kanvas graf alur v2 — query SQL bebas (`SELECT` saja) atas satu/lebih node Sumber yang ada, dirujuk lewat id node sebagai nama tabel; validasi berlapis (satu pernyataan, tolak DDL/DML & tabel di luar `node_masuk`), dijalankan lewat jalur RLS yang sama seperti node lain; kolom hasil dianggap turunan kecuali satu sumber & dipilih apa adanya. Tombol "Buat chart dari sini" melompat ke Kueri Visual dengan dataset terpasang |
@@ -83,6 +84,15 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.28 · Menu lebih jelas, ald mengikuti tiap halaman
+
+- Tab Analisis berurutan Studio Visual, lalu Kueri Visual, SQL Lab, Kueri tersimpan, dengan label Visual dan Kueri.
+- Tab menampilkan nomor langkah kerja 1-5.
+- Studio Bebas dan Susun dashboard menjelaskan gunanya dan saling menautkan.
+- Studio Bebas, Studio, dan Ruang Kerja menampilkan petunjuk pada kunjungan pertama.
+- ald menawarkan contoh pertanyaan sesuai halaman; panel bantuan punya tombol Tanya ald.
+- Batang "Perbandingan wilayah" di Studio Bebas kembali proporsional.
 
 ## 2026.12.19.27 · Asisten ald lebih lancar
 

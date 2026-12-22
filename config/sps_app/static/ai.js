@@ -14,12 +14,49 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const fmt = new Intl.NumberFormat("id-ID", {maximumFractionDigits: 2});
 
-  // Peran bawaan menurut halaman yang sedang dibuka (pertama yang tersedia dipakai).
-  const PERAN_HALAMAN = [
-    [/^\/pusat-kendali\/?(\?tab=(status|topologi|pengaturan|batas))?$/, ["hw-engineer"]],
-    [/^\/pusat-kendali\/\?tab=identitas/, ["ahli-ui-ux"]],
-    [/^\/(pusat-kendali\/\?tab=(hubungkan|ekstrak)|tablemodelview|databaseview|kueri|sqllab|studio\/\?tab=prep)/, ["data-engineer"]],
-  ];
+  // Sinergi per halaman (kunci = id NAV): keahlian bawaan dan contoh prompt yang tampil di sapaan ald.
+  const SINERGI = {
+    "beranda": {peran: null, contoh: ["Saya mau lihat penjualan bulan ini, mulai dari mana?", "Cari dashboard tentang penjualan"]},
+    "hubungkan": {peran: "data-engineer", contoh: ["Bagaimana menghubungkan database baru?", "Koneksi mana yang sudah tersimpan?"]},
+    "ekstrak": {peran: "data-engineer", contoh: ["Dataset mana yang cocok dijadikan ekstrak?", "Apa gunanya ekstrak ke ALDx Engine?"]},
+    "dataset": {peran: "data-engineer", contoh: ["Cek kolom kosong dan duplikat di dataset ini", "Jelaskan arti kolom dataset ini"]},
+    "katalog": {peran: "data-engineer", contoh: ["Dataset apa yang berisi data penjualan?", "Siapa pemilik dataset ini?"]},
+    "jejak": {peran: "data-engineer", contoh: ["Chart apa saja yang memakai dataset ini?", "Jelaskan jejak data di halaman ini"]},
+    "prep": {peran: "data-engineer", contoh: ["Bagaimana cara menggabung dua tabel di sini?", "Bagaimana membersihkan data yang kosong di sini?"]},
+    "kueri": {peran: "data-engineer", contoh: ["Tuliskan SQL total penjualan per bulan", "Jelaskan hasil kueri ini"]},
+    "sqllab": {peran: "data-engineer", contoh: ["Tuliskan SQL total penjualan per bulan", "Kenapa kueri ini gagal?"]},
+    "tersimpan": {peran: "data-engineer", contoh: ["Jelaskan kueri tersimpan di halaman ini", "Bagaimana memakai kueri tersimpan lagi?"]},
+    "studio": {peran: "analis", contoh: ["Buatkan grafik batang penjualan per cabang", "Jelaskan chart ini"]},
+    "explore": {peran: "analis", contoh: ["Jelaskan chart ini", "Ubah chart ini jadi pie"]},
+    "dashboard": {peran: "analis", contoh: ["Dashboard mana yang membahas penjualan?", "Bagaimana membuat dashboard baru?"]},
+    "lihat-dashboard": {peran: "analis", contoh: ["Ringkas dashboard ini dalam 5 poin", "Apa yang janggal atau perlu ditindaklanjuti di dashboard ini?"]},
+    "story": {peran: "analis", contoh: ["Buat story dari dashboard ini", "Bagaimana menyusun story yang jelas?"]},
+    "studiobebas": {peran: "panduan", contoh: ["Apa bedanya halaman ini dengan Susun dashboard?", "Bagaimana cara memakai halaman ini?"]},
+    "ruangkerja": {peran: "panduan", contoh: ["Apa gunanya Ruang Kerja?", "Bagaimana cara memakai halaman ini?"]},
+    "langganan": {peran: "panduan", contoh: ["Bagaimana mengirim laporan ini tiap Senin?", "Bagaimana cara memakai halaman ini?"]},
+    "peringatan": {peran: "panduan", contoh: ["Bagaimana membuat peringatan saat penjualan turun?", "Bagaimana cara memakai halaman ini?"]},
+    "berkas": {peran: "panduan", contoh: ["Bagaimana memindahkan dashboard ke server lain?", "Bagaimana cara memakai halaman ini?"]},
+    "sematkan": {peran: "panduan", contoh: ["Bagaimana menyematkan dashboard di web lain?", "Bagaimana cara memakai halaman ini?"]},
+    "asisten": {peran: "analis", contoh: ["Buatkan dashboard penjualan otomatis", "Bagaimana cara memakai halaman ini?"]},
+    "panduan": {peran: "panduan", contoh: ["Saya pengguna baru, mulai dari mana?", "Bagaimana urutan membuat laporan?"]},
+    "sambungai": {peran: "panduan", contoh: ["Bagaimana menyambungkan model AI?", "Apa bedanya model lokal dan cloud?"]},
+    "pusat": {peran: "hw-engineer", contoh: ["Server terasa lambat, apa yang perlu dicek?", "Jelaskan status server di halaman ini"]},
+    "pengguna": {peran: "panduan", contoh: ["Bagaimana menambah pengguna baru?", "Bagaimana cara memakai halaman ini?"]},
+    "role": {peran: "panduan", contoh: ["Apa bedanya role Analis dan Viewer?", "Bagaimana cara memakai halaman ini?"]},
+    "lihatsebagai": {peran: "panduan", contoh: ["Bagaimana memeriksa tampilan pengguna lain?", "Bagaimana cara memakai halaman ini?"]},
+    "rls": {peran: "panduan", contoh: ["Bagaimana membatasi data per cabang?", "Bagaimana cara memakai halaman ini?"]},
+    "kesehatan": {peran: "hw-engineer", contoh: ["Kueri mana yang paling lambat?", "Server terasa lambat, apa yang perlu dicek?"]},
+    "riwayat": {peran: "data-engineer", contoh: ["Jelaskan riwayat kueri di halaman ini", "Bagaimana cara memakai halaman ini?"]},
+    "moderasi": {peran: "panduan", contoh: ["Bagaimana memoderasi ulasan?", "Bagaimana cara memakai halaman ini?"]},
+    "log": {peran: "panduan", contoh: ["Apa saja yang dicatat di jejak audit?", "Bagaimana cara memakai halaman ini?"]},
+  };
+  // id halaman yang sedang dibuka: id NAV, dengan dua pengecualian yang punya isi sendiri.
+  function idHalaman() {
+    const h = SPS.halaman ? SPS.halaman() : {};
+    if (/^\/superset\/dashboard\//.test(h.alamat || "")) return "lihat-dashboard";
+    if (/^\/explore/.test(h.alamat || "")) return "explore";
+    return h.alamat === "/app/" ? "beranda" : h.rute || "";
+  }
 
   let daftarPeran = [], model = [], peranAktif = "analis", peranDipilih = false, riwayat = [], sibuk = false, siap = null;
 
@@ -49,10 +86,8 @@
 
   function peranUntukHalaman() {
     if (peran("otomatis")) return "otomatis";      // halaman yang dibuka ikut dipertimbangkan Orchestrator
-    const h = SPS.halaman ? SPS.halaman().alamat : "";
-    for (const [pola, calon] of PERAN_HALAMAN) {
-      if (pola.test(h)) { const p = calon.find(peran); if (p) return p; }
-    }
+    const bawaan = (SINERGI[idHalaman()] || {}).peran;
+    if (bawaan && peran(bawaan)) return bawaan;
     return "analis";
   }
 
@@ -71,18 +106,16 @@
     peranAktif = id; peranDipilih = peranDipilih || manual;
     gambarPeran();
   }
-  // Tombol cepat sesuai halaman: di dashboard, satu klik untuk ringkasan & hal yang janggal.
-  function contohHalaman() {
-    const h = SPS.halaman ? SPS.halaman().alamat : "";
-    return /\/superset\/dashboard\//.test(h)
-      ? ["Ringkas dashboard ini dalam 5 poin", "Apa yang janggal atau perlu ditindaklanjuti di dashboard ini?"] : [];
-  }
+  // Tombol cepat sesuai halaman: dua contoh milik halaman, lalu contoh milik peran.
+  let halamanSapa = "";
+  const contohHalaman = () => (SINERGI[idHalaman()] || {}).contoh || [];
   function sapaan() {
     const p = peran(peranAktif);
     if (!p) return;
+    halamanSapa = idHalaman();
     $("#obrolanAi").innerHTML = `<div class="sapa-ai"><div class="ikon-bulat">${ik(p.ikon, 22)}</div>
       <b>${esc(t(p.nama))}</b><p>${esc(t("Halo, saya ald. Ceritakan dulu apa yang sedang Anda kerjakan."))}</p><p>${esc(t(p.ringkas))}</p>
-      <div class="contoh-ai">${[...contohHalaman(), ...p.contoh].map(c => `<button type="button" data-contoh="${esc(c)}">${esc(t(c))}</button>`).join("")}</div>
+      <div class="contoh-ai">${[...new Set([...contohHalaman(), ...p.contoh.slice(0, 2)])].map(c => `<button type="button" data-contoh="${esc(c)}">${esc(t(c))}</button>`).join("")}</div>
       <small>${esc(t("Ketik / untuk berganti peran"))}: ${daftarPeran.map(x => `<code>${esc(x.perintah)}</code>`).join(" ")}</small></div>`;
     document.querySelectorAll("[data-contoh]").forEach(b => b.onclick = () => kirim(t(b.dataset.contoh)));
   }
@@ -409,15 +442,14 @@
   // Halaman yang sedang dibuka: alamat, judul, dan teks yang tampil (dari bingkai, satu origin; maks 4.000 huruf).
   // Server hanya meneruskan teks ke model yang boleh menerima data (kirim_data).
   // Konteks bersama (PK A.1): objek aktif + filter global ikut terkirim, jadi "jelaskan ini" tidak perlu penjelasan ulang.
-  const JENIS_OBJEK = [[/^\/superset\/dashboard\//, "Dashboard"], [/^\/explore\//, "Chart"], [/^\/studio\//, "Studio"],
-    [/^\/tablemodelview\//, "Dataset"], [/^\/sqllab/, "SQL Lab"], [/^\/kueri\//, "Kueri Visual"]];
   // [{kolom, nilai}]; server hanya meneruskan nilainya ke model yang boleh menerima data (kirim_data).
   function ringkasFilter() {
     try { return SPS.filterGlobal && SPS.filterGlobal.ringkasan ? SPS.filterGlobal.ringkasan() : []; } catch (e) { return []; }
   }
   function labelKonteks() {
     const h = SPS.halaman ? SPS.halaman() : {};
-    const jenis = ((JENIS_OBJEK.find(([p]) => p.test(h.alamat || "")) || [])[1]) || (h.alamat === "/app/" ? "Beranda" : "");
+    const id = idHalaman(), item = (SPS.nav || []).find(n => n.id === id);
+    const jenis = id === "lihat-dashboard" ? "Dashboard" : id === "explore" ? "Chart" : (item || {}).label || "";
     return {jenis, nama: h.judul || "", filter: ringkasFilter()};
   }
   function gambarKonteks() {
@@ -568,7 +600,11 @@
     if (!(await muat())) { $("#obrolanAi").innerHTML = `<div class="galat-ai">${esc(t("Asisten AI belum bisa dihubungi."))}</div>`; return; }
     if (!riwayat.length && !peranDipilih) peranAktif = peranUntukHalaman();
     gambarPeran(); gambarKonteks();
-    clearInterval(pantau); pantau = setInterval(() => terbuka() && !$("#panelAi").classList.contains("mode-sambung") && gambarKonteks(), 1500);
+    clearInterval(pantau); pantau = setInterval(() => {
+      if (!terbuka() || $("#panelAi").classList.contains("mode-sambung")) return;
+      gambarKonteks();
+      if (!riwayat.length && halamanSapa !== idHalaman()) sapaan();      // pindah halaman: contoh ikut berganti
+    }, 1500);
     if (!model.length) return layarSambung();
     if (pertanyaan) kirim(pertanyaan); else setTimeout(() => $("#masukanAi").focus(), 60);
   }

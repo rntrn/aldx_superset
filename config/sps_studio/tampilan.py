@@ -51,7 +51,8 @@ def beranda():
     from flask import current_app
     from flask_wtf.csrf import generate_csrf
     html = (FOLDER / "halaman.html").read_text(encoding="utf-8")
-    return render_template_string(html, csrf=generate_csrf(),
+    from superset import security_manager as sm
+    return render_template_string(html, csrf=generate_csrf(), bebas=sm.can_access("menu_access", "Studio Bebas"),
                                   app_name=current_app.config.get("APP_NAME", "ALDx"))
 
 
