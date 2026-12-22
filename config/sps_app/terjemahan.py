@@ -27,6 +27,8 @@ CANGKANG = [
     ('Buat dashboard untuk dibagikan', 'Build a dashboard to share', '共有するダッシュボードを作成'),
     ('Untuk dashboard yang dibagikan dan bisa difilter.', 'For shared dashboards with filters.', '共有して絞り込めるダッシュボード向けです。'),
     ('Butuh tata letak bebas?', 'Need a free-form layout?', '自由なレイアウトが必要ですか？'),
+    ('Pikir mendalam', 'Think deeper', 'じっくり考える'),
+    ('Model lokal berpikir dulu sebelum menjawab: jauh lebih lama', 'The local model thinks before answering: much slower', 'ローカルモデルは回答前に考えるため、かなり時間がかかります'),
     ('Tanya ald', 'Ask ald', 'ald に聞く'),
     ('Saya mau lihat penjualan bulan ini, mulai dari mana?', "I want to see this month's sales, where do I start?", '今月の売上を見たいのですが、どこから始めればいいですか？'),
     ('Bagaimana menghubungkan database baru?', 'How do I connect a new database?', '新しいデータベースを接続するには？'),
