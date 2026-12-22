@@ -202,6 +202,10 @@ def antre(model: ModelAI, tenggat: float, prioritas: str = "normal"):
         kunci_t.release()
 
 
+def sedang_pikir() -> bool:
+    return bool(getattr(_utas, "pikir", False))
+
+
 def bersihkan_jawaban(isi: str) -> str:
     """Buang blok berpikir (juga yang tidak ditutup di awal jawaban) dari teks model."""
     isi = POLA_PIKIR.sub("", isi or "")

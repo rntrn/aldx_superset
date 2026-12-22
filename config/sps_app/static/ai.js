@@ -114,7 +114,7 @@
     if (!p) return;
     halamanSapa = idHalaman();
     $("#obrolanAi").innerHTML = `<div class="sapa-ai"><div class="ikon-bulat">${ik(p.ikon, 22)}</div>
-      <b>${esc(t(p.nama))}</b><p>${esc(t("Halo, saya ald. Ceritakan dulu apa yang sedang Anda kerjakan."))}</p><p>${esc(t(p.ringkas))}</p>
+      <b>${esc(t(p.nama))}</b><p>${esc(t("Halo, aku ald. Lagi ngerjain apa nih?"))}</p><p>${esc(t(p.ringkas))}</p>
       <div class="contoh-ai">${[...new Set([...contohHalaman(), ...p.contoh.slice(0, 2)])].map(c => `<button type="button" data-contoh="${esc(c)}">${esc(t(c))}</button>`).join("")}</div>
       <small>${esc(t("Ketik / untuk berganti peran"))}: ${daftarPeran.map(x => `<code>${esc(x.perintah)}</code>`).join(" ")}</small></div>`;
     document.querySelectorAll("[data-contoh]").forEach(b => b.onclick = () => kirim(t(b.dataset.contoh)));
@@ -237,6 +237,25 @@
         wadah.appendChild(b);
       }
     }
+    if (p.tipe === "cetak") {                              // buka versi cetak di bingkai lalu panggil dialog cetak
+      const cetak = () => {
+        SPS.buka(p.url);
+        setTimeout(() => { try { const w = $("#bingkai").contentWindow; w.focus(); w.print(); } catch (e) { /* abaikan */ } }, 7000);
+      };
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "tautan-ai"; b.innerHTML = `${ik("simpan", 16)}${esc(t("Cetak"))}: ${esc(p.judul)}`;
+      b.onclick = cetak;
+      wadah.appendChild(b);
+      if (p.langsung) cetak();
+    }
+    if (p.tipe === "tautan" || p.tipe === "buka") {
+      const a = document.createElement("a");
+      a.className = "tautan-ai"; a.href = "/app/?p=" + encodeURIComponent(p.url);
+      a.innerHTML = `${ik("bukaTab", 16)}${esc(p.judul)}`;
+      a.onclick = e => { e.preventDefault(); SPS.buka(p.url); };
+      wadah.appendChild(a);
+      if (p.tipe === "buka") SPS.buka(p.url);                   // pengguna memintanya ("buka ...")
+    }
     if (p.tipe === "saran") wadah.insertAdjacentHTML("beforeend",
       `<div class="langkah-ai"><span>${esc(p.saran.length + " " + t("saran chart ditemukan (Asisten AI › Auto Chart)"))}</span></div>` +
       (p.wawasan || []).map(w => `<div class="wawasan-ai">${esc(w)}</div>`).join(""));
@@ -248,6 +267,23 @@
       p.pilihan.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.onclick = () => kirim(x); baris.appendChild(b); });
       wadah.appendChild(baris);
     }
+  }
+
+  // Hasil yang baru dibuat langsung dibuka di halaman editnya. Di halaman editor tidak dipindah otomatis
+  // (pekerjaan yang belum disimpan bisa hilang): cukup tombolnya.
+  function bukaHasil(peristiwa, wadah) {
+    const dash = peristiwa.filter(x => x.tipe === "dashboard").pop();
+    const chart = peristiwa.filter(x => x.tipe === "chart" && x.disimpan);
+    const tuju = dash ? {url: dash.url + "?edit=true", label: "Buka halaman edit dashboard"}
+      : chart.length === 1 ? {url: chart[0].url, label: "Buka halaman edit chart"} : null;
+    if (!tuju) return;
+    const a = document.createElement("a");
+    a.className = "tautan-ai"; a.href = "/app/?p=" + encodeURIComponent(tuju.url);
+    a.innerHTML = `${ik("studio", 16)}${esc(t(tuju.label))}`;
+    a.onclick = e => { e.preventDefault(); SPS.buka(tuju.url); };
+    wadah.appendChild(a);
+    const kini = (SPS.halaman ? SPS.halaman().alamat : "") || "";
+    if (!/^\/(explore|studio|sqllab|kueri|superset\/dashboard)/.test(kini)) SPS.buka(tuju.url);
   }
 
   // ---------------- Rencana perubahan (sps_ai/rencana.py) ----------------
@@ -460,6 +496,22 @@
       `${k.filter.length ? " · " + esc(t("Filter")) + ": " + esc(k.filter.map(f => `${f.kolom} = ${f.nilai}`).join("; ")) : ""}</span>`;
   }
 
+  // Tabel yang tampil di halaman aktif (HTML biasa maupun grid ber-role), untuk analisis halaman apa pun.
+  function bacaTabel(akar) {
+    const teks = e => (e.innerText || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    const hasil = [];
+    akar.querySelectorAll("table, [role=table], [role=grid]").forEach(tb => {
+      if (hasil.length >= 3 || !tb.offsetParent) return;
+      const baris = [...tb.querySelectorAll("tr, [role=row]")].slice(0, 101)
+        .map(r => [...r.querySelectorAll("th, td, [role=columnheader], [role=gridcell], [role=cell]")].slice(0, 12).map(teks))
+        .filter(r => r.some(Boolean));
+      if (baris.length < 2) return;
+      const judul = tb.closest("section, .kartu, .ant-card")?.querySelector("h1, h2, h3, h4, .ant-card-head-title");
+      hasil.push({judul: judul ? teks(judul) : "", kolom: baris[0], baris: baris.slice(1)});
+    });
+    return hasil;
+  }
+
   function konteksHalaman() {
     const k = SPS.halaman ? {...SPS.halaman()} : {};
     const c = labelKonteks();
@@ -467,9 +519,18 @@
     try {
       const f = document.querySelector("iframe#bingkai, .isi iframe");
       const dok = f && !f.hidden && f.contentDocument;
+      if (dok) {                                                  // alamat nyata editor (Explore menggantinya sendiri)
+        const l = f.contentWindow.location;
+        if (/^\/(explore|studio|superset\/dashboard)/.test(l.pathname)) k.alamat = l.pathname + l.search;
+        if (f.contentWindow.SPS_LEMBAR) { const s = f.contentWindow.SPS_LEMBAR(); if (s) k.lembar = s; }
+      }
       const sumber = dok ? dok.body : document.querySelector("#beranda");
       // Halaman editor memberi ringkasan isinya sendiri (SPS_KONTEKS): pilihan & isian tidak terbaca lewat innerText.
-      const ringkas = dok && f.contentWindow.SPS_KONTEKS ? String(f.contentWindow.SPS_KONTEKS() || "") : "";
+      let ringkas = dok && f.contentWindow.SPS_KONTEKS ? String(f.contentWindow.SPS_KONTEKS() || "") : "";
+      const ace = dok && dok.querySelector(".ace_editor");                  // SQL Lab: SQL yang sedang ditulis
+      const sql = ace && ace.env && ace.env.editor ? ace.env.editor.getValue() : "";
+      if (sql) ringkas = `SQL yang sedang ditulis:\n${sql.slice(0, 1500)}\n${ringkas}`;
+      if (sumber) k.tabel = bacaTabel(sumber);
       if (sumber) k.teks = [ringkas, (sumber.innerText || "").replace(/\n{3,}/g, "\n\n")].filter(Boolean).join("\n").slice(0, 4000);
     } catch (e) { /* halaman lain origin: cukup alamat & judul */ }
     return k;
@@ -555,6 +616,7 @@
       (j.peristiwa || []).filter(x => x.tipe === "langkah").forEach(x => tampilPeristiwa(x, wadah));
       wadah.insertAdjacentHTML("beforeend", `<div class="teks-ai">${md(j.jawaban)}</div>`);
       (j.peristiwa || []).filter(x => x.tipe !== "langkah").forEach(x => tampilPeristiwa(x, wadah));
+      bukaHasil(j.peristiwa || [], wadah);
       wadah.querySelectorAll(".salin-kode").forEach(b => b.onclick = () => navigator.clipboard.writeText(b.previousElementSibling.textContent).then(() => SPS.notif(t("Tersalin"))));
       if ((j.lanjutan || []).length) {                         // saran langkah berikutnya: satu klik = kirim
         const baris = document.createElement("div");

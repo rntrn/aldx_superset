@@ -75,7 +75,7 @@ CANGKANG = [
     ('Bagaimana memoderasi ulasan?', 'How do I moderate reviews?', 'レビューを管理するには？'),
     ('Apa saja yang dicatat di jejak audit?', 'What does the audit trail record?', '監査ログには何が記録されますか？'),
     ('Cari dashboard tentang penjualan', 'Find dashboards about sales', '売上に関するダッシュボードを探して'),
-    ('Halo, saya ald. Ceritakan dulu apa yang sedang Anda kerjakan.', "Hi, I'm ald. Tell me first what you're working on.", 'こんにちは、ald です。まず、今取り組んでいることを教えてください。'),
+    ('Halo, aku ald. Lagi ngerjain apa nih?', "Hi, I'm ald. Tell me first what you're working on.", 'こんにちは、ald です。まず、今取り組んでいることを教えてください。'),
     ('Beranda', 'Home', 'ホーム'),
     ('Ringkas dashboard ini dalam 5 poin', 'Summarize this dashboard in 5 points', 'このダッシュボードを5点で要約'),
     ('Apa yang janggal atau perlu ditindaklanjuti di dashboard ini?', 'What looks unusual or needs follow-up on this dashboard?',

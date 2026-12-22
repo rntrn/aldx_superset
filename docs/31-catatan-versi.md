@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.31 | **ald serba bisa**: analisa layar aktif, bikin dashboard lalu buka halaman edit, angka terbaru, saran jualan, cetak, cari & buka apa saja, gaya santai |
 | 2026.12.19.30 | **Pikir mendalam**: sakelar di panel ald agar model lokal berpikir dulu (bawaan mati) |
 | 2026.12.19.29 | **Temuan uji dirapikan**: pesan akses yang jelas, menu Asisten sesuai izin, usulan cepat di Studio Bebas |
 | 2026.12.19.28 | Urutan tab Analisis, nomor langkah, petunjuk halaman ALDx, ald per menu |
@@ -86,6 +87,19 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.31 · ald serba bisa
+
+Permintaan berikut dijawab dalam hitungan detik tanpa menunggu model AI, dari halaman mana pun:
+
+- Analisa chart yang sedang disusun (Studio Visual, Explore), dashboard, dataset, atau tabel di halaman aktif.
+- "Bikinin dashboard dari ..." (boleh beberapa dataset): dibuat sebagai draf, lalu halaman editnya terbuka.
+- "Keuntungan toko hari ini", "besok mending jualan apa": dari data yang boleh Anda lihat; bila data hari itu belum ada, disebutkan tanggal terakhirnya.
+- "Cetak dashboard ...", "buka menu ...", "cari ...", "dashboard yang kemarin dikerjakan".
+- "Siapa yang lagi aktif" (khusus Admin).
+- Password/API key tidak pernah ditampilkan; hapus massal ditolak.
+
+Pertanyaan lain tetap dijawab model AI. Bahasa jawaban ald dibuat santai.
 
 ## 2026.12.19.30 · Pilihan Pikir mendalam
 
