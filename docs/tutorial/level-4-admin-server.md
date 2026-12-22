@@ -113,6 +113,15 @@ gratis, maupun berbayar; yang perlu Anda atur:
 | `ringkasan_menit` | 60 | ringkasan disimpan sekian menit per pengguna & dashboard |
 | `kirim_data` (per model) | `false` untuk cloud | boleh/tidaknya angka dikirim ke model itu; pengalihan cadangan menghormatinya |
 
+**Jawaban berpola** (halaman yang sama, khusus Superadmin): permintaan seperti analisa layar, omzet, cari, cetak, dan buat
+dashboard bisa dijawab tanpa model.
+
+| Pilihan | Artinya |
+|---|---|
+| **Otomatis** (bawaan) | dipakai untuk model lokal; dilewati untuk model cloud yang boleh membaca angka |
+| **Selalu pakai pola** | pertanyaan berpola tidak pernah dikirim ke model |
+| **Matikan** | semua dijawab model AI (lambat bila model lokal tanpa GPU) |
+
 Saran: **pasang minimal dua model** (mis. satu cloud gratis + satu lokal) agar pengalihan otomatis berguna.
 Lapisan keamanan bawaan: semua alat berjalan sebagai pengguna yang bertanya, isi data dianggap data (bukan perintah),
 API key disamarkan bila muncul di jawaban, maksimal 12 objek baru per pertanyaan. Uji berkala dengan butir 4.8–4.9 di

@@ -3,6 +3,18 @@
 Pilih rute yang mirip dengan yang mau Anda kerjakan. Di rute mana pun, kalau mentok, tekan **`Ctrl + I`** dan tanya
 **ald**, atau tekan **`?`** untuk panduan halaman yang sedang dibuka.
 
+## Gambar besarnya
+
+```
+PASANG          DATA                 OLAH                  TAMPILKAN            BAGIKAN
+Superadmin      Admin                Analis                Analis               Semua
+
+Setup.exe  -->  Hubungkan data  -->  Persiapan data  -->  Studio Visual   -->  Story / cetak
+Login           Dataset              (Kanvas graf)        Dashboard            Email / PowerPoint
+AI, pengguna    Hak akses (RLS)      Kueri Visual / SQL   |                    Sematkan
+                                                          +--> pembaca: saring, telusuri, tanya ald
+```
+
 ## Peta singkat
 
 | Saya… | Rute |
@@ -16,6 +28,7 @@ Pilih rute yang mirip dengan yang mau Anda kerjakan. Di rute mana pun, kalau men
 | Superadmin yang memasang dan menyetel server | [R6](#r6-superadmin-pasang-sampai-tuning) |
 | Admin yang mengurus pengguna dan hak akses | [R7](#r7-pengguna-dan-hak-akses) |
 | menghadapi masalah | [R8](#r8-kalau-ada-yang-tidak-beres) |
+| programmer yang mengubah aplikasi | [R9](#r9-programmer-ubah-sampai-terbit) |
 
 ## R0. Baru pertama masuk
 
@@ -42,8 +55,10 @@ Butuh akun **Admin** untuk langkah 1.
 1. **Data › Hubungkan data** → pilih berkas → ikuti wizard sampai tabel masuk.
 2. **Data › Dataset** → pastikan datasetnya ada; kolom tanggal dan angka terbaca benar.
 3. Pilih salah satu:
-   - **Cepat:** `Ctrl + I` → *"bikinin dashboard dari dataset nama_dataset"*. Halaman edit langsung terbuka.
-   - **Sendiri:** **Studio Visual** → seret Dimensi ke Kolom, Ukuran ke Baris → **Simpan** → **Susun dashboard**.
+
+    - **Cepat:** `Ctrl + I` → *"bikinin dashboard dari dataset nama_dataset"*. Halaman edit langsung terbuka.
+    - **Sendiri:** **Studio Visual** → seret Dimensi ke Kolom, Ukuran ke Baris → **Simpan** → **Susun dashboard**.
+
 4. Rapikan di halaman edit, **Simpan**, lalu **Terbitkan** agar pengguna lain bisa melihat.
 
 ## R3. Dari database kantor jadi dashboard
@@ -95,8 +110,8 @@ Pilih alat yang mana?
 2. Jalankan **ALDx-Setup.exe** → isi akun **Superadmin** → **Pasang** ([cara pasang](../CARA-PASANG.md)).
 3. Login → kartu **Siapkan ALDx** di Beranda: AI, data kantor, pengguna, nama & logo, cadangan.
 4. **Pusat Kendali › Status**: semua layanan hijau.
-5. **Jawaban berpola** (Pusat Kendali › Asisten AI): biarkan *Otomatis*; pilih *Matikan* bila ingin semua dijawab AI.
-   **Sambungkan AI**: model cloud jauh lebih cepat dan pintar; model lokal tanpa GPU bisa beberapa menit per jawaban.
+5. **Sambungkan AI**: model cloud jauh lebih cepat dan pintar; model lokal tanpa GPU bisa beberapa menit per jawaban.
+   **Jawaban berpola** (halaman yang sama) biarkan *Otomatis*.
 6. **Pusat Kendali › Batas data** dan **Pengaturan**: ikuti rekomendasi, ubah satu hal dalam satu waktu.
 7. **Cadangan terjadwal**, lalu uji pulih sekali ([runbook](19-runbook-faq-admin.md)).
 8. Rutin: **Kesehatan kueri** (yang lambat → ekstrak), **Jejak audit**.
@@ -118,6 +133,11 @@ Pilih alat yang mana?
 | angka terasa lama | lihat label kesegaran di atas dashboard; segarkan ekstrak |
 | ald lama sekali | model lokal tanpa GPU: matikan *Pikir mendalam*, atau pakai model cloud |
 | lainnya | [Troubleshooting](04-troubleshooting.md) |
+
+## R9. Programmer: ubah sampai terbit
+
+Cabang dari `main` → ubah → uji → naikkan versi → Pull Request → CI hijau → installer terbit otomatis.
+Rinci: [panduan pengembang](39-panduan-pengembang.md).
 
 ## Contoh yang bisa ditulis ke ald
 

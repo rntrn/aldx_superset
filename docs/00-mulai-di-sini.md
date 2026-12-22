@@ -8,6 +8,7 @@ Semua dokumen juga tersedia sebagai **PDF** di folder [`pdf/`](pdf/).
 | Ingin | Baca |
 |---|---|
 | **Rute pemakaian**: dari nol sampai jadi, langkah demi langkah | [37-rute-pemakaian.md](37-rute-pemakaian.md) |
+| **Untuk programmer** yang melanjutkan ALDx | [39-panduan-pengembang.md](39-panduan-pengembang.md) |
 | **Peta semua menu**: untuk siapa, fungsinya, belajarnya di mana | [33-peta-menu-per-level.md](33-peta-menu-per-level.md) |
 | **Tampilan baru**: Beranda, sidebar, Cari `Ctrl + K`, Cara pakai `?`, bahasa (ID/EN/JA), ponsel | [22-cangkang-aplikasi.md](22-cangkang-aplikasi.md) |
 | **Alur menu** (Data › Kueri › Visual › Dashboard) & **Kueri Visual** tanpa SQL | [21-kueri-visual-dan-alur-menu.md](21-kueri-visual-dan-alur-menu.md) |

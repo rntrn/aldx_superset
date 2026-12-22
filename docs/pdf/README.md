@@ -2,6 +2,10 @@
 
 | Berkas | Isi |
 |---|---|
+| **`sebar/1-rute-pemakaian.pdf`** | **untuk disebarkan**: rute dari nol sampai jadi |
+| **`sebar/2-panduan-pengguna.pdf`** | **untuk pengguna**: rute + tutorial membaca dan membuat dashboard |
+| **`sebar/3-panduan-installer.pdf`** | **untuk pemasang/TI**: pasang, perbarui, setel, atasi masalah |
+| **`sebar/4-panduan-programmer.pdf`** | **untuk programmer**: susunan sistem, siklus kerja, pekerjaan terbuka |
 | `manual-lengkap.pdf` | README + CARA-PASANG + dokumen teknis 00–34 dalam satu berkas (sampul, daftar isi, bookmark) |
 | `dokumen/33-peta-menu-per-level.pdf` | **peta semua menu**: untuk siapa, fungsinya, belajarnya di mana (cocok dicetak) |
 | `dokumen/NN-*.pdf` | setiap dokumen teknis terpisah |

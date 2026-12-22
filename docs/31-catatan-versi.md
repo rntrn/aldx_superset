@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.33 | **Dokumentasi siap sebar** (PDF untuk pengguna, installer, programmer); Pusat Kendali pas di layar HP |
 | 2026.12.19.32 | **Petunjuk rute** pemakaian di Panduan; Kanvas graf menyisipkan node otomatis, nyaman di ponsel, tanggal terbaca |
 | 2026.12.19.31 | **ald serba bisa**: analisa layar aktif, bikin dashboard lalu buka halaman edit, angka terbaru, saran jualan, cetak, cari & buka apa saja, gaya santai |
 | 2026.12.19.30 | **Pikir mendalam**: sakelar di panel ald agar model lokal berpikir dulu (bawaan mati) |
@@ -88,6 +89,12 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.33 · Dokumentasi siap sebar
+
+- PDF untuk disebarkan di `docs\pdf\sebar\`: rute pemakaian, pengguna, installer, programmer.
+- Panduan baru "Panduan pengembang"; tutorial memuat ald, Kanvas graf, dan sakelar Jawaban berpola.
+- Pusat Kendali (Hubungkan data, ringkasan, Jejak audit) tidak lagi melebar di layar HP.
 
 ## 2026.12.19.32 · Rute pemakaian & Kanvas graf
 

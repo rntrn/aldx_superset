@@ -62,6 +62,14 @@ angka tiap chart, lalu klik untuk melihat kartu berisi **3–5 poin berangka** d
 Angka di ringkasan **tanpa filter dashboard** (keadaan awal dashboard). Untuk pertanyaan atas filter yang sedang dipilih,
 pakai **Tanya lanjut**. Kode: `config/sps_ai/ringkasan.py`, `config/sps_app/static/ringkasan.js`.
 
+## 1d. Jawaban berpola (tanpa model)
+
+ald menjawab permintaan yang polanya jelas dalam hitungan detik: analisa layar yang aktif, angka usaha, saran jualan,
+riwayat, cari, buka menu, cetak, dan membuat dashboard. Semuanya memakai hak akses pengguna.
+
+Diatur Superadmin di **Pusat Kendali › Asisten AI › Jawaban berpola**: *Otomatis* (bawaan; dipakai kecuali modelnya cloud
+yang boleh membaca angka), *Selalu pakai pola*, atau *Matikan*. Mode *Pikir mendalam* selalu melewati pola.
+
 ## 2. Peran ahli
 
 ### Otomatis (Orchestrator)
