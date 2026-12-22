@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jalankan sebagai Aplikasi · {{ app_name }}</title>
+<link rel="icon" href="/identitas/berkas/favicon">
+<link id="sps-tema" rel="stylesheet" href="/identitas/tema.css">
+<link rel="stylesheet" href="/ruang-kerja/static/ruang-kerja.css">
+</head>
+<body data-csrf="{{ csrf }}" data-dashboard-id="{{ dashboard_id }}">
+<header class="bar">
+  <h1>Jalankan sebagai Aplikasi</h1>
+  <span id="judulDashboard" class="ket"></span>
+</header>
+<div id="notif" class="notif" role="status" aria-live="polite"></div>
+
+<main id="viewFormulir" class="badan">
+  <p class="ket">Isi formulir ini; dashboard akan tampil dengan filter terkunci sesuai pilihan Anda — tanpa akses ke Studio.</p>
+  <form id="formJalankan"></form>
+  <button id="btnJalankan" class="utama">Jalankan</button>
+</main>
+
+<main id="viewAtur" class="badan" hidden>
+  <h2>Atur parameter aplikasi (pemilik dashboard)</h2>
+  <p class="ket">Setiap parameter dipetakan ke filter yang sudah ada di dashboard ini.</p>
+  <div id="daftarParameter"></div>
+  <button type="button" id="btnTambahParam" class="kedua">+ Tambah parameter</button>
+  <h3>Siapa boleh akses tautan aplikasi ini</h3>
+  <label>Peran yang boleh akses<select id="aPeran" multiple size="4"></select></label>
+  <label>Pengguna tertentu (username, pisah koma)<input id="aPengguna" type="text"></label>
+  <p class="ket">Default TIDAK publik: tanpa peran/pengguna di atas, hanya Anda &amp; Admin yang bisa menjalankan aplikasi ini.</p>
+  <div class="aksi-dialog">
+    <button type="button" id="btnHapusAtur" class="kedua">Nonaktifkan Mode Aplikasi</button>
+    <button type="button" id="btnSimpanAtur" class="utama">Simpan pengaturan</button>
+  </div>
+</main>
+
+<main id="viewHasil" class="badan" hidden>
+  <a href="javascript:history.back()" class="kembali">&larr; Ubah pilihan</a>
+  <iframe id="bingkaiHasil" title="Dashboard" style="border:0;width:100%;height:80vh"></iframe>
+</main>
+
+<template id="tplParam">
+  <div class="baris-param">
+    <input class="pNama" type="text" placeholder="Nama (ditampilkan ke pengguna)" maxlength="80">
+    <select class="pKolom"></select>
+    <select class="pTipe">
+      <option value="dropdown">Dropdown</option>
+      <option value="tanggal">Tanggal (rentang waktu)</option>
+      <option value="teks">Teks bebas</option>
+    </select>
+    <button type="button" class="kedua pHapus">Hapus</button>
+  </div>
+</template>
+
+<script nonce="{{ csp_nonce() }}" src="/ruang-kerja/static/ruang-kerja.js"></script>
+</body>
+</html>

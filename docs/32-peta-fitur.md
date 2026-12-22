@@ -40,6 +40,7 @@ Status: ✅ ada · 🆕 baru diadopsi (November 2026) · ⏳ kandidat berikutnya
 | **Kelompokkan nilai**  & skala warna tabel | 🆕 | Studio: klik kanan dimensi; Tabel › *Skala warna sel* |
 | Peringatan data saat angka melewati ambang | ✅ | menu **Peringatan data** ([26 §1b](26-langganan-versi-ponsel-lihat-sebagai.md)) |
 | **Jejak data** (asal-usul & dampak perubahan) | 🆕 | menu **Data › Jejak data** ([26 §7](26-langganan-versi-ponsel-lihat-sebagai.md)) |
+| **Katalog data** (cari & jelajahi semua dataset, lintas proyek) | 🆕 | menu **Data › Katalog data** ([26 §7a](26-langganan-versi-ponsel-lihat-sebagai.md)) |
 | Simpan keadaan filter bernama | 🆕 | **Tampilan tersimpan** di panel Telusuri ([25 §2c](25-berkas-filter-global-ulasan.md)) |
 | Tabel input (ketik data langsung ke gudang) | ✖ | menulis ke database sumber berisiko; pakai impor Excel/CSV |
 | Bahasa model khusus | ✖ | ALDx memakai SQL baku agar tidak ada bahasa baru yang harus dipelajari |

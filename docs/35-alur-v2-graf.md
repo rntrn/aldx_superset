@@ -141,6 +141,30 @@ gabung, union, pivot, unpivot, hasil):
 - Kedua pemanggilan manual (tombol), bukan otomatis saat memilih node: mengikuti anggaran waktu/baris di `profil.py` (sampai 20
   detik, 100.000 baris) dan menghindari pemanggilan AI tanpa diminta.
 
+## Status eksekusi & Zona di kanvas (PK D)
+
+Dua tambahan murni visual di kanvas graf (`static/alurgraf.js`), tidak mengubah kompilator maupun skema inti:
+
+- **Titik status per node**: setiap kartu node menampilkan titik kecil di sebelah jenisnya — **abu** (belum pernah
+  dipratinjau sejak kanvas dibuka/dimuat), **hijau** (pratinjau terakhir node itu berhasil), **merah** (pratinjau terakhir
+  gagal; arahkan kursor ke titik untuk melihat pesan galat server). Ini BUKAN riwayat eksekusi tersimpan di server — `alur.py`
+  tidak menyimpan status per node sama sekali — melainkan status pratinjau terakhir di sisi klien (`G.statusNode`), yang
+  sudah otomatis terjadi tiap kali sebuah node dipilih (lihat "Pratinjau baris di node terpilih" di atas). Status jadi usang
+  (belum tentu masih benar) begitu node atau hulunya diubah lagi, sampai dipratinjau ulang.
+
+- **Zona** (pengelompokan node): seret kotak (drag-select) dari area kanvas kosong untuk memilih beberapa node sekaligus
+  (ditandai kotak-kotak putus biru); bilah "N node terpilih" muncul dengan tombol **Kelompokkan jadi Zona** (minta nama +
+  warna lewat dialog) atau **Batal**. Zona tersimpan sebagai `graf["zona"]`: daftar `{id, nama, warna ('#rrggbb'),
+  terlipat}`; tiap node anggota mendapat `zona_id` yang merujuk ke situ. `alur.periksa()` (`_periksa_zona`) memvalidasi
+  referensi ini (id unik, nama/warna terisi, `zona_id` harus ada di daftar) tapi field ini **opsional**: graf lama tanpa
+  `zona`/`zona_id` tetap sah, dan `config/sps_berkas/alur.py` (ekspor/impor `.ald`) membawanya apa adanya tanpa logika
+  khusus (lihat uji regresi "berkas lama tanpa zona" di `alur_uji.py`). Zona digambar sebagai kotak berlabel **di belakang**
+  node anggotanya (bisa dilipat lewat tombol ▾/▸ di labelnya — menyembunyikan sementara node & sisi anggotanya dari kanvas,
+  bukan dari data) dan **dihapus** lewat tombol ✕ di labelnya (node anggota TETAP ada di kanvas, hanya keluar dari zona).
+  Panel Properti sebuah node menampilkan zona-nya (bila ada) + tombol "Keluar dari zona". Zona murni kosmetik: tidak ikut
+  dikompilasi/disusun ke SQL, dan node yang berpindah/keluar zona tidak memengaruhi hasil alur sama sekali.
+  "Simpan hasil" hanya membawa zona yang anggotanya masih termasuk hulu hasil itu (zona kosong ditinggalkan).
+
 ## Node ML Prediksi — "Coba Prediksi" (PK B)
 
 Dari panel Properti NODE HASIL mana pun, bagian "Coba Prediksi (ML)": pengguna memilih satu kolom target, lalu
