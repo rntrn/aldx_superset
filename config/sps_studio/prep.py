@@ -504,7 +504,8 @@ def pratinjau_alur(t, alur: Alur, alur_mentah) -> dict:
     """Jalankan `alur` (sudah lewat RLS user) dan kembalikan contoh baris; `alur_mentah()` -> Alur tanpa RLS untuk SQL yang ditampilkan."""
     df = t.database.get_df(_sql(t, alur.query.limit(BARIS_PRATINJAU)), catalog=t.catalog, schema=t.schema)
     df = df.astype(object).where(df.notna(), None)
-    return {"kolom": alur.kolom, "baris": df.to_dict(orient="records"),
+    baris = [{k: alat._iso(v) for k, v in b.items()} for b in df.to_dict(orient="records")]   # tanggal: 2025-07-01
+    return {"kolom": alur.kolom, "baris": baris,
             "asal": alur.asal, "sql": _sql(t, alur_mentah().query)}
 
 

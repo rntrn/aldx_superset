@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.32 | **Petunjuk rute** pemakaian di Panduan; Kanvas graf menyisipkan node otomatis, nyaman di ponsel, tanggal terbaca |
 | 2026.12.19.31 | **ald serba bisa**: analisa layar aktif, bikin dashboard lalu buka halaman edit, angka terbaru, saran jualan, cetak, cari & buka apa saja, gaya santai |
 | 2026.12.19.30 | **Pikir mendalam**: sakelar di panel ald agar model lokal berpikir dulu (bawaan mati) |
 | 2026.12.19.29 | **Temuan uji dirapikan**: pesan akses yang jelas, menu Asisten sesuai izin, usulan cepat di Studio Bebas |
@@ -87,6 +88,11 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.32 · Rute pemakaian & Kanvas graf
+
+- Panduan baru "Rute pemakaian" dan "Analisis menu".
+- Kanvas graf: node baru tersisip ke alur, Sumber kedua tersambung ke Gabung, tampilan ponsel diperbaiki, tanggal tampil 2025-07-01.
 
 ## 2026.12.19.31 · ald serba bisa
 
