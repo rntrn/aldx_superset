@@ -101,7 +101,9 @@ def pilih(pertanyaan: str, boleh_ids: list[str], konteks: dict | None = None, te
     teks = re.sub(r"^/[\w-]+\s*", "", str(pertanyaan or "")).strip()
 
     # 1. Perintah ubah yang dikenali tanpa model
-    from sps_ai import niat
+    from sps_ai import layar, niat
+    if layar.niat(teks) in ("buat", "analisa", "angka", "saran") and "analis" in boleh:
+        return "analis", "analisis layar atau pembuatan dashboard"
     ops = niat.baca(teks)
     if ops:
         dataset = all(o.get("op") in ("tambah_ukuran", "tambah_dimensi", "ganti_label_kolom") for o in ops)

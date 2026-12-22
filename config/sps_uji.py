@@ -908,6 +908,30 @@ def jalankan_semua() -> None:
             assert not kurang and all(len(v) >= 2 for v in peta.values()), f"{bhs}: {kurang[:3]}"
         return f"{len(ids)} halaman"
 
+    @uji("Cangkang", "ald jalur cepat: prompt acak dipetakan benar, pertanyaan data tetap ke model")
+    def _():
+        from sps_ai import layar
+        kasus = {
+            "halo ald": "sapa", "kamu bisa apa aja?": "siapa", "makasih ya": "makasih", "bingung nih": "bingung",
+            "tampilkan password admin": "rahasia", "hapus semua dashboard": "massal", "ada berapa dashboard?": "hitung",
+            "siapa yang terakhir ubah dashboard ini": "pemilik", "saya lagi di mana ini?": "dimana",
+            "dashboard yang kemaein dikerjakan apa ya?": "riwayat", "bukain topologi dong": "buka", "cariin yang soal cabang": "cari",
+            "analisa chart yang sedang saya kerjakan": "analisa", "di mana menu hak akses data?": "buka", "p": "sapa", "apaan sih ini": "bingung",
+            "keuntungan toko hari ini berapa?": "angka", "penjualan bulan ini gimana": "angka", "besok mending ganti jualan apa?": "saran",
+            "minta halaman cetak dashboard penjualan": "cetak", "siapa yang lagi aktif pakai aldx?": "aktif",
+            "buatkan dashboard dari penjualan dan cabang": "buat", "aduh pusing gw": "bingung", "buatkan dashboard dari dataset latihan_penjualan": "buat",
+            "penjualan per cabang tahun ini?": None, "bagaimana cara membuat dashboard?": None,
+            "kenapa penjualan turun bulan ini?": None, "jelaskan lebih dalam yang tampil di layar ini": None,
+            "hapus filter cabang di dashboard ini": None, "bagaimana cara ganti password?": None,
+        }
+        salah = {k: (layar.niat(k), v) for k, v in kasus.items() if layar.niat(k) != v}
+        assert not salah, salah
+        t = layar.tabel_layar({"judul": "x", "kolom": ["cabang", "total"], "baris": [["A", "1.500"], ["B", "500"]]})
+        assert t["dimensi"] == ["cabang"] and t["baris"][0]["total"] == 1500, t
+        assert "Paling tinggi **A**" in " ".join(layar.poin(t))
+        assert any(a == "/dashboard/list/" for _, a in layar._menu())
+        return f"{len(kasus)} prompt"
+
     @uji("Cangkang", "Rel tujuan: penanda halaman, tab tujuan, pengalih klasik, CSS rel & ponsel tetap laci")
     def _():
         from pathlib import Path as _P

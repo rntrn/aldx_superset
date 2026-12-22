@@ -25,7 +25,7 @@ from typing import Any, Callable
 
 from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, Text
 
-from sps_ai import alat, auto, llm, niat, peran as P, rencana, rute, wawasan
+from sps_ai import alat, auto, layar, llm, niat, peran as P, rencana, rute, wawasan
 from sps_ai.pengaturan import ModelAI, Pengaturan
 
 log = logging.getLogger(__name__)
@@ -44,6 +44,15 @@ def bersihkan_konteks(k) -> dict | None:
     objek = k.get("objek")
     if isinstance(objek, dict) and objek.get("jenis"):
         bersih["objek"] = {"jenis": rapi(objek["jenis"], 30), "nama": rapi(objek.get("nama"), 80)}
+    lembar = k.get("lembar")                  # spesifikasi Studio Visual yang sedang disusun (divalidasi dari_dict)
+    if isinstance(lembar, dict) and len(json.dumps(lembar, default=str)) <= 8000:
+        bersih["lembar"] = lembar
+    tabel = k.get("tabel")                    # tabel yang tampil di halaman aktif (jalur cepat, layar.py)
+    if isinstance(tabel, list):
+        bersih["tabel"] = [{"judul": rapi(x.get("judul"), 60), "kolom": [rapi(c, 60) for c in x["kolom"][:12]],
+                            "baris": [[rapi(v, 60) for v in b[:12]] for b in x["baris"][:100] if isinstance(b, list)]}
+                           for x in tabel[:3] if isinstance(x, dict) and isinstance(x.get("kolom"), list)
+                           and isinstance(x.get("baris"), list)]
     daftar = k.get("filter")
     if isinstance(daftar, list):
         filter_ = [{"kolom": rapi(f["kolom"], 80), "nilai": rapi(f.get("nilai"), 120)}
@@ -94,14 +103,15 @@ def _sistem(peran: P.Peran | None = None, konteks: dict | None = None, bahasa: s
         tentang = rute.tentang(alamat, bahasa)
         if tentang:
             teks += "\n" + tentang
-        rinci = wawasan.konteks_halaman(alamat, dengan_data=boleh_data) if peta else ""
+        kerja = layar.teks_model(konteks, boleh_data) if peta else ""
+        rinci = kerja or (wawasan.konteks_halaman(alamat, dengan_data=boleh_data) if peta else "")
         if rinci:
             teks += "\n" + rinci
-        layar = str(konteks.get("teks") or "").strip()
-        if layar and boleh_data:
+        tampak = str(konteks.get("teks") or "").strip()
+        if tampak and boleh_data:
             # Halaman dashboard/chart sudah dijelaskan lengkap di atas; teks layar cukup sedikit.
             teks += ("\nTeks yang tampil di layar pengguna (potongan):\n\"\"\"\n"
-                     + layar[:800 if rinci else 2000] + "\n\"\"\"")
+                     + tampak[:800 if rinci else 2000] + "\n\"\"\"")
     batas = ""
     if "buat_chart" not in peran.alat:
         batas = ("\nPeran ini TIDAK bisa membuat chart atau dashboard. Bila pengguna memintanya, katakan terus terang dan "
@@ -119,6 +129,10 @@ Sikap: pendengar yang baik.
 - Jangan menggurui, menambah hal yang tidak ditanya, atau menyalahkan pengguna.
 - Jangan menanyakan lagi hal yang sudah dikatakan dalam percakapan ini.
 - Jangan mengaku sebagai manusia.
+
+Gaya bicara (saat menjawab dalam Bahasa Indonesia): santai dan hangat seperti teman sekantor. Sapa diri "aku", sapa
+pengguna "kamu"; kalimat pendek, boleh "nih", "ya", "aja". Kalau pengguna memakai "saya/Anda" atau minta resmi, ikuti.
+Paham bahasa gaul, singkatan, dan salah ketik. Angka, nama, dan peringatan tetap ditulis tepat.
 
 Aturan umum:
 - Jawab hanya dari hasil alat & pengetahuan umum; jangan mengarang angka, nama tabel, atau pengaturan.
@@ -466,6 +480,13 @@ def jawab(riwayat: list[dict], model: ModelAI, atur: Pengaturan, username: str, 
             return {"jawaban": jawaban_niat(langsung, list(peristiwa)),
                     "peristiwa": [p for p in peristiwa if p.get("tipe") != "teks"],
                     "status": "ok", "peran": peran.id, "model": model.id, "lanjutan": []}
+    if bahasa == "id" and not llm.sedang_pikir():
+        pertama = not any(p["role"] == "assistant" for p in pesan)
+        h = _jawab_cepat(pertanyaan, konteks, peristiwa, "buat_dashboard" in peran.alat, pertama)
+        if h is not None:
+            _catat(username, "tanpa-model", f"[{peran.perintah}] {pertanyaan}", ["cepat"], "ok", mulai)
+            return {"jawaban": h[0], "peristiwa": list(peristiwa), "status": "ok", "peran": peran.id,
+                    "model": model.id, "lanjutan": h[1]}
     tenggat = mulai + (batas or batas_total())  # bawaan: selesai SEBELUM server web memutus permintaan
     try:
         putaran = 0                                 # jawaban model yang berhasil; pengalihan model tidak dihitung
@@ -550,7 +571,8 @@ def jawab(riwayat: list[dict], model: ModelAI, atur: Pengaturan, username: str, 
         jawaban = catatan_model + jawaban
     jawaban = samarkan_rahasia(jawaban, atur)
     return {"jawaban": jawaban, "peristiwa": list(peristiwa), "status": status, "peran": peran.id,
-            "model": model.id, "lanjutan": lanjutan(dipakai, list(peristiwa), status, peran.alat)}
+            "model": model.id, "lanjutan": lanjutan(dipakai, list(peristiwa), status, peran.alat) if status == "ok"
+            else ["Analisa halaman ini", "Dashboard apa yang terakhir saya kerjakan?", "Kamu bisa apa?"]}
 
 
 def _jawab_niat(pertanyaan: str, username: str, konteks: dict | None, peristiwa: list) -> str | None:
@@ -573,6 +595,28 @@ def _jawab_niat(pertanyaan: str, username: str, konteks: dict | None, peristiwa:
         db.session.rollback()
         peristiwa.append({"tipe": "teks", "teks": str(e)})
         return "ditolak"
+
+
+def _jawab_cepat(pertanyaan: str, konteks: dict | None, peristiwa: list, boleh_buat: bool, pertama: bool = False):
+    """Analisis layar / dashboard otomatis tanpa model (layar.py). None = diteruskan ke model AI."""
+    from superset import db
+    from superset.exceptions import SupersetException
+    try:
+        h = layar.cepat(pertanyaan, konteks, peristiwa.append, boleh_buat)
+        if h is None and pertama and not niat.baca(pertanyaan):
+            h = layar.singkat(pertanyaan, peristiwa.append)
+        return h
+    except (alat.IzinDitolak, alat.InputSalah, LookupError) as e:
+        db.session.rollback()
+        return str(e), []
+    except SupersetException:                 # galat kueri: pesan SQL mentah tidak berguna bagi pengguna
+        db.session.rollback()
+        log.exception("ALDx AI: jalur cepat gagal mengambil data")
+        return "Aduh, datanya gagal aku ambil. Coba lagi sebentar, atau buka datasetnya dulu lalu tanya lagi.", []
+    except Exception:  # noqa: BLE001 - jalur cepat gagal: biarkan model mencoba
+        db.session.rollback()
+        log.exception("ALDx AI: jalur cepat gagal")
+        return None
 
 
 def jawaban_niat(status: str, peristiwa: list[dict]) -> str:
