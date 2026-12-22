@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.30 | **Pikir mendalam**: sakelar di panel ald agar model lokal berpikir dulu (bawaan mati) |
 | 2026.12.19.29 | **Temuan uji dirapikan**: pesan akses yang jelas, menu Asisten sesuai izin, usulan cepat di Studio Bebas |
 | 2026.12.19.28 | Urutan tab Analisis, nomor langkah, petunjuk halaman ALDx, ald per menu |
 | 2026.12.19.27 | **ald lancar**: Batal berlaku seketika dan bisa diketik; pertanyaan berikutnya antre, tidak ditolak; model lokal menjawab tanpa mode pikir sehingga jauh lebih cepat |
@@ -85,6 +86,10 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.30 · Pilihan Pikir mendalam
+
+- Panel ald punya sakelar "Pikir mendalam". Bawaannya mati agar jawaban cepat; bila dinyalakan, model lokal berpikir dulu dan jauh lebih lama.
 
 ## 2026.12.19.29 · Temuan uji dirapikan
 

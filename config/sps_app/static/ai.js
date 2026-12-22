@@ -541,7 +541,7 @@
     sibuk = true;
     try {
       const isi = JSON.stringify({riwayat, model: $("#modelAi").value, peran: peranAktif, konteks: konteksHalaman(),
-                                  peran_terakhir: riwayat.peranDipakai || ""});
+                                  pikir: $("#pikirAi").checked, peran_terakhir: riwayat.peranDipakai || ""});
       const j = await tanyaLatar(isi, tunggu) || await tanyaLangsung(isi);
       tunggu.remove();
       const wadah = gelembung("ai", "");

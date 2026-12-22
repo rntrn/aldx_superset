@@ -208,12 +208,15 @@ def api_chat_mulai():
     konteks = agen.bersihkan_konteks(d.get("konteks"))
     (p, alasan), riwayat = _peran_untuk(d, konteks), d.get("riwayat") or []
     bahasa, username = bahasa_aktif(), g.user.username
+    pikir = d.get("pikir") is True
 
     def kerja(kemajuan, dibatalkan):
         if alasan is not None:              # langsung tampil di progres: agent mana yang bekerja
             kemajuan({"tipe": "langkah", "teks": f"Orchestrator: {p.perintah} ({alasan})"})
-        return _tandai(agen.jawab(riwayat, model, atur, username, p, konteks, bahasa,
-                                  kemajuan=kemajuan, dibatalkan=dibatalkan, batas=atur.batas_latar), alasan)
+        from sps_ai import llm
+        with llm.mode_pikir(pikir):
+            return _tandai(agen.jawab(riwayat, model, atur, username, p, konteks, bahasa,
+                                      kemajuan=kemajuan, dibatalkan=dibatalkan, batas=atur.batas_latar), alasan)
     try:
         return jsonify(id=latar.mulai(current_app._get_current_object(), g.user.id, username, kerja))
     except ValueError as e:

@@ -90,6 +90,16 @@ def bisa_dibatalkan(sinyal: threading.Event):
         _utas.batal = None
 
 
+@contextlib.contextmanager
+def mode_pikir(aktif: bool):
+    """Selama blok ini, model lokal boleh "berpikir" dulu (pengguna memilihnya: lebih lama, lebih teliti)."""
+    _utas.pikir = aktif
+    try:
+        yield
+    finally:
+        _utas.pikir = False
+
+
 class _Jawaban:
     def __init__(self, status_code: int, text: str):
         self.status_code, self.text = status_code, text
@@ -308,7 +318,7 @@ def _chat_sekali(model: ModelAI, pesan: list[dict], alat: list[dict], batas_deti
     verify: Any = os.environ.get("AI_CA_BUNDLE") or True
     try:
         # Model lokal "berpikir" bisa menghabiskan seluruh waktu tanpa menjawab (diukur: 188 dtk vs 22 dtk).
-        if not model.api_key and model.base_url not in _TANPA_EFFORT:
+        if not model.api_key and model.base_url not in _TANPA_EFFORT and not getattr(_utas, "pikir", False):
             body["reasoning_effort"] = "none"
         r = _post(model, body, headers, batas_detik, verify)
         if r.status_code in (400, 422) and "reasoning_effort" in body and "reasoning" in r.text.lower():
