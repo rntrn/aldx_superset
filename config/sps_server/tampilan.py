@@ -44,7 +44,7 @@ def _khusus_admin(halaman: bool = False):
             except Exception as exc:  # noqa: BLE001
                 db.session.rollback()
                 log.exception("ALDx server: galat halaman")
-                return jsonify(error=f"Terjadi kesalahan: {exc}"), 500
+                return jsonify(error=f"Terjadi kesalahan di server ({type(exc).__name__}). Coba lagi; bila berulang, hubungi admin."), 500
         return bungkus
     return dekor
 

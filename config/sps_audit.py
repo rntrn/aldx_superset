@@ -130,11 +130,12 @@ def daftar(batas: int = 300, kelompok: str = "", cari: str = "", hari: int = 0) 
 
 
 def ke_csv(baris: list[dict]) -> str:
+    from sps_csv import aman
     keluar = io.StringIO()
     w = csv.writer(keluar, delimiter=";")
     w.writerow(["Waktu", "Oleh", "Alamat IP", "Kelompok", "Aksi", "Objek", "Rincian"])
     for r in baris:
-        w.writerow([r["waktu"], r["oleh"], r["alamat"], r["kelompok_label"], r["aksi"], r["objek"], r["rincian"] or ""])
+        w.writerow([aman(x) for x in (r["waktu"], r["oleh"], r["alamat"], r["kelompok_label"], r["aksi"], r["objek"], r["rincian"] or "")])
     return "﻿" + keluar.getvalue()          # BOM: Excel membaca UTF-8 dengan benar
 
 

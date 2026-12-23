@@ -59,6 +59,9 @@ def buat_xlsx(judul: str, kolom: list, baris: list[list]) -> io.BytesIO:
     ws.append([f"Diekspor {datetime.now():%d-%m-%Y %H:%M}"])
     ws["A2"].font = Font(italic=True, color="6A7486")
     ws.append([str(k) for k in kolom])
+    for sel in [*ws[1], *ws[3]]:
+        if sel.data_type == "f":
+            sel.data_type = "s"
     for sel in ws[3]:
         sel.font = Font(bold=True, color="FFFFFF")
         sel.fill = PatternFill("solid", fgColor="1E2A44")
@@ -67,6 +70,9 @@ def buat_xlsx(judul: str, kolom: list, baris: list[list]) -> io.BytesIO:
     for b in baris:
         isi = [angka(v) for v in b]
         ws.append(isi)
+        for sel in ws[ws.max_row]:
+            if sel.data_type == "f":                       # teks data berawalan "=" bukan rumus
+                sel.data_type = "s"
         for i, v in enumerate(isi[:len(lebar)]):
             lebar[i] = max(lebar[i], min(60, len(str(v))))
     for i, w in enumerate(lebar, 1):

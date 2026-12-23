@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sps_csv
 import base64
 import binascii
 from pathlib import Path
@@ -233,7 +234,7 @@ def api_latih():
     r = model.jalankan(df, str(d.get("algoritme") or ""), target, fitur, int(d["k"]) if str(d.get("k", "")).isdigit() else 5)
     hasil = r.pop("hasil")
     ringkasan = r.pop("ringkasan")
-    return jsonify(**r, contoh=_tabel(hasil), csv=hasil.to_csv(index=False),
+    return jsonify(**r, contoh=_tabel(hasil), csv=sps_csv.aman_df(hasil).to_csv(index=False),
                    ringkasan=None if ringkasan is None else _tabel(ringkasan), baris_dibaca=len(df), batas_baris=MAKS_BARIS)
 
 

@@ -51,6 +51,15 @@ def _access(path: Path) -> dict[str, Pembaca]:
     return {t: (lambda t=t: baca(t)) for t in nama}
 
 
+def _kutip(nama: str) -> str:
+    """Nama tabel berasal dari berkas unggahan: kutip agar tidak bisa menyisipkan SQL."""
+    return '"' + str(nama).replace('"', '""') + '"'
+
+
+# Berkas unggahan bisa memuat VIEW yang membaca berkas server (read_text, read_csv, ...), jadi akses luar dimatikan.
+AMAN_DUCKDB = {"enable_external_access": False, "autoinstall_known_extensions": False, "autoload_known_extensions": False}
+
+
 def _sqlite(path: Path) -> dict[str, Pembaca]:
     with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as c:
         nama = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type IN ('table','view') "
@@ -59,7 +68,7 @@ def _sqlite(path: Path) -> dict[str, Pembaca]:
     def baca(t):
         c = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
         try:
-            yield from pd.read_sql(f'SELECT * FROM "{t}"', c, chunksize=POTONGAN)
+            yield from pd.read_sql(f"SELECT * FROM {_kutip(t)}", c, chunksize=POTONGAN)
         finally:
             c.close()
     return {t: (lambda t=t: baca(t)) for t in nama}
@@ -67,13 +76,13 @@ def _sqlite(path: Path) -> dict[str, Pembaca]:
 
 def _duckdb(path: Path) -> dict[str, Pembaca]:
     import duckdb
-    with duckdb.connect(str(path), read_only=True) as c:
+    with duckdb.connect(str(path), read_only=True, config=AMAN_DUCKDB) as c:
         nama = [r[0] for r in c.execute("SELECT table_name FROM information_schema.tables "
                                         "WHERE table_schema = 'main' ORDER BY 1").fetchall()]
 
     def baca(t):
-        with duckdb.connect(str(path), read_only=True) as c:
-            yield c.execute(f'SELECT * FROM "{t}"').df()
+        with duckdb.connect(str(path), read_only=True, config=AMAN_DUCKDB) as c:
+            yield c.execute(f"SELECT * FROM {_kutip(t)}").df()
     return {t: (lambda t=t: baca(t)) for t in nama}
 
 

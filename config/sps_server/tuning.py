@@ -32,7 +32,7 @@ from sps_server.skema import AUTO
 
 MB_PER_PROSES_WEB = 700
 MB_PER_PROSES_WORKER = 450
-MB_BEAT = 256
+MB_BEAT = 384
 CGROUP = Path("/sys/fs/cgroup")
 
 

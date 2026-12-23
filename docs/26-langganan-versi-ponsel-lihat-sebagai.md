@@ -57,6 +57,8 @@ atas data itu. Tugas dijalankan backgrounder (antrean *laporan*).
 
 ## 2. Riwayat versi dashboard
 
+Bila halaman Riwayat versi atau Tata letak ponsel dibuka tanpa memilih dashboard, tampil daftar dashboard untuk dipilih.
+
 Setiap kali dashboard disimpan (tata letak, properti, filter, warna), **versi sebelumnya** dicatat otomatis.
 
 1. Buka dashboard → menu **⋯** (kanan atas) › **Riwayat versi**.

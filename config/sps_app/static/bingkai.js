@@ -175,6 +175,8 @@
       html.sps-bingkai .dashboard .grid-row{flex-direction:column!important;flex-wrap:nowrap!important}
       html.sps-bingkai .dashboard .grid-row > *{width:100%!important;max-width:100%!important;margin-right:0!important}
       html.sps-bingkai .dashboard .grid-row .resizable-container{width:100%!important;max-width:100%!important}
+      html.sps-bingkai [data-test="filter-bar"] > div{flex-wrap:wrap;row-gap:8px}   /* tombol Terapkan tidak tertimpa */
+      html.sps-bingkai [data-test="filter-bar"] > div > div:not([data-test]){min-width:220px}
     }`;
   document.head.appendChild(gaya);
 
@@ -475,7 +477,12 @@
   let idDatasetAwal = new URLSearchParams(location.search).get("datasource_id") || new URLSearchParams(location.search).get("dataset");
   function petunjuk() {
     const lama = document.getElementById("spsPetunjuk"); if (lama) lama.remove();
-    const p = PETUNJUK.find(x => x.pola.test(location.pathname));
+    const prep = /^\/studio\//.test(location.pathname) && new URLSearchParams(location.search).get("tab") === "prep";
+    const p = prep ? {kunci: "prep", aksi: "panduan", teks: {
+      id: "Persiapan data: pilih data asal, tambah langkah (bersihkan, gabung, hitung), lalu Simpan sebagai dataset.",
+      en: "Data preparation: pick a source, add steps (clean, join, calculate), then save it as a dataset.",
+      ja: "データ準備：元データを選び、ステップ（整形・結合・計算）を追加して、データセットとして保存します。"}}
+      : PETUNJUK.find(x => x.pola.test(location.pathname));
     if (!p) return;
     try { if (localStorage.getItem("sps_petunjuk_" + p.kunci) === "tutup") return; } catch (e) { /* mode privat */ }
     const id = /^\d+$/.test(idDatasetAwal || "") ? idDatasetAwal : "";

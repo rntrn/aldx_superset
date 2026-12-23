@@ -51,7 +51,18 @@ button.utama{background:var(--navy);color:#fff}button:disabled{opacity:.4;cursor
       || '<p class="redup">Dashboard ini belum punya chart.</p>';
     document.querySelectorAll("button, input").forEach(x => { if (!D.boleh_ubah) x.disabled = true; });
   }
+  async function pilihDashboard(tujuan) {
+    $("#judul").textContent = "Pilih dashboard";
+    document.querySelectorAll(".aksi, #tabel, #daftar").forEach(x => { x.hidden = true; });
+    const r = await fetch("/api/v1/dashboard/?q=(page_size:100,order_column:changed_on_delta_humanized,order_direction:desc)", {credentials: "same-origin"});
+    const d = await r.json().catch(() => ({}));
+    const kotak = document.createElement("div"); kotak.id = "pilih";
+    kotak.innerHTML = (d.result || []).map(x => `<p><a href="${tujuan}?id=${x.id}">${String(x.dashboard_title).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]))}</a></p>`).join("")
+      || "<p>Belum ada dashboard.</p>";
+    $("#judul").after(kotak);
+  }
   async function muat() {
+    if (!id) return pilihDashboard("/ponsel-dashboard/");
     const r = await fetch(`/ponsel-dashboard/api/${encodeURIComponent(id)}`, {credentials: "same-origin"});
     D = await r.json().catch(() => ({}));
     if (!r.ok) { $("#judul").textContent = D.error || "Gagal memuat"; return; }

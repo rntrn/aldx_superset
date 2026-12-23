@@ -17,6 +17,11 @@
 #  Node tambahan (scale-out): docker-compose.node.yml + scripts\gabung-node.ps1
 # =============================================================================
 
+# Log container dibatasi (5 berkas x 10 MB per container) agar disk tidak penuh pelan-pelan.
+x-log: &log
+  driver: json-file
+  options: {max-size: "10m", max-file: "5"}
+
 x-superset: &superset
   build:
     context: ./docker
@@ -42,6 +47,7 @@ x-superset: &superset
     # Agar container bisa menjangkau Ollama/LM Studio di Windows.
     - "host.docker.internal:host-gateway"
   restart: unless-stopped
+  logging: *log
 
 x-superset-env: &superset-env
   SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
@@ -73,6 +79,7 @@ services:
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
     restart: unless-stopped
+    logging: *log
 
   metadb:
     # PostgreSQL: database metadata yang direkomendasikan resmi Superset (ringan & cepat).
@@ -103,6 +110,7 @@ services:
       start_period: 20s
       retries: 10
     restart: unless-stopped
+    logging: *log
 
   # Hanya untuk PINDAH dari versi lama (metadata MariaDB). Tidak menyala kecuali
   # dipanggil scripts\pindah-metadata.ps1 (profil "pindah"). Data lama tidak diubah.
@@ -155,6 +163,7 @@ services:
       start_period: 30s
       retries: 10
     restart: unless-stopped
+    logging: *log
 
   superset:
     <<: *superset
@@ -230,6 +239,7 @@ services:
     healthcheck:
       disable: true
     restart: unless-stopped
+    logging: *log
 
   superset-beat:
     <<: *superset
@@ -245,7 +255,7 @@ services:
     environment:
       <<: *superset-env
       NODE_LAYANAN: beat
-    mem_limit: ${BEAT_MEM:-256m}
+    mem_limit: ${BEAT_MEM:-384m}
     depends_on:
       redis:
         condition: service_healthy
@@ -267,6 +277,7 @@ services:
     depends_on:
       - superset
     restart: unless-stopped
+    logging: *log
 
 volumes:
   # Antrean skrip Lab ML.

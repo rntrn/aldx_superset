@@ -9,6 +9,7 @@ pemanggil (tampilan.py) sehingga izin dataset & RLS pengguna berlaku. Benih acak
 
 from __future__ import annotations
 
+import sps_csv
 from decimal import Decimal
 
 import numpy as np
@@ -491,7 +492,7 @@ def jalankan(graf, baca, penilai: dict | None = None) -> dict:
             if penilai is not None:
                 penilai.update(nilai=nilai, apa="kelompok" if n["jenis"] == "klaster" else "anomali", metrik={})
             hasil["tanpa_target"].append(ringkas)
-            hasil["csv"] = semua.to_csv(index=False)
+            hasil["csv"] = sps_csv.aman_df(semua).to_csv(index=False)
 
     model = [n for n in node.values() if n["jenis"] == "model"]
     if len(model) > MAKS_MODEL:
@@ -529,7 +530,7 @@ def jalankan(graf, baca, penilai: dict | None = None) -> dict:
                 data["keyakinan"] = np.round(pipa.predict_proba(data[t["fitur"]]).max(axis=1), 4)
             hasil["prediksi"] = {"id": pred["id"], "contoh": tabel(data, 50),
                                  "catatan": "Dihitung dengan model terbaik untuk semua baris, termasuk baris latih."}
-            hasil["csv"] = data.to_csv(index=False)
+            hasil["csv"] = sps_csv.aman_df(data).to_csv(index=False)
     elif not hasil["tanpa_target"]:
         hasil["hanya_data"] = True
     return hasil

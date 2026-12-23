@@ -93,16 +93,22 @@ def api_skema(db_id: int):
         return jsonify(error=koneksi.pesan_galat(exc)), 400
 
 
+def _isian(d: dict) -> dict:
+    """Isian formulir koneksi; bentuk lain dianggap kosong (lalu ditolak validasi isian wajib)."""
+    isian = d.get("isian")
+    return isian if isinstance(isian, dict) else {}
+
+
 @bp.route("/api/uji", methods=["POST"])
 @_khusus_admin()
 def api_uji():
     d = _data()
     try:
-        return jsonify(koneksi.uji(d.get("jenis", ""), d.get("isian") or {}))
+        return jsonify(koneksi.uji(d.get("jenis", ""), _isian(d)))
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001 - pesan driver diteruskan apa adanya (tanpa password)
-        return jsonify(ok=False, error=koneksi.petunjuk_alamat(d.get("isian") or {}) + koneksi.pesan_galat(exc)), 400
+        return jsonify(ok=False, error=koneksi.petunjuk_alamat(_isian(d)) + koneksi.pesan_galat(exc)), 400
 
 
 @bp.route("/api/simpan", methods=["POST"])
@@ -110,13 +116,13 @@ def api_uji():
 def api_simpan():
     d = _data()
     try:
-        hasil = koneksi.simpan(d.get("jenis", ""), d.get("isian") or {}, d.get("nama", ""), d.get("skema") or [])
+        hasil = koneksi.simpan(d.get("jenis", ""), _isian(d), d.get("nama", ""), d.get("skema") or [])
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001
         from superset import db
         db.session.rollback()
-        return jsonify(ok=False, error=koneksi.petunjuk_alamat(d.get("isian") or {}) + koneksi.pesan_galat(exc)), 400
+        return jsonify(ok=False, error=koneksi.petunjuk_alamat(_isian(d)) + koneksi.pesan_galat(exc)), 400
     log.info("ALDx hubungkan: koneksi '%s' dibuat oleh %s", hasil["nama"], g.user.username)
     return jsonify(hasil)
 
