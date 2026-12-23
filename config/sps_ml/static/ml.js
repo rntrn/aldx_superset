@@ -7,7 +7,7 @@
                   r: 'data <- read.csv("data.csv")\nprint(summary(data))\nwrite.csv(head(data, 100), "hasil.csv", row.names = FALSE)\n'};
   const NAMA = {R2: "R² (0–1, makin besar makin baik)", galat_rata2: "Rata-rata meleset", galat_bila_tebak_rata2: "Meleset bila tebak rata-rata",
                 akurasi: "Tebakan benar", akurasi_bila_tebak_terbanyak: "Benar bila tebak yang terbanyak", baris_latih: "Baris latih",
-                baris_uji: "Baris uji", jumlah_kelompok: "Kelompok", baris: "Baris"};
+                baris_uji: "Baris uji", jumlah_kelompok: "Kelompok", baris: "Baris", baris_tidak_lazim: "Baris tidak lazim", siluet: "Siluet (1 = terpisah jelas)"};
   let awal = null, tab = "alur", csv = "";
 
   function kolom() { return (awal.dataset.find(d => String(d.id) === $("#dataset").value) || {kolom: []}).kolom; }
@@ -22,9 +22,9 @@
     $("#hasil").hidden = tab === "alur";
     document.querySelectorAll(".hanya-model").forEach(e => { e.hidden = tab !== "model"; });
     document.querySelectorAll(".hanya-skrip").forEach(e => { e.hidden = tab !== "skrip"; });
-    const km = $("#algoritme").value === "kmeans";
-    $("#labelTarget").hidden = km;
-    $("#labelK").hidden = !(km || $("#algoritme").value === "knn");
+    const c = $("#algoritme").value;
+    $("#labelTarget").hidden = c[0] !== "m";
+    $("#labelK").hidden = !(c[0] === "k" && c !== "k:dbscan" || c === "m:knn");
     const s = awal.skrip, r = $("#bahasa").value === "r";
     let pesan = "";
     if (tab === "skrip") pesan = !s.boleh ? "Skrip dimatikan atau peran Anda belum diizinkan. Superadmin menyalakannya di Pusat Kendali."
@@ -38,7 +38,7 @@
 
   async function jalankan() {
     const isi = tab === "model"
-      ? {dataset_id: $("#dataset").value, algoritme: $("#algoritme").value, target: $("#algoritme").value === "kmeans" ? "" : $("#target").value,
+      ? {dataset_id: $("#dataset").value, algoritme: $("#algoritme").value, target: $("#algoritme").value[0] === "m" ? $("#target").value : "",
          fitur: [...document.querySelectorAll("#fitur input:checked")].map(c => c.value), k: $("#k").value}
       : {dataset_id: $("#dataset").value, bahasa: $("#bahasa").value, kode: $("#kode").value};
     $("#jalankan").disabled = true; $("#pesan").textContent = ""; $("#hasil").innerHTML = `<div class="kosong">Menghitung...</div>`;
@@ -80,7 +80,10 @@
   fetch("/ml/api/awal", {credentials: "same-origin"}).then(r => r.json()).then(d => {
     awal = d;
     $("#dataset").innerHTML = d.dataset.map(x => `<option value="${x.id}">${esc(x.nama)}</option>`).join("");
-    $("#algoritme").innerHTML = Object.entries(d.algoritme).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+    const grup = (label, awalan, isi) => `<optgroup label="${label}">${isi.map(([k, v]) => `<option value="${awalan}:${k}">${esc(v)}</option>`).join("")}</optgroup>`;
+    $("#algoritme").innerHTML = grup("Menebak (angka atau kategori)", "m", Object.entries(d.model_alur).map(([k, v]) =>
+        [k, v.nama + (v.tugas.length > 1 ? "" : v.tugas[0] === "regresi" ? " (angka)" : " (kategori)")])) +
+      grup("Mengelompokkan", "k", Object.entries(d.klaster)) + grup("Mencari data tidak lazim", "a", Object.entries(d.anomali));
     $("#kode").value = CONTOH.python; isiKolom(); aturTampilan();
   }).catch(() => { $("#pesan").textContent = "Gagal memuat."; });
 })();

@@ -368,6 +368,16 @@ Panduan: [docs/28 · Sambungkan Asisten AI](docs/28-sambungkan-asisten-ai.md) ·
 Permintaan yang polanya jelas (analisa layar, omzet, saran jualan, cari, cetak, buat dashboard) dijawab **seketika tanpa
 model**; Superadmin mengaturnya lewat *Pusat Kendali › Asisten AI › Jawaban berpola*.
 
+## Perintah siap pakai
+
+Server diurus dari PowerShell di folder ALDx dengan `.\aldx`:
+
+```powershell
+.\aldx periksa
+```
+
+Pengguna menekan **Ctrl+K** di aplikasi. Daftar lengkap dan tutorial: [docs/43-perintah.md](docs/43-perintah.md).
+
 ## Belajar ALDx per level
 
 Setiap level punya **tutorial bergambar** (untuk peserta), **bahan ajar** (untuk pengajar: rencana sesi, latihan, kunci jawaban, kuis),

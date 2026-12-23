@@ -252,3 +252,8 @@ Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
 - **Halaman masuk:** isi email atau nama pengguna dan password di kiri, lalu **Masuk**. Tombol **Lihat** menampilkan password.
 - **Layar tunggu** dengan batang bergerak berarti halaman sedang dimuat; tidak perlu mengeklik ulang.
 - Menu yang sedang dibuka ditandai kotak gelap di sisi kiri.
+
+## Perintah cepat (Ctrl+K)
+
+Tekan **Ctrl+K**, ketik `perintah`, lalu pilih yang dibutuhkan. Daftarnya ada di
+[43 · Perintah siap pakai](../43-perintah.md#4-untuk-pengguna-ctrlk).

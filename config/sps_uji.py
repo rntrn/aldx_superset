@@ -2545,19 +2545,26 @@ def jalankan_semua() -> None:
         df["kelas"] = np.where(df["a"].fillna(0) + (df["b"] == "x") > 0.5, "tinggi", "rendah")
         n = lambda i, j, **a: {"id": i, "jenis": j, "atur": a}
         dasar = [n("d", "data", dataset_id=1), n("k", "kolom", target="kelas", fitur=["a", "b", "c"]), n("g", "bagi", lipat=3)]
-        model = [n(m, "model", algoritme=m) for m in alur.MODEL]
+        model = [n(m, "model", algoritme=m) for m in alur.MODEL if "klasifikasi" in alur.MODEL[m][1]]
         graf = {"node": dasar + model + [n("p", "prediksi")], "sisi": [["d", "k"], ["k", "g"]]
-                + [["g", m["id"]] for m in model[:8]] + [[model[0]["id"], "p"]]}
+                + [["g", m["id"]] for m in model] + [[model[0]["id"], "p"]]}
         h = alur.jalankan(graf, lambda i, maks: df)
         t = h["terawasi"]
-        if len(t["model"]) != len(alur.MODEL) or max(m["metrik"]["akurasi"] for m in t["model"]) < 0.8 or "keyakinan" not in h["csv"]:
+        if len(t["model"]) != len(model) or max(m["metrik"]["akurasi"] for m in t["model"]) < 0.8 or "keyakinan" not in h["csv"]:
             raise RuntimeError(f"hasil klasifikasi tidak wajar: {[m['metrik'] for m in t['model']]}")
         reg = alur.jalankan({"node": [dasar[0], n("k", "kolom", target="c", fitur=["a", "b"]), n("m", "model", algoritme="hutan")],
                              "sisi": [["d", "k"], ["k", "m"]]}, lambda i, maks: df)
-        for jenis in ("klaster", "anomali"):
-            x = alur.jalankan({"node": [dasar[0], n("t", jenis, fitur=["a", "b", "c"])], "sisi": [["d", "t"]]}, lambda i, maks: df)
-            if not x["tanpa_target"][0]["sebar"]:
-                raise RuntimeError(jenis + " tanpa peta sebaran")
+        angka = [n(m, "model", algoritme=m) for m in alur.MODEL if "regresi" in alur.MODEL[m][1]]
+        semua = alur.jalankan({"node": [dasar[0], n("k", "kolom", target="c", fitur=["a", "b"]), *angka],
+                               "sisi": [["d", "k"]] + [["k", m["id"]] for m in angka]}, lambda i, maks: df)
+        if len(semua["terawasi"]["model"]) != len(angka):
+            raise RuntimeError("tidak semua model regresi jalan")
+        for jenis, cara in [("klaster", c) for c in alur.KLASTER] + [("anomali", c) for c in alur.ANOMALI]:
+            nilai: dict = {}
+            alur.jalankan({"node": [dasar[0], n("t", jenis, cara=cara, fitur=["a", "b", "c"])], "sisi": [["d", "t"]]},
+                          lambda i, maks: df, nilai)
+            if len(next(iter(nilai["nilai"](df.head(40)).values()))) != 40:
+                raise RuntimeError(f"{cara}: tidak bisa menilai data baru")
         for rusak in ({}, {"node": [], "sisi": []}, {"node": dasar, "sisi": [["d", "k"], ["k", "d"]]},
                       {"node": [dasar[0], model[0]], "sisi": [["d", model[0]["id"]]]}):
             try:

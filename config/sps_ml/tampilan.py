@@ -84,7 +84,8 @@ def api_awal():
     dataset = [{"id": t.id, "nama": t.table_name, "kolom": [c.column_name for c in t.columns]}
                for t in db.session.query(SqlaTable).order_by(SqlaTable.table_name).limit(500) if sm.can_access_datasource(t)]
     return jsonify(dataset=dataset, algoritme=model.ALGORITME, skrip={"boleh": boleh_skrip(), **pelari.keadaan()},
-                   model_alur={k: {"nama": v[0], "tugas": v[1]} for k, v in alur.MODEL.items()}, maks_baris=alur.MAKS_BARIS)
+                   model_alur={k: {"nama": v[0], "tugas": v[1]} for k, v in alur.MODEL.items()},
+                   klaster=alur.KLASTER, anomali=alur.ANOMALI, maks_baris=alur.MAKS_BARIS)
 
 
 @bp.route("/api/alur", methods=["POST"])
@@ -179,6 +180,42 @@ def api_tersimpan_ubah(nomor: int):
     return jsonify(ok=True)
 
 
+def _model_cepat(df, cara: str, target: str, fitur: list[str], k) -> dict:
+    """Model cepat = alur kanvas tiga kotak (data, kolom, model) sehingga hitungannya sama persis."""
+    import io
+
+    import pandas as pd
+
+    jenis, nama = {"m:": "model", "k:": "klaster", "a:": "anomali"}[cara[:2]], cara[2:]
+    simpul = {"id": "m", "jenis": jenis, "atur": {"algoritme": nama, "cara": nama, "fitur": fitur, "k": k, "tetangga": k}}
+    node = [{"id": "d", "jenis": "data", "atur": {}}, simpul]
+    sisi = [["d", "m"]]
+    if jenis == "model":
+        node += [{"id": "k", "jenis": "kolom", "atur": {"target": target, "fitur": fitur}}, {"id": "p", "jenis": "prediksi", "atur": {}}]
+        sisi = [["d", "k"], ["k", "m"], ["m", "p"]]
+    try:
+        h = alur.jalankan({"node": node, "sisi": sisi}, lambda *_: df)
+    except model.Salah:
+        raise
+    except (ValueError, TypeError, KeyError) as e:
+        raise model.Salah("Tidak bisa dihitung: " + str(e).splitlines()[0][:250]) from None
+    hasil = pd.read_csv(io.StringIO(h["csv"]))
+    keluar = {"csv": h["csv"], "contoh": _tabel(hasil), "ringkasan": None, "pengaruh": [],
+              "baris_dibaca": len(df), "batas_baris": MAKS_BARIS}
+    if jenis == "model":
+        t = h["terawasi"]
+        keluar.update(metrik={**t["model"][0]["metrik"], "baris_latih": t["baris_latih"], "baris_uji": t["baris_uji"]},
+                      pengaruh=t["pengaruh"], catatan=" ".join([t["banding"], *t["peringatan"]]))
+    else:
+        r = h["tanpa_target"][0]
+        angka = {"jumlah_kelompok": len(r["ringkasan"]["baris"])} if jenis == "klaster" else {"baris_tidak_lazim": r["anomali"]}
+        if "siluet" in r:
+            angka["siluet"] = r["siluet"]
+        keluar.update(metrik={**angka, "baris": len(df)}, catatan=" ".join(r["peringatan"]) or r["cara"],
+                      ringkasan=r["ringkasan"] if jenis == "klaster" else None)
+    return keluar
+
+
 @bp.route("/api/latih", methods=["POST"])
 def api_latih():
     d = request.get_json(silent=True)
@@ -190,6 +227,9 @@ def api_latih():
     if not fitur:
         raise model.Salah("Pilih minimal satu fitur.")
     df = baca(t, fitur + ([target] if target else []))
+    cara = str(d.get("algoritme") or "")
+    if cara[:2] in ("m:", "k:", "a:"):
+        return jsonify(_model_cepat(df, cara, target, fitur, d.get("k")))
     r = model.jalankan(df, str(d.get("algoritme") or ""), target, fitur, int(d["k"]) if str(d.get("k", "")).isdigit() else 5)
     hasil = r.pop("hasil")
     ringkasan = r.pop("ringkasan")

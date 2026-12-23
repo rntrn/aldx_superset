@@ -10,6 +10,20 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.43 · Perintah siap pakai, ML lebih lengkap
+
+- **`aldx`**: 54 perintah server dari PowerShell (status, cadangan, pengguna, konten, jadwal, pengaturan, pembaruan).
+  Panduan dan tutorial: [43](43-perintah.md).
+- **Ctrl+K** kini berisi perintah siap pakai untuk pengguna.
+- Lab ML: 37 contoh di **Galeri contoh**, lebih banyak model, pengelompokan, dan pendeteksi anomali (juga di Model
+  cepat), tampilan kanvas baru, dan **saklar ON/OFF latih ulang**.
+- Label kelompok di menu atas diberi warna.
+
+**Perlu dilakukan setelah memperbarui:** tidak ada selain menyalakan ulang (installer dan `aldx perbarui` sudah
+melakukannya).
+
+---
+
 ## Riwayat versi & rilis di GitHub
 
 Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.14`) yang menunjuk commit build-nya, berisi
@@ -18,6 +32,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.43 | **Perintah `aldx`** untuk server dan **Ctrl+K** untuk pengguna; contoh dan cara ML diperbanyak; saklar latih ulang |
 | 2026.12.19.42 | **Hasil ML jadi dataset**: seluruh baris (sampai 5 juta) dinilai; latih ulang harian/mingguan |
 | 2026.12.19.41 | **Kanvas alur ML**: susun model seperti Orange, bandingkan 7 algoritma, klaster, anomali, `.ald` |
 | 2026.12.19.40 | **Menu dirapikan**: semua alat pembuat di **Buat**, tab berkelompok; halaman yang dibuka langsung tetap bermenu |

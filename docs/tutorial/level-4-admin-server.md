@@ -327,3 +327,8 @@ Kunci jawaban: [bahan ajar Level 4](../bahan-ajar/level-4-admin-server.md#kunci-
 | Peran yang boleh menjalankan skrip | Admin |
 
 Wadah baru `sps_ml` (tanpa jaringan) dibuat oleh `docker compose up -d`. Lengkapnya: [modul 41](../41-berbagi-portal-login-ml.md).
+
+## Perintah `aldx`
+
+Status, cadangan, pengguna, dan pembaruan bisa dijalankan dengan satu perintah dari folder ALDx. Ikuti
+tutorialnya di [43 · Perintah siap pakai](../43-perintah.md).
