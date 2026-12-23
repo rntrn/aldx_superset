@@ -4,7 +4,7 @@ Fitur untuk mengelola dashboard yang sudah dipakai banyak orang.
 
 | Fitur | Siapa | Di mana |
 |---|---|---|
-| [Langganan laporan](#1-langganan-laporan) | Admin, Alpha | Dashboard & Story › **Langganan laporan** |
+| [Langganan laporan](#1-langganan-laporan) | Admin, Alpha | Dashboard › **Langganan laporan** |
 | [Riwayat versi dashboard](#2-riwayat-versi-dashboard) | semua melihat; pemilik/Admin memulihkan | menu **⋯** › **Riwayat versi** di kepala dashboard |
 | [Tata letak ponsel](#3-tata-letak-ponsel) | pemilik dashboard, Admin | menu **⋯** › **Tata ponsel** di kepala dashboard |
 | [Lihat sebagai…](#4-lihat-sebagai) | Admin | Kelola › **Lihat sebagai…** |
@@ -29,7 +29,7 @@ SMTP_MAIL_FROM=aldx@perusahaan.co.id
 
 Tanpa `SMTP_HOST`, laporan tetap terjadwal tetapi hanya dicatat di log (mode uji), tidak dikirim.
 
-**Membuat langganan:** Dashboard & Story › Langganan laporan › **+ Laporan** → pilih chart/dashboard, jadwal, penerima
+**Membuat langganan:** Dashboard › Langganan laporan › **+ Laporan** → pilih chart/dashboard, jadwal, penerima
 email, format.
 
 | Format | Butuh | Catatan |
@@ -39,7 +39,7 @@ email, format.
 
 ### 1b. Peringatan data
 
-Menu **Dashboard & Story › Peringatan data** → **+ Peringatan**: ALDx menjalankan sebuah kueri sesuai jadwal dan
+Menu **Dashboard › Peringatan data** → **+ Peringatan**: ALDx menjalankan sebuah kueri sesuai jadwal dan
 mengirim email **hanya bila syaratnya terpenuhi**.
 
 | Isian | Contoh |

@@ -195,7 +195,7 @@
 ## Fitur baru: Bagikan dan Lab ML
 
 - **Bagikan:** ikon rantai saat dashboard/story terbuka. Penerima bisa melihat datanya; periksa aturan baris dulu.
-- **Lab ML** (Analisis): regresi, pohon keputusan, k tetangga, k-means; skrip Python bila diizinkan.
+- **Lab ML** (Buat): regresi, pohon keputusan, k tetangga, k-means; skrip Python bila diizinkan.
 
 Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
 

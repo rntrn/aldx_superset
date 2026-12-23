@@ -72,6 +72,14 @@
   let induk;
   try { induk = window.parent !== window && window.parent.location.pathname.startsWith("/app") ? window.parent : null; }
   catch (e) { induk = null; }
+  // Halaman menu yang dibuka langsung (ketik alamat, bookmark, tab baru) dipindah ke cangkang agar menu & Beranda ada.
+  // Dikecualikan: sematan/standalone, mode aplikasi Ruang Kerja, dan peramban otomatis (laporan terjadwal & uji).
+  const HALAMAN_MENU = /^\/(saya|ml|studio|studio-bebas|kueri|sqllab|katalog|jejak-data|pusat-kendali|asisten|panduan|berkas|kesehatan-kueri|lihat-sebagai|ulasan\/moderasi|sematkan|ruang-kerja)\/?$|^\/(tablemodelview|dashboard|chart|savedqueryview|report|alert|rowlevelsecurity)\/list\/?$|^\/(users|roles)\/?$|^\/superset\/dashboard\/[^/]+\/?$|^\/explore\/?$|^\/(chart|dataset)\/add\/?$/;
+  if (!induk && window === window.top && !navigator.webdriver && HALAMAN_MENU.test(location.pathname)
+      && !/[?&](standalone|embed|klasik)/.test(location.search)) {
+    location.replace("/app/?p=" + encodeURIComponent(location.pathname + location.search + location.hash));
+    return;
+  }
   if (!induk || window.__spsBingkai) return;
   window.__spsBingkai = true;
 

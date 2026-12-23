@@ -54,7 +54,7 @@ Urutan Beranda mengikuti cara orang bekerja:
 
 ## 3b. Panduan di dalam aplikasi
 
-Menu **Asisten › Panduan** (`/panduan/`) menampilkan seluruh dokumentasi ini sebagai situs: sidebar per peran,
+Menu **Bantuan › Panduan** (`/panduan/`) menampilkan seluruh dokumentasi ini sebagai situs: sidebar per peran,
 **pencarian teks penuh** (tekan `/`), daftar isi halaman, tombol **Salin** di setiap perintah, gambar, dan unduhan PDF.
 Tanpa internet dan tanpa hosting terpisah: isinya dibaca langsung dari folder `docs` instalasi (mount hanya-baca),
 jadi selalu sama dengan versi yang terpasang.

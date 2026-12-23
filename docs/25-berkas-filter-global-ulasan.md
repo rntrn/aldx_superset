@@ -11,7 +11,7 @@ Tiga fitur untuk berbagi dan berkolaborasi:
 
 ## 1. Berkas .ald / .aldx
 
-Menu: **Dashboard & Story › Berkas .ald / .aldx** (`/berkas/`).
+Menu: **Dashboard › Berkas .ald / .aldx** (`/berkas/`).
 
 ![Ekspor](gambar/app/c1-berkas-ekspor.png)
 

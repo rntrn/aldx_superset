@@ -254,7 +254,7 @@ mis. *"tuliskan SQL total penjualan per bulan"*. Jawaban SQL punya tombol **Sali
 
 ## 12a. Menyimpan & berbagi sebagai berkas .ald / .aldx
 
-Menu **Dashboard & Story › Berkas .ald / .aldx**.
+Menu **Dashboard › Berkas .ald / .aldx**.
 
 ![Ekspor berkas](../gambar/app/c1-berkas-ekspor.png)
 
@@ -282,7 +282,7 @@ Detail: [docs/26](../26-langganan-versi-ponsel-lihat-sebagai.md).
 
 **Auto chart & dashboard** (menu *Asisten*): ALDx mempelajari data lalu mengusulkan chart berskor.
 
-1. Menu **Asisten › Auto chart & dashboard** → pilih **Dataset** (`latihan_penjualan`), **Fokus angka**, **Jumlah saran** (8).
+1. Menu **Buat › Auto chart & dashboard** → pilih **Dataset** (`latihan_penjualan`), **Fokus angka**, **Jumlah saran** (8).
 2. **Analisis dataset** → daftar saran dengan skor dan alasan (4 teratas sudah tercentang; judul bisa diubah).
 3. **Buat chart terpilih**, atau isi *Judul dashboard* lalu **Buat dashboard dari pilihan**. Buka hasilnya di Studio Visual.
 
@@ -297,7 +297,7 @@ Detail: [docs/23](../23-asisten-ai-peran-ahli.md).
 | | **Langganan laporan** | **Peringatan data** |
 |---|---|---|
 | Fungsi | kirim chart/dashboard lewat email **terjadwal** | email **hanya bila syarat angka terpenuhi** |
-| Menu | Dashboard & Story › **Langganan laporan** › **+ Laporan** | Dashboard & Story › **Peringatan data** › **+ Peringatan** |
+| Menu | Dashboard › **Langganan laporan** › **+ Laporan** | Dashboard › **Peringatan data** › **+ Peringatan** |
 | Isi | pilih chart/dashboard, jadwal, penerima, format (CSV/teks langsung; PNG/PDF butuh peramban di image) | database + **SQL yang menghasilkan satu angka**, syarat (mis. `>` 600 miliar), jadwal, masa tenang |
 | Contoh | dashboard penjualan tiap Senin 07.00 | `SELECT SUM(total) FROM latihan_penjualan` syarat `> 600000000000` |
 
@@ -346,7 +346,7 @@ Lanjut ke [Level 3 · Admin data](level-3-admin-data.md).
 ## Fitur baru: Bagikan dan Lab ML
 
 - **Bagikan:** ikon rantai saat dashboard/story terbuka. Penerima bisa melihat datanya; periksa aturan baris dulu.
-- **Lab ML** (Analisis): regresi, pohon keputusan, k tetangga, k-means; skrip Python bila diizinkan.
+- **Lab ML** (Buat): regresi, pohon keputusan, k tetangga, k-means; skrip Python bila diizinkan.
 
 Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
 
