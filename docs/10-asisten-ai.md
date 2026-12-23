@@ -6,8 +6,8 @@
 >
 > Panel **melayang** di atas isi dan memuat baris **Konteks**: objek yang sedang dibuka (Dashboard, Chart, Studio…) dan **filter dashboard** yang aktif.
 > Keduanya ikut dikirim ke asisten (filter dibatasi 300 huruf), jadi "jelaskan ini" langsung merujuk ke objek yang benar. Untuk model yang tidak
-> boleh menerima data (`kirim_data: false`), hanya **nama kolom** filter yang dikirim, tanpa nilainya. Dashboard yang dikecualikan dari filter
-> global tidak menampilkan atau mengirim filter itu. Kartu rencana menandai
+> boleh menerima data (`kirim_data: false`), hanya **nama kolom** filter yang dikirim, tanpa nilainya. 
+> Kartu rencana menandai
 > tiap baris dengan **+** (tambah), **~** (ubah), **−** (buang).
 
 Asisten analitik yang dipasang **di dalam**
