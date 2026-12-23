@@ -64,7 +64,7 @@ KELOMPOK = {"database": "Database", "gudang": "Data warehouse & lakehouse", "clo
 
 # --- Isian yang sering dipakai -------------------------------------------------------------------
 def _host(port: str) -> tuple[Isian, ...]:
-    return (Isian("host", "Alamat server", bantu="IP atau nama server, mis. 10.1.2.3 atau db.kantor.local"),
+    return (Isian("host", "Alamat server", bantu="IP atau nama server, mis. 10.1.2.3. Database di komputer server ALDx: host.docker.internal (bukan localhost)"),
             Isian("port", "Port", port, "angka"))
 
 

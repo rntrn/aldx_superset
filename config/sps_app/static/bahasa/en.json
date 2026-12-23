@@ -606,7 +606,7 @@
 "Juga untuk Supabase, Neon, Amazon RDS/Aurora PostgreSQL.": "Also for Supabase, Neon, Amazon RDS/Aurora PostgreSQL.",
 "Driver belum terpasang": "Driver not installed",
 "Alamat server *": "Server address *",
-"IP atau nama server, mis. 10.1.2.3 atau db.kantor.local": "IP or server name, e.g. 10.1.2.3 or db.office.local",
+"IP atau nama server, mis. 10.1.2.3. Database di komputer server ALDx: host.docker.internal (bukan localhost)": "IP or server name, e.g. 10.1.2.3. Database on the ALDx server machine: host.docker.internal (not localhost)",
 "Port *": "Port *",
 "Nama database *": "Database name *",
 "Nama pengguna *": "Username *",

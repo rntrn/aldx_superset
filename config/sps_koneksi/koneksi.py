@@ -102,6 +102,15 @@ def pesan_galat(exc: Exception) -> str:
     return " ".join(baris[:3])[:400]
 
 
+def petunjuk_alamat(n: dict[str, Any]) -> str:
+    """Penjelasan di depan pesan driver bila alamatnya menunjuk ke wadah ALDx sendiri."""
+    host = str(n.get("host") or "").strip().lower().strip("[]")
+    if host not in ("localhost", "::1", "0.0.0.0") and not host.startswith("127."):
+        return ""
+    return (f'"{host}" berarti server ALDx sendiri, bukan komputer Anda. Untuk database di komputer yang menjalankan '
+            "ALDx, isi alamat: host.docker.internal. Untuk server lain, isi IP atau namanya. ")
+
+
 def _sql_uji(dialek: str) -> str:
     return {"oracle": "SELECT 1 FROM DUAL", "hana": "SELECT 1 FROM DUMMY"}.get(dialek, "SELECT 1")
 

@@ -606,7 +606,7 @@
 "Juga untuk Supabase, Neon, Amazon RDS/Aurora PostgreSQL.": "Supabase、Neon、Amazon RDS/Aurora PostgreSQL にも対応。",
 "Driver belum terpasang": "ドライバー未インストール",
 "Alamat server *": "サーバーアドレス *",
-"IP atau nama server, mis. 10.1.2.3 atau db.kantor.local": "IP またはサーバー名（例：10.1.2.3、db.office.local）",
+"IP atau nama server, mis. 10.1.2.3. Database di komputer server ALDx: host.docker.internal (bukan localhost)": "IP またはサーバー名（例：10.1.2.3）。ALDx サーバー機のデータベースは host.docker.internal（localhost ではありません）",
 "Port *": "ポート *",
 "Nama database *": "データベース名 *",
 "Nama pengguna *": "ユーザー名 *",
