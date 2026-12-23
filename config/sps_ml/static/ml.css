@@ -10,3 +10,35 @@ pre{background:#18181B;color:#F4F4F5;border-radius:8px;padding:12px;overflow:aut
 .angka{display:flex;gap:18px;flex-wrap:wrap}.angka b{display:block;font-size:20px}
 .pita{height:8px;border-radius:4px;background:var(--sps-aksen,#E11D74)}
 #hasil{display:flex;flex-direction:column;gap:12px}
+main{max-width:1500px}
+[hidden]{display:none!important}
+#tabAlur,#hasilAlur{display:flex;flex-direction:column;gap:12px}
+.alur{display:grid;grid-template-columns:170px minmax(0,1fr) 260px;gap:12px;margin-top:10px}
+#paletAlur,#aturNode{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto}
+#paletAlur button{text-align:left;padding:5px 8px;font-size:12.5px}
+#aturNode label{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+#aturNode label.centang,.pilihan.tegak label{flex-direction:row;align-items:center;gap:6px}
+#aturNode select,#aturNode input[type=number]{width:100%;box-sizing:border-box}
+.pilihan.tegak{flex-direction:column;gap:3px;max-height:240px;overflow:auto;flex-wrap:nowrap}
+.bingkai-papan{overflow:auto;height:520px;border:1px solid #E4E4E7;border-radius:10px;background:#FAFAFA radial-gradient(#D4D4D8 1px,transparent 1px) 0 0/18px 18px}
+#papan{position:relative}
+#papan svg{position:absolute;inset:0}
+#papan path{fill:none;stroke:#94A3B8;stroke-width:2.5;cursor:pointer}
+#papan path:hover{stroke:#DC2626}
+#papan .kosong{position:absolute;left:24px;top:24px;max-width:300px;color:#52525B}
+.simpul{position:absolute;box-sizing:border-box;width:150px;height:58px;padding:8px 10px;border:1.5px solid #D4D4D8;border-left:5px solid #64748B;border-radius:10px;background:#fff;cursor:grab;user-select:none;touch-action:none}
+.simpul b,.simpul small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px}
+.simpul b{padding-right:12px}.simpul small{font-size:11.5px;color:#52525B}
+.simpul.pilih{border-color:var(--sps-aksen,#E11D74);box-shadow:0 0 0 3px rgba(225,29,116,.15)}
+.simpul.menyambung{border-style:dashed}
+.j-data{border-left-color:#2563EB}.j-model{border-left-color:#7C3AED}.j-evaluasi,.j-prediksi{border-left-color:#059669}.j-klaster,.j-anomali{border-left-color:#D97706}
+.simpul .buang{position:absolute;right:2px;top:1px;border:0;background:none;padding:0 4px;color:#71717A;cursor:pointer;font-size:15px}
+.porta{position:absolute;top:21px;width:14px;height:14px;border-radius:50%;background:#fff;border:2.5px solid #64748B;box-sizing:border-box}
+.porta.masuk{left:-10px}.porta.keluar{right:-8px;cursor:crosshair}
+.tombol-berkas{border:1px solid #D4D4D8;border-radius:8px;padding:6px 10px;cursor:pointer}
+tr.terbaik{background:rgba(5,150,105,.09);font-weight:600}
+.deret{display:flex;flex-wrap:wrap;gap:16px}figure{margin:6px 0}figcaption{font-size:12px;color:#52525B;margin-bottom:4px}
+.matriks{width:auto}.matriks td{text-align:center;min-width:44px}
+.grafik{width:100%;max-width:420px;border:1px solid #E4E4E7;border-radius:8px}.grafik.roc{max-width:260px}
+.legenda{display:flex;flex-wrap:wrap;gap:10px;font-size:12px}.legenda i{display:inline-block;width:12px;height:4px;margin-right:4px;vertical-align:middle}
+@media(max-width:900px){.alur{grid-template-columns:1fr}#paletAlur{flex-direction:row;flex-wrap:wrap;max-height:none}#aturNode{max-height:none}.bingkai-papan{height:380px}}

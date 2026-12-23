@@ -464,8 +464,16 @@
   },
   "ml": {
     "judul": "ML Lab",
-    "ringkas": "Train simple models from a dataset, or run Python / R scripts in an isolated container.",
-    "langkah": ["Pick data, method, target and features.", "Press Run, then compare accuracy with the naive guess.", "Download the result as CSV."]
+    "ringkas": "Build a machine learning workflow on a canvas: data, select columns, clean, model, evaluate, predict. You can also cluster rows, find anomalies, or run scripts.",
+    "langkah": [
+      "Pick an example workflow, then choose a dataset in the Data box.",
+      "In Select columns, choose the target and the features.",
+      "Press Run, then compare the models: the starred one is best.",
+      "Save .ald to share the workflow, or download the CSV result."
+    ],
+    "tips": [
+      "A score of 1.0 usually means a column leaks the answer: remove it from the features."
+    ]
   },
   "katalog": {
     "judul": "Data catalog",

@@ -2533,6 +2533,44 @@ def jalankan_semua() -> None:
             raise RuntimeError("Studio Bebas belum ada di menu")
         return "login diwajibkan; menu Dashboard & Story memuat Studio Bebas"
 
+    @uji("Lab ML", "kanvas alur: model, klaster, anomali, berkas .ald, masukan rusak")
+    def _():
+        import numpy as np
+        import pandas as pd
+        from sps_ml import alur, berkas
+        from sps_ml.model import Salah
+        r = np.random.default_rng(1)
+        df = pd.DataFrame({"a": r.normal(size=300), "b": r.choice(["x", "y", "z"], 300), "c": r.normal(size=300)})
+        df.loc[::17, "a"] = np.nan
+        df["kelas"] = np.where(df["a"].fillna(0) + (df["b"] == "x") > 0.5, "tinggi", "rendah")
+        n = lambda i, j, **a: {"id": i, "jenis": j, "atur": a}
+        dasar = [n("d", "data", dataset_id=1), n("k", "kolom", target="kelas", fitur=["a", "b", "c"]), n("g", "bagi", lipat=3)]
+        model = [n(m, "model", algoritme=m) for m in alur.MODEL]
+        graf = {"node": dasar + model + [n("p", "prediksi")], "sisi": [["d", "k"], ["k", "g"]]
+                + [["g", m["id"]] for m in model[:8]] + [[model[0]["id"], "p"]]}
+        h = alur.jalankan(graf, lambda i, maks: df)
+        t = h["terawasi"]
+        if len(t["model"]) != len(alur.MODEL) or max(m["metrik"]["akurasi"] for m in t["model"]) < 0.8 or "keyakinan" not in h["csv"]:
+            raise RuntimeError(f"hasil klasifikasi tidak wajar: {[m['metrik'] for m in t['model']]}")
+        reg = alur.jalankan({"node": [dasar[0], n("k", "kolom", target="c", fitur=["a", "b"]), n("m", "model", algoritme="hutan")],
+                             "sisi": [["d", "k"], ["k", "m"]]}, lambda i, maks: df)
+        for jenis in ("klaster", "anomali"):
+            x = alur.jalankan({"node": [dasar[0], n("t", jenis, fitur=["a", "b", "c"])], "sisi": [["d", "t"]]}, lambda i, maks: df)
+            if not x["tanpa_target"][0]["sebar"]:
+                raise RuntimeError(jenis + " tanpa peta sebaran")
+        for rusak in ({}, {"node": [], "sisi": []}, {"node": dasar, "sisi": [["d", "k"], ["k", "d"]]},
+                      {"node": [dasar[0], model[0]], "sisi": [["d", model[0]["id"]]]}):
+            try:
+                alur.jalankan(rusak, lambda i, maks: df)
+            except Salah:
+                continue
+            raise RuntimeError(f"alur rusak diterima: {rusak}")
+        nama, isi = berkas.ekspor(graf, "uji", "contoh", "uji", "rahasia-uji-123")
+        b = berkas.impor(isi, "rahasia-uji-123", {"contoh": 77}, "uji")
+        if not nama.endswith(".ald") or b["graf"]["node"][0]["atur"]["dataset_id"] != 77:
+            raise RuntimeError("berkas .ald alur ML tidak utuh")
+        return f"{len(t['model'])} model, regresi R2 {reg['terawasi']['model'][0]['metrik']['R2']}, klaster, anomali, .ald"
+
     _ = sps_latihan  # modul data latihan harus bisa dimuat
 
 

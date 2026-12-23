@@ -11,10 +11,29 @@
 <body>
 <main>
   <div class="tab" role="tablist">
-    <button type="button" data-tab="model" class="aktif">Model siap pakai</button>
+    <button type="button" data-tab="alur" class="aktif">Kanvas alur</button>
+    <button type="button" data-tab="model">Model cepat</button>
     <button type="button" data-tab="skrip">Skrip Python / R</button>
   </div>
-  <section class="kotak lebar">
+  <section id="tabAlur">
+    <div class="kotak lebar">
+      <div class="baris">
+        <button type="button" class="utama" id="jalankanAlur">Jalankan alur</button>
+        <select id="contohAlur" aria-label="Contoh alur"><option value="">Contoh alur…</option><option value="klasifikasi">Bandingkan model (tebak sesuatu)</option><option value="klaster">Kelompokkan data</option><option value="anomali">Cari data tidak lazim</option></select>
+        <button type="button" id="eksporAlur">Simpan .ald</button>
+        <label class="tombol-berkas">Buka .ald<input type="file" id="imporAlur" accept=".ald" hidden></label>
+        <button type="button" id="kosongkanAlur">Kosongkan</button>
+        <span id="pesanAlur" role="status"></span>
+      </div>
+      <div class="alur">
+        <div id="paletAlur"></div>
+        <div class="bingkai-papan"><div id="papan"></div></div>
+        <div id="aturNode"></div>
+      </div>
+    </div>
+    <div id="hasilAlur"></div>
+  </section>
+  <section class="kotak lebar" id="formLama" hidden>
     <div class="baris">
       <label>Data <select id="dataset"></select></label>
       <span class="hanya-model"><label>Cara <select id="algoritme"></select></label>
@@ -33,5 +52,6 @@
 </main>
 <script nonce="{{ csp_nonce() }}">window.ML = {csrf: "{{ csrf }}"};</script>
 <script nonce="{{ csp_nonce() }}" src="/ml/static/ml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="/ml/static/kanvas.js"></script>
 </body>
 </html>

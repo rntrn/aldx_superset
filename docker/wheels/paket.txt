@@ -28,3 +28,9 @@ sqlalchemy-vertica-python  # Vertica
 pydruid                  # Apache Druid
 access-parser            # impor Microsoft Access (.mdb/.accdb)
 xlrd                     # impor Excel lama (.xls)
+
+# --- Lab ML (kanvas alur) ---------------------------------------------------------------------
+scikit-learn==1.5.2       # model machine learning (numpy bawaan image: 1.26)
+scipy==1.14.1
+joblib==1.4.2
+threadpoolctl==3.5.0

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 from pathlib import Path
 
 from flask import Blueprint, current_app, g, jsonify, redirect, render_template_string, request, send_from_directory
 
 import sps_audit
-from sps_ml import model, pelari
+from sps_berkas.sandi import GalatBerkas
+from sps_ml import alur, model, pelari
 
 FOLDER = Path(__file__).resolve().parent
 bp = Blueprint("sps_ml", __name__, url_prefix="/ml")
@@ -45,11 +48,11 @@ def _dataset(dataset_id):
     return t
 
 
-def baca(t, kolom: list[str]):
+def baca(t, kolom: list[str], maks: int = MAKS_BARIS):
     """Baris dataset lewat jalur kueri Superset, sehingga RLS pengguna berlaku."""
     ada = {c.column_name for c in t.columns}
     kolom = [c for c in dict.fromkeys(kolom) if c in ada] or [c.column_name for c in t.columns]
-    r = t.query({"columns": kolom, "metrics": [], "row_limit": MAKS_BARIS, "is_timeseries": False, "filter": [],
+    r = t.query({"columns": kolom, "metrics": [], "row_limit": maks, "is_timeseries": False, "filter": [],
                  "from_dttm": None, "to_dttm": None, "extras": {}, "orderby": []})
     if r.error_message:
         raise model.Salah("Data tidak bisa dibaca: " + str(r.error_message)[:200])
@@ -80,7 +83,57 @@ def api_awal():
     from superset.connectors.sqla.models import SqlaTable
     dataset = [{"id": t.id, "nama": t.table_name, "kolom": [c.column_name for c in t.columns]}
                for t in db.session.query(SqlaTable).order_by(SqlaTable.table_name).limit(500) if sm.can_access_datasource(t)]
-    return jsonify(dataset=dataset, algoritme=model.ALGORITME, skrip={"boleh": boleh_skrip(), **pelari.keadaan()})
+    return jsonify(dataset=dataset, algoritme=model.ALGORITME, skrip={"boleh": boleh_skrip(), **pelari.keadaan()},
+                   model_alur={k: {"nama": v[0], "tugas": v[1]} for k, v in alur.MODEL.items()}, maks_baris=alur.MAKS_BARIS)
+
+
+@bp.route("/api/alur", methods=["POST"])
+def api_alur():
+    d = request.get_json(silent=True)
+    d = d if isinstance(d, dict) else {}
+    dipakai = []
+
+    def sumber(dataset_id, maks):
+        t = _dataset(dataset_id)
+        dipakai.append(t.table_name)
+        return baca(t, [], maks)
+
+    try:
+        hasil = alur.jalankan(d, sumber)
+    except model.Salah:
+        raise
+    except (ValueError, TypeError, KeyError) as e:       # data tidak cocok dengan model: pesan, bukan galat 500
+        return jsonify(error="Alur tidak bisa dihitung: " + str(e).splitlines()[0][:250]), 400
+    sps_audit.catat("data", "Jalankan alur ML", ", ".join(dipakai), {"baris": hasil["data"]["baris"]})
+    return jsonify(hasil)
+
+
+@bp.route("/api/alur/ekspor", methods=["POST"])
+def api_alur_ekspor():
+    from sps_ml import berkas
+    d = request.get_json(silent=True)
+    d = d if isinstance(d, dict) else {}
+    nama_ds = _dataset(d.get("dataset_id")).table_name if d.get("dataset_id") else ""
+    try:
+        nama, isi = berkas.ekspor(d.get("graf"), str(d.get("judul") or ""), nama_ds, g.user.username, str(d.get("sandi") or "") or None)
+    except GalatBerkas as e:
+        return jsonify(error=str(e)), 400
+    return jsonify(nama=nama, isi=base64.b64encode(isi).decode())
+
+
+@bp.route("/api/alur/impor", methods=["POST"])
+def api_alur_impor():
+    from superset import db, security_manager as sm
+    from superset.connectors.sqla.models import SqlaTable
+    from sps_ml import berkas
+    d = request.get_json(silent=True)
+    d = d if isinstance(d, dict) else {}
+    try:
+        data = base64.b64decode(str(d.get("isi") or "")[:3_000_000], validate=True)
+        boleh = {t.table_name: t.id for t in db.session.query(SqlaTable).limit(2000) if sm.can_access_datasource(t)}
+        return jsonify(berkas.impor(data, str(d.get("sandi") or "") or None, boleh, g.user.username))
+    except (GalatBerkas, binascii.Error) as e:
+        return jsonify(error=str(e) if isinstance(e, GalatBerkas) else "Berkas tidak terbaca."), 400
 
 
 @bp.route("/api/latih", methods=["POST"])

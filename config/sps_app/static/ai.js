@@ -21,7 +21,7 @@
     "ekstrak": {peran: "data-engineer", contoh: ["Dataset mana yang cocok dijadikan ekstrak?", "Apa gunanya ekstrak ke ALDx Engine?"]},
     "dataset": {peran: "data-engineer", contoh: ["Cek kolom kosong dan duplikat di dataset ini", "Jelaskan arti kolom dataset ini"]},
     "saya": {peran: "panduan", contoh: ["Dashboard apa yang saya buat?", "Bagaimana membagikan dashboard ke rekan?"]},
-    "ml": {peran: "analis", contoh: ["Cara memprediksi penjualan dari data ini?", "Apa arti angka R² di hasil ini?"]},
+    "ml": {peran: "analis", contoh: ["Jelaskan hasil perbandingan model ini", "Alur apa yang cocok untuk mencari data tidak wajar?"]},
     "katalog": {peran: "data-engineer", contoh: ["Dataset apa yang berisi data penjualan?", "Siapa pemilik dataset ini?"]},
     "jejak": {peran: "data-engineer", contoh: ["Chart apa saja yang memakai dataset ini?", "Jelaskan jejak data di halaman ini"]},
     "prep": {peran: "data-engineer", contoh: ["Bagaimana cara menggabung dua tabel di sini?", "Bagaimana membersihkan data yang kosong di sini?"]},

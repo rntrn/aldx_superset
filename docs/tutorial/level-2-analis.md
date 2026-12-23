@@ -346,7 +346,8 @@ Lanjut ke [Level 3 · Admin data](level-3-admin-data.md).
 ## Fitur baru: Bagikan dan Lab ML
 
 - **Bagikan:** ikon rantai saat dashboard/story terbuka. Penerima bisa melihat datanya; periksa aturan baris dulu.
-- **Lab ML** (Buat): regresi, pohon keputusan, k tetangga, k-means; skrip Python bila diizinkan.
+- **Lab ML** (Buat): kanvas alur seperti Orange (bandingkan 7 model, kelompokkan, cari anomali), simpan `.ald`;
+  skrip Python bila diizinkan.
 
 Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
 
@@ -359,3 +360,25 @@ Pakai dataset dari koneksi **Contoh Pajak (PostgreSQL)**. Bila belum ada, minta 
 3. Di `kepatuhan_wp`, buat batang bertumpuk jumlah baris per `kanwil`, warna `status_spt`. Kanwil mana yang paling banyak tidak lapor?
 4. Di `ketetapan`, hitung jumlah `sisa_tunggakan` per `status`.
 5. Susun keempatnya menjadi dashboard "Pengawasan Kepatuhan" dan beri filter tahun.
+
+## Latihan: model di kanvas ML (data pajak fiktif)
+
+Buka **Buat › Lab ML › Kanvas alur**. Biarkan jumlah baris 10.000.
+
+1. **Anomali.** Dataset `rekon_ppn`, *Contoh alur: Cari data tidak lazim*, fitur `jumlah_faktur`, `dpp_faktur`,
+   `dpp_spt`, `selisih_dpp`. Siapa yang paling tidak lazim, dan apa `hasil_rekon`-nya?
+2. **Jebakan jawaban bocor.** Dataset `rekon_ppn`, *Bandingkan model*, target `hasil_rekon`, fitur sama seperti nomor 1.
+   Berapa akurasinya, dan mengapa jangan dipercaya?
+3. **Perbaiki.** Ganti fitur menjadi `jumlah_faktur`, `dpp_faktur`, `kd_kpp`. Apakah model masih berguna?
+4. **Kelompok.** Dataset `kepatuhan_wp`, *Kelompokkan data* (4 kelompok), fitur `peredaran_usaha`, `pph_terutang`,
+   `selisih_dpp`, `total_setoran`. Kelompok mana yang perlu diperiksa?
+5. Simpan alur nomor 1 sebagai `.ald`, kosongkan kanvas, lalu buka lagi.
+
+### Kunci latihan kanvas ML
+
+1. Baris teratas: *CV Anugerah Sentosa (Dummy 95)*, `hasil_rekon` = Kurang lapor (pola yang memang ditanam).
+2. Akurasi 100%: `hasil_rekon` dihitung dari `selisih_dpp`, jadi model hanya membaca ulang jawabannya.
+3. Akurasi ±97,9% sedikit di atas menebak "terbanyak" (±97,0%); AUC ±0,7 sampai 0,8. Berguna sebagai penyaring
+   awal, belum cukup untuk memutuskan sendiri.
+4. Kelompok kecil beranggota beberapa baris dengan `selisih_dpp` puluhan miliar.
+5. Susunan kotak dan pengaturannya kembali sama.
