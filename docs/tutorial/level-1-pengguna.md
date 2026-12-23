@@ -246,3 +246,9 @@ Lanjut ke [Level 2 · Analis](level-2-analis.md) untuk membuat chart sendiri.
 - **Login cepat:** menu akun › Login cepat, lalu di halaman login tekan *Masuk cepat*.
 
 Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
+
+## Tampilan baru
+
+- **Halaman masuk:** isi email atau nama pengguna dan password di kiri, lalu **Masuk**. Tombol **Lihat** menampilkan password.
+- **Layar tunggu** dengan batang bergerak berarti halaman sedang dimuat; tidak perlu mengeklik ulang.
+- Menu yang sedang dibuka ditandai kotak gelap di sisi kiri.

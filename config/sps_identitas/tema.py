@@ -199,12 +199,11 @@ def svg_favicon(n: dict[str, Any]) -> str:
 
 
 def svg_spinner(n: dict[str, Any]) -> str:
-    """Spinner pemuatan Superset: huruf A tanda ALDx yang dibelah sayatan aksen berulang (SVG animasi, tanpa skrip)."""
+    """Spinner pemuatan Superset: empat batang data yang naik-turun bergantian (SVG animasi, tanpa skrip)."""
     p = palet(n)
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 40 40">'
-            f'<path d="{_HURUF_A}" fill="none" stroke="{p["utama"]}" stroke-width="4" stroke-linejoin="miter" '
-            'stroke-miterlimit="10" opacity=".9"/>'
-            '<clipPath id="k"><rect width="40" height="40"/></clipPath><g clip-path="url(#k)">'
-            f'<path d="M-30 33 L6 23.6" stroke="{p["aksen"]}" stroke-width="3.4" stroke-linecap="round">'
-            '<animateTransform attributeName="transform" type="translate" values="0 0;66 -17" dur="0.9s" '
-            'calcMode="spline" keySplines=".6 0 .2 1" repeatCount="indefinite"/></path></g></svg>')
+    batang = "".join(
+        f'<rect x="{4 + i * 9}" width="6" rx="3" fill="{p["aksen"]}" opacity="{0.45 + i * 0.18:.2f}">'
+        f'<animate attributeName="height" values="10;32;10" dur="1s" begin="-{0.45 - i * 0.15:.2f}s" repeatCount="indefinite"/>'
+        f'<animate attributeName="y" values="26;4;26" dur="1s" begin="-{0.45 - i * 0.15:.2f}s" repeatCount="indefinite"/></rect>'
+        for i in range(4))
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 40 40">{batang}</svg>'

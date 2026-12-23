@@ -29,6 +29,8 @@ Semua modul juga tersedia sebagai PDF siap cetak di [`../pdf/`](../pdf/).
 
 ## Data latihan
 
+Contoh kasus perpajakan (opsional, fiktif): `scripts\data-latihan.ps1 -Pajak`, dipakai pada sesi kasus Level 2.
+
 Semua latihan memakai data **fiktif** perusahaan ritel rekaan *PT Contoh Sejahtera*
 (`latihan_penjualan`, `latihan_lokasi_pelanggan`) dengan angka tetap. Peserta boleh mencoba apa saja
 tanpa risiko membocorkan data perusahaan. Berkas latihan impor: [`berkas/contoh-target-toko.xlsx`](berkas/contoh-target-toko.xlsx).

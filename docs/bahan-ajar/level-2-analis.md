@@ -198,3 +198,24 @@
 - **Lab ML** (Analisis): regresi, pohon keputusan, k tetangga, k-means; skrip Python bila diizinkan.
 
 Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
+
+## Sesi kasus (90 menit): pengawasan kepatuhan pajak
+
+Data **fiktif**. Admin server memuatnya lebih dulu: `scripts\\data-latihan.ps1 -Pajak` (beberapa menit, 10,7 juta baris).
+Penjelasan tabel ada di [contoh kasus pajak](../42-contoh-kasus-pajak.md).
+
+Tujuan: peserta menemukan wajib pajak berisiko dan menyusun dashboard pengawasan.
+
+| Menit | Kegiatan |
+|---|---|
+| 0-10 | Cerita kasus: peserta berperan sebagai fiskus; kenalkan `rekon_ppn` dan `kepatuhan_wp` |
+| 10-55 | Latihan 1-5 di tutorial Level 2, bagian contoh kasus perpajakan |
+| 55-75 | Tantangan: cari PKP baru yang menerbitkan faktur besar tanpa setoran (`wajib_pajak`, `faktur_pajak`, `setoran`; boleh SQL Lab) |
+| 75-90 | Tiap kelompok memaparkan 3 wajib pajak yang akan diperiksa dan alasannya |
+
+### Kunci jawaban kasus
+
+- Kurang lapor: 413 PKP (`id_wp % 485 = 95`), melaporkan 35-65% DPP fakturnya.
+- Penerbit bermasalah: 200 PKP (`id_wp % 1000 = 5`), terdaftar 2025, faktur sekitar Rp3,8 triliun sejak Mei 2025, setoran nol.
+- Jawaban angka per sektor dan Kanwil: jalankan kueri pada dataset sebelum kelas; data selalu sama setiap dimuat ulang.
+- Nilai bagus: alasan pemeriksaan memakai lebih dari satu tabel, bukan hanya nilai selisih terbesar.

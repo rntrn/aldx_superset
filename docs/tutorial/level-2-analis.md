@@ -349,3 +349,13 @@ Lanjut ke [Level 3 · Admin data](level-3-admin-data.md).
 - **Lab ML** (Analisis): regresi, pohon keputusan, k tetangga, k-means; skrip Python bila diizinkan.
 
 Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
+
+## Latihan: contoh kasus perpajakan (data fiktif)
+
+Pakai dataset dari koneksi **Contoh Pajak (PostgreSQL)**. Bila belum ada, minta Admin server memuatnya.
+
+1. Di `rekon_ppn`, buat tabel 10 wajib pajak dengan jumlah `selisih_dpp` terbesar. Saring `hasil_rekon` = Kurang lapor.
+2. Di `kepatuhan_wp`, buat batang jumlah `selisih_dpp` per `sektor`. Sektor mana yang terbesar?
+3. Di `kepatuhan_wp`, buat batang bertumpuk jumlah baris per `kanwil`, warna `status_spt`. Kanwil mana yang paling banyak tidak lapor?
+4. Di `ketetapan`, hitung jumlah `sisa_tunggakan` per `status`.
+5. Susun keempatnya menjadi dashboard "Pengawasan Kepatuhan" dan beri filter tahun.

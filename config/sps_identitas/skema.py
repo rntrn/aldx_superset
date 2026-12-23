@@ -37,7 +37,8 @@ class Isian:
 
 
 GRUP = {"nama": "Nama & teks", "warna": "Warna", "tampilan": "Tampilan & animasi", "berkas": "Logo & ikon"}
-FONT = {"Plus Jakarta Sans": "'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif",
+FONT = {"Tajam (Segoe UI Variable)": "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Inter', system-ui, sans-serif",
+        "Plus Jakarta Sans": "'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif",
         "Inter (Lumen)": "'Inter', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif",
         "Sistem (Segoe UI)": "'Segoe UI', Roboto, Arial, sans-serif",
         "Klasik (Georgia)": "Georgia, 'Times New Roman', serif"}

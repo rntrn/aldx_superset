@@ -219,6 +219,18 @@
   // ---------------- Bingkai ----------------
   const bingkai = $("#bingkai"), beranda = $("#beranda"), bilah = $("#bilahMuat");
   let alamatBingkai = "";
+  const pemuat = $("#pemuat"); let batasMuat = 0;
+  function tunggu(teks) {                          // layar tunggu pindah menu; paling lama 15 dtk agar tidak menutupi selamanya
+    clearTimeout(batasMuat);
+    pemuat.classList.toggle("jalan", teks !== null);
+    if (teks !== null) { $("#teksPemuat").textContent = teks; batasMuat = setTimeout(() => tunggu(null), 15000); }
+  }
+  const tiba = el => { el.classList.remove("tiba"); void el.offsetWidth; el.classList.add("tiba"); };
+  function bukaTirai() {                           // layar pembuka hilang begitu isi pertama siap
+    const el = $("#pemuatAwal");
+    if (el) { el.classList.remove("jalan"); setTimeout(() => el.remove(), 500); }
+  }
+  setTimeout(bukaTirai, 6000);
 
   function setJejak(n, judulHalaman) {
     const grup = n && n.grup ? `<span>${esc(t(n.grup))}</span>${ik("kanan", 14)}` : "";
@@ -238,6 +250,7 @@
     tandaiAktif(n);
     if (alamat === "beranda") {
       bingkai.hidden = true; beranda.hidden = false;
+      tunggu(null); tiba(beranda); setTimeout(bukaTirai, 250);
       setJejak(NAV[0], t("Beranda"));
       if (dorong) history.pushState({p: "beranda"}, "", "/app/");
       SPS.beranda && SPS.beranda.tampil();
@@ -247,6 +260,7 @@
     setJejak(n, null);
     if (alamat !== alamatBingkai) {
       alamatBingkai = alamat;
+      tunggu((n ? t(n.label) : "") + "…");
       bilah.className = "bilah-muat"; void bilah.offsetWidth; bilah.classList.add("jalan");
       // Filter global dipasang SEBELUM bingkai dimuat (1 navigasi, bukan muat dua kali: halaman polos lalu location.replace).
       const nomor = ++nomorMuat, awal = SPS.filterGlobal && SPS.filterGlobal.siapkan;
@@ -269,6 +283,7 @@
   }
   bingkai.addEventListener("load", () => {
     bilah.classList.add("selesai");
+    if (alamatBingkai) { tunggu(null); tiba(bingkai); bukaTirai(); }
     try {
       const w = bingkai.contentWindow;
       laporAlamat(w.location.pathname + w.location.search + w.location.hash, w.document.title);
