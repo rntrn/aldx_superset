@@ -269,10 +269,10 @@ Halaman lain dalam tujuan yang sama muncul sebagai **tab** di atas isi. Alamat, 
 | Tujuan | Isi (tab) |
 |---|---|
 | **Beranda** | status isi ALDx, kotak tanya & contoh pertanyaan menurut peran, 3 terakhir dibuka, kartu *Siapkan ALDx* (Admin) |
-| **Data** | Hubungkan data · Dataset · Persiapan data · Ekstrak · Jejak data · Katalog data |
-| **Analisis** | Studio Visual · Kueri Visual · SQL Lab · Kueri tersimpan |
-| **Dashboard** | Dashboard · Story · **Studio Bebas** · Langganan · Peringatan · Berkas · Sematkan (Admin) |
-| **Asisten** | Auto chart & dashboard · Panduan |
+| **Data** | *Masukkan data:* Hubungkan data · Dataset · Persiapan data · Ekstrak. *Telusuri:* Katalog data · Jejak data |
+| **Buat** | *Chart & dashboard:* Studio Visual · Studio Bebas · Auto chart & dashboard · Story. *Kueri:* Kueri Visual · SQL Lab · Kueri tersimpan. *Prediksi:* Lab ML |
+| **Dashboard** | *Lihat:* Daftar dashboard · Ruang Kerja. *Kirim & bagikan:* Langganan · Peringatan · Berkas · Sematkan (Admin) |
+| **Bantuan** | Panduan |
 | **Kelola** | Pusat Kendali, pengguna, role, hak akses, jejak audit (Admin) |
 
 **`Ctrl + K`** mencari semua tujuan, halaman, objek (dashboard, chart, dataset) dan perintah; nama menu lama & sinonim (mis. "alur", "sumber")
@@ -428,7 +428,7 @@ Dokumentasi juga ada **di dalam aplikasi** (menu *Panduan*: pencarian, daftar is
 | HTTPS | opsional (centang di installer): sertifikat dibuat otomatis, `http://` dialihkan; sertifikat kantor bisa dipakai. Lihat [docs/11 §9b](docs/11-pusat-kendali-server.md#https) |
 | Identitas & tema | bawaan **Tinta & Sakura** (hitam → abu → putih, semburat pink); preset lain termasuk **Lumen** (kanvas abu sangat terang, tinta hampir hitam, satu aksen pink, sudut 12 px, huruf **Inter** lokal), **Neon malam** (gelap, pink + cyan) atau **kombinasi warna manual** (warna utama, aksen, aksen kedua, latar; warna teks otomatis paling kontras); nama, perusahaan, logo, huruf, hiasan, animasi: Pusat Kendali, tanpa restart. Lihat [docs/09](docs/09-identitas-tema.md) |
 | Hak akses data | RLS per role, atau otomatis dari profil pengguna (opsional, `config/akses.yaml`) |
-| Menu | **rel 6 tujuan** (Beranda, Data, Analisis, Dashboard, Asisten, Kelola); halaman lain dalam satu tujuan jadi tab; `Ctrl + K` mengindeks semua tujuan, halaman, objek & nama lama; menu klasik masih tersedia (`/app/?nav=klasik`). Sumber kebenaran: `NAV` di `config/sps_app/static/app.js` + `config/sps_menu.py` |
+| Menu | **rel 6 tujuan** (Beranda, Data, Buat, Dashboard, Bantuan, Kelola); halaman lain dalam satu tujuan jadi tab; `Ctrl + K` mengindeks semua tujuan, halaman, objek & nama lama; menu klasik masih tersedia (`/app/?nav=klasik`). Sumber kebenaran: `NAV` di `config/sps_app/static/app.js` + `config/sps_menu.py` |
 | Cangkang aplikasi | `/app/`: Beranda (kalimat status, **contoh pertanyaan AI menurut peran**, 3 terakhir dibuka, 5 langkah bangun laporan, **Siapkan ALDx** untuk admin), rel 6 tujuan, `Ctrl + K`, tombol `?` cara pakai, bahasa ID/EN/日本語 (kamus: `config/sps_app/terjemahan.py`), tampilan ponsel. Lihat [docs/22](docs/22-cangkang-aplikasi.md) |
 | Kueri Visual | `/kueri/`: klik dua kali tabel = kueri jadi, tabel kedua digabung otomatis, simpan jadi dataset |
 | Studio Visual | `/studio/`: tiga bagian (rak data, kanvas, inspektur *Tampilan/Filter/Analitik/Wawasan*), **bilah perintah cepat** (pengurai pola id/en, AI lokal sebagai cadangan, selalu bisa diurungkan), **popover jenis chart**, tab **Wawasan**; **satu-satunya editor chart** (panel *Chart tersimpan* memuat semua chart, chart editor lanjutan dibuka sebagai lembar kerja bila bisa, sisanya lewat **Mode lanjutan**/Explore; tombol **Hapus chart**), seret-lepas, 23 jenis chart, peta, **analitik** (ramalan Holt-Winters + pita keyakinan, tren, anomali, rata bergerak, garis rata-rata/median/target, tertinggi & terendah), **ukuran & dimensi terdefinisi** (rumus), **N teratas**, **kalkulasi cepat** (% dari total, kumulatif, YoY), **kelompokkan nilai**, **skala warna tabel**, **ambang** (format bersyarat hijau/merah pada angka & tabel), **dashboard dari template** (umum & per bidang: Penjualan, Keuangan, SDM, Operasional; dengan tab & tinggi kotak), **jelaskan perubahan**, **tooltip kaya** (dengan mini-chart tren per kategori), **skenario what-if tersimpan**, **ekspor PowerPoint**, **hierarki dimensi** (seret dimensi ke atas dimensi lain, lalu klik untuk menelusuri), "Tampilkan saya" yang tetap aktif dengan banyak kolom, **saran chart dari data** (hampir semua jenis), susun dashboard dengan **objek desain** (teks dengan 10 huruf lokal, gambar, garis) yang membuka **semua dashboard** dan menyimpan tanpa menghapus isi buatan editor Superset (kotak 🔒 terkunci), persiapan data. Lihat [docs/12](docs/12-studio-visual.md) |

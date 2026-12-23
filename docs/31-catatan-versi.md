@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.40 | **Menu dirapikan**: semua alat pembuat di **Buat**, tab berkelompok; halaman yang dibuka langsung tetap bermenu |
 | 2026.12.19.39 | Layar tunggu beranimasi (masuk, buka aplikasi, pindah menu, memuat chart) dan pilihan huruf **Tajam** |
 | 2026.12.19.38 | Login cepat yang dimatikan Superadmin kini benar-benar hilang (halaman login, menu akun, Milik Saya) |
 | 2026.12.19.37 | **Contoh kasus perpajakan** (data fiktif, +-10,7 juta baris): `scripts\data-latihan.ps1 -Pajak` |
@@ -95,6 +96,13 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.40 · Menu dirapikan
+
+- Menu kiri: **Beranda, Data, Buat, Dashboard, Bantuan, Kelola**. Studio Visual, Studio Bebas, Auto chart, dan Story
+  kini satu kelompok di **Buat**; **Dashboard** berisi yang dilihat dan dibagikan.
+- Tab diberi judul kelompok; angka langkah di tab dihapus (langkah tetap ada di Beranda).
+- Halaman yang dibuka langsung (bookmark, ketik alamat, tab baru) kini tetap memakai menu dan Beranda.
 
 ## 2026.12.19.39 · Layar tunggu dan huruf tajam
 

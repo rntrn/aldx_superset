@@ -276,7 +276,7 @@ Pohon keputusan lengkap per gejala (web tidak terbuka, login gagal, lambat, ekst
 
 1. `.env`: `SPS_SEMATKAN_DOMAIN` (asal situs induk), `SPS_SEMATKAN_KUNCI` (acak ≥ 32 karakter, **hanya di server induk**),
    `SPS_SEMATKAN_MENIT`; lalu `scripts\start.ps1`.
-2. Menu **Dashboard & Story › Sematkan ke web lain** → **Nyalakan** pada dashboard yang boleh disematkan → tombol **Cara pakai**
+2. Menu **Dashboard › Sematkan ke web lain** → **Nyalakan** pada dashboard yang boleh disematkan → tombol **Cara pakai**
    menampilkan contoh kode berisi alamat & id dashboard.
 3. **Server** aplikasi induk meminta token (`POST /sematkan/api/token` dengan header `X-ALDx-Kunci`, isi `rls` = baris yang
    boleh dilihat penonton), lalu halaman memasang `<iframe src="…/sematkan/d/<uuid>?token=…&f.cabang=Bandung">`.

@@ -22,7 +22,7 @@
     {id: "beranda", grup: "", label: "Beranda", ikon: "rumah", alamat: "beranda"},
     {id: "saya", grup: "", label: "Milik Saya", ikon: "pengguna", alamat: "/saya/", cocok: /^\/saya/},
     {id: "hubungkan", grup: "Data", label: "Hubungkan data", ikon: "sambung", alamat: "/pusat-kendali/?tab=hubungkan", izin: "Hubungkan data", langkah: 1, admin: true, cocok: /^\/(pusat-kendali\/\?tab=hubungkan|databaseview)/},
-    {id: "dataset", grup: "Data", label: "Dataset", ikon: "tabel", alamat: "/tablemodelview/list/", izin: "Datasets", langkah: 1, cocok: /^\/tablemodelview/},
+    {id: "dataset", grup: "Data", label: "Dataset", ikon: "tabel", alamat: "/tablemodelview/list/", izin: "Datasets", langkah: 1, cocok: /^\/(tablemodelview|dataset\/)/},
     {id: "jejak", grup: "Data", label: "Jejak data", ikon: "telusur", alamat: "/jejak-data/", izin: "Datasets", tetap: true, cocok: /^\/jejak-data/},
     {id: "katalog", grup: "Data", label: "Katalog data", ikon: "cari", alamat: "/katalog/", izin: "Datasets", tetap: true, cocok: /^\/katalog/},
     {id: "prep", grup: "Data", label: "Persiapan data", ikon: "siapkan", alamat: "/studio/?tab=prep", izin: "Persiapan data", langkah: 2},
@@ -70,14 +70,24 @@
   // tidak berubah; tujuan hanya mengelompokkan (rel kiri & tab halaman tujuan memakainya di sprint berikutnya).
   const TUJUAN = [
     {id: "beranda", label: "Beranda", ikon: "rumah"}, {id: "data", label: "Data", ikon: "tabel"},
-    {id: "analisis", label: "Analisis", ikon: "studio"}, {id: "dashboard", label: "Dashboard", ikon: "dashboard"},
-    {id: "ai", label: "Asisten", ikon: "ai"}, {id: "kelola", label: "Kelola", ikon: "server"},
+    {id: "analisis", label: "Buat", ikon: "studio"}, {id: "dashboard", label: "Dashboard", ikon: "dashboard"},
+    {id: "ai", label: "Bantuan", ikon: "bantuan"}, {id: "kelola", label: "Kelola", ikon: "server"},
   ];
   const TUJUAN_ITEM = {beranda: "beranda", saya: "beranda", hubungkan: "data", dataset: "data", jejak: "data", katalog: "data", prep: "data", ekstrak: "data",
     kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis", ml: "analisis",
-    dashboard: "dashboard", studiobebas: "dashboard", ruangkerja: "dashboard", story: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
-    asisten: "ai", panduan: "ai"};
+    studiobebas: "analisis", story: "analisis", asisten: "analisis",
+    dashboard: "dashboard", ruangkerja: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
+    panduan: "ai"};
   NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
+  // Urutan & kelompok yang tampil (tab di atas isi dan menu ponsel): mengikuti alur kerja, satu kelompok satu maksud.
+  const SUSUNAN = [["", ["beranda", "saya"]],
+    ["Masukkan data", ["hubungkan", "dataset", "prep", "ekstrak"]], ["Telusuri", ["katalog", "jejak"]],
+    ["Chart & dashboard", ["studio", "studiobebas", "asisten", "story"]], ["Kueri", ["kueri", "sqllab", "tersimpan"]], ["Prediksi", ["ml"]],
+    ["Lihat", ["dashboard", "ruangkerja"]], ["Kirim & bagikan", ["langganan", "peringatan", "berkas", "sematkan"]],
+    ["Bantuan", ["panduan"]]];
+  const URUT = {};
+  SUSUNAN.forEach(([grup, ids]) => ids.forEach(id => { URUT[id] = Object.keys(URUT).length; NAV.find(n => n.id === id).grup = grup; }));
+  NAV.sort((a, b) => (URUT[a.id] ?? 99) - (URUT[b.id] ?? 99));             // item Kelola tetap di urutan semula, paling bawah
   // Sinonim / nama lama per item (Ctrl K, PK 2.4): mis. "alur" menemukan Persiapan data, "sumber" menemukan Hubungkan data.
   const ALIAS_NAV = {ml: "machine learning python r model prediksi regresi klasifikasi klaster skrip", saya: "portal pribadi punya saya dibagikan passkey login cepat sidik jari", hubungkan: "sumber koneksi database source connect", dataset: "tabel data set", jejak: "lineage silsilah asal data",
     katalog: "catalog cari jelajah pemilik owner koneksi metadata",
@@ -111,7 +121,7 @@
   // Pengguna bisa kembali ke menu klasik (Ctrl K › "Ganti tampilan menu" atau ?nav=klasik). Ponsel tetap memakai laci klasik.
   const layarLebar = window.matchMedia("(min-width: 761px)");
   const modeRel = () => layarLebar.matches && bacaLokal("sps_nav") !== "klasik";
-  const TUJUAN_AWAL = {data: "dataset", analisis: "studio", dashboard: "dashboard", ai: "asisten", kelola: "pusat"};
+  const TUJUAN_AWAL = {data: "dataset", analisis: "studio", dashboard: "dashboard", ai: "panduan", kelola: "pusat"};
   function itemAwal(d) {
     const ada = terlihat().filter(n => n.tujuan === d.id);
     return ada.find(n => n.id === TUJUAN_AWAL[d.id]) || ada[0];
@@ -132,16 +142,17 @@
   // Tab halaman tujuan: item-item satu tujuan yang boleh dilihat pengguna; disembunyikan bila hanya satu.
   function gambarTab(n) {
     const wadah = $("#tabTujuan"), isi = $("#isi");
+    if (!n && !beranda.hidden) return;
+    if (!n && modeRel() && !wadah.hidden) return;        // mis. form "buat dataset": bilah menu jangan hilang
     const daftar = modeRel() && n && n.tujuan ? terlihat().filter(x => x.tujuan === n.tujuan) : [];
     if (daftar.length < 2) { wadah.hidden = true; isi.classList.remove("ada-tab"); return; }
     wadah.hidden = false; isi.classList.add("ada-tab");
     let grup = null;
     wadah.innerHTML = daftar.map(x => {
-      // Analisis memuat dua jenis alat: beri label saat grup berganti (Visual lalu Kueri).
-      const pemisah = n.tujuan === "analisis" && x.grup !== grup ? `<span class="pemisah-tab">${esc(t(x.grup))}</span>` : "";
+      // Label kecil saat kelompok berganti (mis. "Chart & dashboard" lalu "Kueri").
+      const pemisah = ["data", "analisis", "dashboard"].includes(n.tujuan) && x.grup !== grup ? `<span class="pemisah-tab">${esc(t(x.grup))}</span>` : "";
       grup = x.grup;
-      const nomor = x.langkah ? `<span class="langkah" title="${esc(t("Langkah ke-") + x.langkah)}" aria-label="${esc(t("Langkah ke-") + x.langkah)}">${x.langkah}</span>` : "";
-      return pemisah + `<a href="${esc(tautan(x))}" data-rute="${x.id}" data-terpasang="1" class="${x.id === n.id ? "aktif" : ""}">${esc(t(x.label))}${nomor}</a>`;
+      return pemisah + `<a href="${esc(tautan(x))}" data-rute="${x.id}" data-terpasang="1" class="${x.id === n.id ? "aktif" : ""}">${esc(t(x.label))}</a>`;
     }).join("");
     wadah.querySelectorAll("a").forEach(a => a.addEventListener("click", e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;

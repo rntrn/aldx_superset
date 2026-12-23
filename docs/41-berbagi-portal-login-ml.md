@@ -50,7 +50,7 @@ halaman yang sama. Admin yang menonaktifkan akun otomatis menutup jalur ini.
 
 ## 5. Lab ML
 
-**Analisis › Lab ML**.
+**Buat › Lab ML**.
 
 ### 5a. Model siap pakai
 
