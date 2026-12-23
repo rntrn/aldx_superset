@@ -140,7 +140,10 @@ def api_fisik_status(ekstrak_id: int):
     from sps_engine import ekstrak as E
     if (tolak := _admin()) is not None:
         return tolak
-    e = E.ambil(ekstrak_id)
+    try:
+        e = E.ambil(ekstrak_id)
+    except E.GalatEkstrak as exc:
+        return jsonify(error=str(exc)), 404
     return jsonify({k: e.get(k) for k in ("id", "nama", "tabel", "status", "pesan", "baris_total", "dataset_id")})
 
 

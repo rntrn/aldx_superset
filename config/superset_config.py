@@ -198,6 +198,8 @@ def _pasang_tambahan(app) -> None:
     Hubungkan data, Studio, Kueri Visual, susunan menu alur BI, penjaga Superadmin."""
     sps_identitas.daftarkan(app)
     _arahkan_halaman_depan(app)
+    import sps_penjaga
+    sps_penjaga.pasang(app)                 # masukan rusak -> 400, bukan galat server
     import sps_ai
     import sps_berkas
     import sps_filter_global

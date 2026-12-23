@@ -263,7 +263,10 @@ def api_simpan_tampilan():
 def api_hapus_tampilan():
     from flask import g
     d = request.get_json(silent=True) or {}
-    hapus_tampilan(g.user.username, int(d.get("id") or 0))
+    nomor = str(d.get("id") or "0")
+    if not nomor.isdigit():
+        return jsonify(error="Tampilan tidak dikenal."), 400
+    hapus_tampilan(g.user.username, int(nomor))
     return jsonify(ok=True)
 
 

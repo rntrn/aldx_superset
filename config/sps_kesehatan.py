@@ -130,7 +130,7 @@ def ringkas(hari: int = 7, sekarang: datetime | None = None) -> dict:
 
 @bp.route("/api/ringkas")
 def api_ringkas():
-    hari = max(1, min(int(request.args.get("hari") or 7), 90))
+    hari = max(1, min(request.args.get("hari", 7, type=int) or 7, 90))
     return jsonify(ringkas(hari))
 
 

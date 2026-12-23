@@ -160,7 +160,8 @@
   const IKON_JENIS = {dashboard: "dashboard", slice: "chart", chart: "chart", table: "tabel", dataset: "tabel"};
   async function isiTerakhir() {
     const j = await ambil("/api/v1/log/recent_activity/?q=(page_size:3)");
-    const daftar = (j && j.result) || [];
+    if (!j) { const s = $("#terakhir").closest("section, .kartu-blok, div:not(#terakhir)"); if (s) s.hidden = true; return; }   // peran tanpa izin riwayat
+    const daftar = j.result || [];
     $("#terakhir").innerHTML = daftar.length ? daftar.map(x => `
       <a href="#" data-alamat="${esc(x.item_url)}"><span class="ikon-bulat">${ik(IKON_JENIS[x.item_type] || "chart", 18)}</span>
         <span class="teks"><b>${esc(x.item_title)}</b><small>${esc(t(x.item_type === "dashboard" ? "Dashboard" : "Chart"))} · ${esc(waktu(x.time_delta_humanized))}</small></span></a>`).join("")

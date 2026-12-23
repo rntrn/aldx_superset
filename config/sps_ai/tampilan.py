@@ -71,7 +71,7 @@ def _aman(fungsi, *args, **kwargs):
     except Exception as exc:  # noqa: BLE001
         db.session.rollback()
         log.exception("ALDx AI: error tak terduga")
-        return jsonify(error=f"Terjadi kesalahan: {exc}"), 500
+        return jsonify(error=f"Terjadi kesalahan di server ({type(exc).__name__}). Coba lagi; bila berulang, hubungi admin."), 500
 
 
 def _error_db() -> tuple:
@@ -448,7 +448,10 @@ def api_uji():
     """Uji satu model dengan pertanyaan pendek: apakah menjawab, dan berapa detik."""
     import time
     from sps_ai import llm
+    from sps_ai import latar
     atur = pengaturan.muat()
+    if not latar.kuota(g.user.username, atur.batas_per_jam):            # uji memakai model sungguhan: ikut kuota
+        return jsonify(error=PESAN_KUOTA.format(n=atur.batas_per_jam)), 429
     model = atur.cari_model(str(_data().get("model") or "") or None)
     mulai = time.monotonic()
     jawab = llm.chat(model, [{"role": "user", "content": "Balas hanya dengan satu kata: siap"}], [], atur.batas_untuk(model))

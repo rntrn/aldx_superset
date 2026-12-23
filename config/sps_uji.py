@@ -1100,6 +1100,64 @@ def jalankan_semua() -> None:
             raise RuntimeError("sisa filter global: " + str(sisa))
         return "tombol, skrip & alamat filter global tidak ada; telusur & tampilan tersimpan tetap ada"
 
+    @uji("Keamanan", "Berkas .duckdb unggahan tidak bisa membaca berkas server; nama tabel aneh aman")
+    def _():
+        import tempfile
+        from pathlib import Path
+        import duckdb
+        from sps_koneksi import impor
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "a.duckdb"
+            with duckdb.connect(str(p)) as c:
+                c.execute("CREATE VIEW intip AS SELECT content FROM read_text('/etc/hostname')")
+                c.execute('CREATE TABLE "a""b" AS SELECT 1 AS x')
+            pembaca = impor._duckdb(p)
+            if len(next(iter(pembaca['a"b']()))) != 1:
+                raise RuntimeError("tabel bernama kutip tidak terbaca")
+            try:
+                next(iter(pembaca["intip"]()))
+            except duckdb.Error:
+                return "VIEW yang membaca berkas server ditolak; tabel biasa terbaca"
+            raise RuntimeError("VIEW di berkas unggahan bisa membaca berkas server")
+
+    @uji("Keamanan", "Unduhan CSV & Excel: isi data tidak dijalankan sebagai rumus")
+    def _():
+        import io
+        import pandas as pd
+        from openpyxl import load_workbook
+        import sps_audit
+        import sps_csv
+        from sps_app.ekspor import buat_xlsx
+        teks = sps_csv.aman_df(pd.DataFrame({"=n": ["=1+1", "-5", "@a"], "u": [-1, 2, 3]})).to_csv(index=False)
+        if teks.splitlines() != ["'=n,u", "'=1+1,-1", "-5,2", "'@a,3"]:
+            raise RuntimeError("CSV: " + teks)
+        ws = load_workbook(io.BytesIO(buat_xlsx("=judul", ["=kol"], [["=1+1"]]).getvalue())).active
+        if {ws["A1"].data_type, ws["A3"].data_type, ws["A4"].data_type} != {"s"}:
+            raise RuntimeError("Excel menyimpan teks data sebagai rumus")
+        baris = [dict.fromkeys(("waktu", "oleh", "alamat", "kelompok_label", "aksi", "rincian"), "x") | {"objek": "=cmd"}]
+        if ";'=cmd;" not in sps_audit.ke_csv(baris):
+            raise RuntimeError("CSV jejak audit belum aman")
+        return "teks berawalan = + - @ diamankan; angka negatif tetap angka"
+
+    @uji("Keamanan", "Masukan rusak ke alamat ALDx dijawab 400, bukan galat server")
+    def _():
+        from flask import current_app
+        app = current_app._get_current_object()
+        jaga = next(f for f in app.before_request_funcs[None] if f.__name__ == "_periksa_masukan")
+        rusak = ("[1]", '"a"', "{x", '{"riwayat": "x"}', '{"riwayat": [1]}')
+        for badan in rusak:
+            with app.test_request_context("/studio/api/kueri", method="POST", data=badan, content_type="application/json"):
+                jawab = jaga()
+                if jawab is None or jawab[1] != 400:
+                    raise RuntimeError("diloloskan: " + badan)
+        with app.test_request_context("/ulasan/api/pengguna?q=%00"):
+            if jaga() is None:
+                raise RuntimeError("karakter NUL diloloskan")
+        with app.test_request_context("/studio/api/kueri", method="POST", data='{"a": 1}', content_type="application/json"):
+            if jaga() is not None:
+                raise RuntimeError("masukan sah ikut ditolak")
+        return f"{len(rusak)} bentuk rusak & karakter NUL ditolak; masukan sah lolos"
+
     @uji("Studio", "Dashboard baru (Studio & Asisten AI) memakai filter horizontal")
     def _():
         import json as _json

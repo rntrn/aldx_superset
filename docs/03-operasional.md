@@ -22,6 +22,9 @@ Container memakai `restart: unless-stopped`: ikut menyala otomatis saat Docker D
 
 ## Log ada di mana?
 
+Log tiap container dibatasi 5 berkas × 10 MB (`docker-compose.yml`), jadi log lama terhapus sendiri. Simpan salinannya
+dulu (`docker compose logs superset > log.txt`) bila sedang menelusuri masalah.
+
 | Log | Isi | Cara melihat |
 |---|---|---|
 | Log Superset (server) | Error, login (`ALDx login ... BERHASIL/GAGAL`), hak akses (`ALDx akses ...`) | `scripts\logs.ps1`, atau Docker Desktop → Containers → `sps_superset` → Logs |

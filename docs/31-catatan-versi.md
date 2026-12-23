@@ -10,6 +10,21 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.45 · Pemeriksaan menyeluruh: keamanan, tampilan, ketahanan
+
+- **Keamanan:** impor berkas database diperketat; unduhan CSV/Excel tidak lagi menjalankan teks data sebagai rumus;
+  uji model AI ikut kuota per jam; pesan galat server tidak lagi memuat rincian teknis.
+- **Ketahanan:** masukan yang rusak dijawab dengan pesan yang jelas, bukan galat server.
+- **Tampilan:** tombol **Terapkan** filter di ponsel tidak tertimpa; Riwayat versi dan Tata letak ponsel menampilkan
+  pilihan dashboard bila dibuka langsung; petunjuk khusus di Persiapan data; Beranda pengguna biasa lebih rapi;
+  tombol dan geseran diberi nama untuk pembaca layar.
+- **Operasional:** log container dibatasi 5 × 10 MB; bawaan memori penjadwal 384 MB.
+
+**Perlu dilakukan setelah memperbarui:** nyalakan ulang. Untuk memori penjadwal pada instalasi lama, buka Pusat Kendali
+lalu terapkan ulang pengaturan server.
+
+---
+
 ## 2026.12.19.44 · Filter global dihapus
 
 - Tombol **corong** dan chip filter global di bilah atas dihapus, begitu juga penerapan otomatis ke semua dashboard.

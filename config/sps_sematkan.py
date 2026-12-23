@@ -28,13 +28,12 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import logging
 import os
 import re
 from pathlib import Path
 
-from flask import Blueprint, Response, jsonify, render_template_string, request
+from flask import Blueprint, jsonify, render_template_string, request
 
 log = logging.getLogger(__name__)
 bp = Blueprint("sps_sematkan", __name__, url_prefix="/sematkan")
