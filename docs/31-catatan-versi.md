@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.36 | Petunjuk di form koneksi saat alamat diisi `localhost` |
 | 2026.12.19.35 | **Suka, Bagikan, Milik Saya, login cepat (passkey), Lab ML** (model siap pakai + skrip Python di wadah terisolasi) |
 | 2026.12.19.34 | **Tutorial bergambar**; ald menjawab "mulai dari mana" seketika dan ringkasan peta dibetulkan; posisi Sumber kedua di Kanvas graf dirapikan |
 | 2026.12.19.33 | **Dokumentasi siap sebar** (PDF untuk pengguna, installer, programmer); Pusat Kendali pas di layar HP |
@@ -91,6 +92,11 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.36 · Petunjuk alamat localhost
+
+- Form **Hubungkan data** menjelaskan bahwa `localhost` menunjuk server ALDx sendiri, dan menyarankan
+  `host.docker.internal` untuk database di komputer yang sama.
 
 ## 2026.12.19.35 · Berbagi, login cepat, Lab ML
 

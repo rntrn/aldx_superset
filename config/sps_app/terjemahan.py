@@ -802,7 +802,7 @@ PUSAT = [
     ('Juga untuk Supabase, Neon, Amazon RDS/Aurora PostgreSQL.', 'Also for Supabase, Neon, Amazon RDS/Aurora PostgreSQL.', 'Supabase、Neon、Amazon RDS/Aurora PostgreSQL にも対応。'),
     ('Driver belum terpasang', 'Driver not installed', 'ドライバー未インストール'),
     ('Alamat server *', 'Server address *', 'サーバーアドレス *'),
-    ('IP atau nama server, mis. 10.1.2.3 atau db.kantor.local', 'IP or server name, e.g. 10.1.2.3 or db.office.local', 'IP またはサーバー名（例：10.1.2.3、db.office.local）'),
+    ('IP atau nama server, mis. 10.1.2.3. Database di komputer server ALDx: host.docker.internal (bukan localhost)', 'IP or server name, e.g. 10.1.2.3. Database on the ALDx server machine: host.docker.internal (not localhost)', 'IP またはサーバー名（例：10.1.2.3）。ALDx サーバー機のデータベースは host.docker.internal（localhost ではありません）'),
     ('Port *', 'Port *', 'ポート *'),
     ('Nama database *', 'Database name *', 'データベース名 *'),
     ('Nama pengguna *', 'Username *', 'ユーザー名 *'),

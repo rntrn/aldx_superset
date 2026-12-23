@@ -102,7 +102,7 @@ def api_uji():
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001 - pesan driver diteruskan apa adanya (tanpa password)
-        return jsonify(ok=False, error=koneksi.pesan_galat(exc)), 400
+        return jsonify(ok=False, error=koneksi.petunjuk_alamat(d.get("isian") or {}) + koneksi.pesan_galat(exc)), 400
 
 
 @bp.route("/api/simpan", methods=["POST"])
@@ -116,7 +116,7 @@ def api_simpan():
     except Exception as exc:  # noqa: BLE001
         from superset import db
         db.session.rollback()
-        return jsonify(ok=False, error=koneksi.pesan_galat(exc)), 400
+        return jsonify(ok=False, error=koneksi.petunjuk_alamat(d.get("isian") or {}) + koneksi.pesan_galat(exc)), 400
     log.info("ALDx hubungkan: koneksi '%s' dibuat oleh %s", hasil["nama"], g.user.username)
     return jsonify(hasil)
 

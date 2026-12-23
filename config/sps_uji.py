@@ -1644,6 +1644,15 @@ def jalankan_semua() -> None:
         return f"backgrounder {'ada' if tugas.ada_worker() else 'tidak menjawab: ekspor langsung'}; berkas maks {mb} MB; {ket}"
 
     # ---- Hubungkan data
+    @uji("Hubungkan data", "alamat localhost diberi petunjuk memakai host.docker.internal")
+    def _():
+        from sps_koneksi import koneksi
+        for h in ("localhost", " 127.0.0.1 ", "[::1]", "LOCALHOST"):
+            assert "host.docker.internal" in koneksi.petunjuk_alamat({"host": h}), h
+        for h in ("metadb", "host.docker.internal", "10.1.2.3", "", None):
+            assert koneksi.petunjuk_alamat({"host": h}) == "", h
+        return "petunjuk hanya untuk alamat diri sendiri"
+
     @uji("Hubungkan data", "driver database & berkas terpasang")
     def _():
         from sps_koneksi import katalog
