@@ -61,6 +61,14 @@ def api_versi():
     return resp
 
 
+def _login_cepat() -> bool:
+    try:
+        from sps_saya import passkey
+        return passkey.tersedia()
+    except Exception:  # noqa: BLE001 - menu tetap tampil tanpa login cepat
+        return False
+
+
 def _boleh_ai(user) -> bool:
     try:
         from sps_ai.tampilan import _boleh
@@ -85,7 +93,7 @@ def cangkang():
     nilai = current_app.config.get("SPS_IDENTITAS", {})
     pengguna = {"nama": " ".join(x for x in (current_user.first_name, current_user.last_name) if x) or current_user.username,
                 "username": current_user.username, "id": current_user.id, "admin": sm.is_admin(),
-                "superadmin": sps_superadmin.adalah(), "ai": _boleh_ai(current_user)}
+                "superadmin": sps_superadmin.adalah(), "ai": _boleh_ai(current_user), "cepat": _login_cepat()}
     html = (FOLDER / "halaman.html").read_text(encoding="utf-8")
     return render_template_string(
         html, csrf=generate_csrf(), app_name=current_app.config.get("APP_NAME", "ALDx"),

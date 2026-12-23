@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.38 | Login cepat yang dimatikan Superadmin kini benar-benar hilang (halaman login, menu akun, Milik Saya) |
 | 2026.12.19.37 | **Contoh kasus perpajakan** (data fiktif, +-10,7 juta baris): `scripts\data-latihan.ps1 -Pajak` |
 | 2026.12.19.36 | Petunjuk di form koneksi saat alamat diisi `localhost` |
 | 2026.12.19.35 | **Suka, Bagikan, Milik Saya, login cepat (passkey), Lab ML** (model siap pakai + skrip Python di wadah terisolasi) |
@@ -93,6 +94,11 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.38 · Login cepat mati benar-benar hilang
+
+- Perbaikan: tombol **Masuk cepat** tetap tampil di halaman login walau sudah dimatikan (gaya tombol menimpa sembunyi).
+- Menu akun dan tab **Login cepat** di Milik Saya juga disembunyikan saat dimatikan.
 
 ## 2026.12.19.37 · Contoh kasus perpajakan
 
