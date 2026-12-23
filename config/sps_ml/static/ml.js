@@ -8,7 +8,7 @@
   const NAMA = {R2: "R² (0–1, makin besar makin baik)", galat_rata2: "Rata-rata meleset", galat_bila_tebak_rata2: "Meleset bila tebak rata-rata",
                 akurasi: "Tebakan benar", akurasi_bila_tebak_terbanyak: "Benar bila tebak yang terbanyak", baris_latih: "Baris latih",
                 baris_uji: "Baris uji", jumlah_kelompok: "Kelompok", baris: "Baris"};
-  let awal = null, tab = "model", csv = "";
+  let awal = null, tab = "alur", csv = "";
 
   function kolom() { return (awal.dataset.find(d => String(d.id) === $("#dataset").value) || {kolom: []}).kolom; }
   function isiKolom() {
@@ -17,6 +17,9 @@
   }
   function aturTampilan() {
     document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("aktif", b.dataset.tab === tab));
+    $("#tabAlur").hidden = tab !== "alur";
+    $("#formLama").hidden = tab === "alur";
+    $("#hasil").hidden = tab === "alur";
     document.querySelectorAll(".hanya-model").forEach(e => { e.hidden = tab !== "model"; });
     document.querySelectorAll(".hanya-skrip").forEach(e => { e.hidden = tab !== "skrip"; });
     const km = $("#algoritme").value === "kmeans";

@@ -52,7 +52,36 @@ halaman yang sama. Admin yang menonaktifkan akun otomatis menutup jalur ini.
 
 **Buat › Lab ML**.
 
-### 5a. Model siap pakai
+### 5a. Kanvas alur
+
+Seperti Orange Data Mining: kotak disambung dari kiri ke kanan.
+
+`Data → Pilih kolom → Bersihkan → Bagi latih/uji → Model (boleh banyak) → Evaluasi → Prediksi`
+
+1. Pilih **Contoh alur…** (bandingkan model, kelompokkan, atau anomali), atau tambahkan kotak dari daftar.
+2. Klik kotak **Data** untuk memilih dataset dan jumlah baris (100 sampai 50.000).
+3. Klik **Pilih kolom**: tentukan yang ditebak (target) dan fiturnya.
+4. **Jalankan alur**. Model bertanda ★ paling baik. Tarik titik di sisi kanan kotak untuk menyambung; klik garis
+   untuk memutus.
+
+| Kotak | Isinya |
+|---|---|
+| Model | regresi linear/logistik, pohon keputusan, random forest, gradient boosting, SVM, k tetangga, naive Bayes |
+| Evaluasi | akurasi, presisi, recall, F1, AUC (kategori) atau R², MAE, RMSE (angka); matriks salah-benar, ROC, kolom berpengaruh |
+| Prediksi | kolom tebakan dan keyakinannya; unduh CSV, lalu unggah lewat **Hubungkan data** untuk dipakai di dashboard |
+| Kelompokkan | k-means: ringkasan tiap kelompok dan peta sebaran |
+| Cari anomali | baris yang paling tidak lazim, berikut skornya |
+
+**Baca hasilnya dengan jujur.** Bandingkan dengan "menebak saja": bila tidak lebih baik, ALDx memberi peringatan dan
+hasilnya jangan dipakai. Nilai nyaris 1,0 biasanya berarti ada fitur yang membocorkan jawaban.
+
+**Simpan .ald / Buka .ald** menyimpan susunan alur (bisa diberi kata sandi), tanpa data dan tanpa koneksi. Saat dibuka
+di server lain, dataset dicocokkan lewat nama dan tetap mengikuti hak akses. Format `.aldx` dipakai untuk dashboard,
+bukan untuk alur ML.
+
+**ald** di halaman ini membaca susunan kotak dan angka hasilnya: tanyakan *Jelaskan hasil perbandingan model ini*.
+
+### 5b. Model cepat
 
 1. Pilih **Data** (dataset), **Cara**, **Yang ditebak**, dan centang **Fitur**.
 2. **Jalankan**. Bandingkan angkanya dengan "tebak polos"; bila tidak jauh lebih baik, model belum berguna.
@@ -68,7 +97,7 @@ halaman yang sama. Admin yang menonaktifkan akun otomatis menutup jalur ini.
 
 Data dibaca sesuai hak Anda, maksimal 20.000 baris; 75% untuk melatih, 25% untuk menguji.
 
-### 5b. Skrip Python atau R
+### 5c. Skrip Python atau R
 
 **Mati secara bawaan.** Superadmin menyalakannya di Pusat Kendali › Pengaturan (*boleh menjalankan skrip*) dan memilih
 peran yang boleh.
@@ -81,7 +110,7 @@ data.head(100).to_csv("hasil.csv", index=False)
 ```
 
 Skrip berjalan di wadah `sps_ml`: tanpa jaringan, tanpa berkas rahasia, sistem berkas hanya-baca, batas 60 detik dan
-1 GB. Pustaka yang ada: `numpy`, `pandas` (tanpa scikit-learn). Setiap skrip tercatat di jejak audit.
+1 GB. Pustaka yang ada: `numpy`, `pandas`, `scikit-learn`. Setiap skrip tercatat di jejak audit.
 
 **R belum terpasang.** Pilihan R sudah ada di layar dan akan aktif bila `Rscript` tersedia di wadah `ml`; itu butuh
 image tambahan (unduhan ratusan MB).
@@ -89,6 +118,7 @@ image tambahan (unduhan ratusan MB).
 ## 6. Catatan untuk admin server
 
 - Setelah memperbarui dari versi lama: `scripts\start.ps1` (atau `docker compose up -d`) membuat wadah `sps_ml`.
+- Kanvas alur memakai `scikit-learn`: setelah memperbarui lewat git, `docker compose build` lalu `docker compose up -d`.
 - Kode: `config/sps_saya/` (bagikan, halaman, passkey), `config/sps_ml/`, `server/ml/pelari.py`, `config/sps_ulasan/`.
 
 ## Latihan (15 menit)
@@ -96,4 +126,5 @@ image tambahan (unduhan ratusan MB).
 1. Suka dan komentari dashboard latihan.
 2. Bagikan sebuah dashboard buatan Anda ke satu rekan, lalu minta ia membukanya lewat **Milik Saya**.
 3. Daftarkan login cepat, keluar, masuk lagi tanpa password.
-4. Di Lab ML, tebak `penjualan` dengan dua cara berbeda dan bandingkan.
+4. Di Lab ML › Kanvas alur, pakai *Contoh alur: Bandingkan model* untuk menebak `penjualan` dari `latihan_penjualan_harian`.
+   Model mana yang bertanda ★, dan kolom apa yang paling berpengaruh?

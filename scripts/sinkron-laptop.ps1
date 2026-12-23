@@ -149,6 +149,10 @@ if (-not (Test-Path "$Akar\docs\31-catatan-versi.md")) {
 
 # ---------- 3. Terapkan ----------
 Langkah "Terapkan ke Docker (data & .env tidak diubah)"
+# Paket baru di docker\ (mis. pustaka Lab ML) baru terpasang setelah image dibangun ulang.
+if ($sebelum -ne $sesudah -and (git diff --name-only $sebelum $sesudah -- docker)) {
+    Jalankan "membangun image gagal" { docker compose build superset } "cek ruang disk, lalu ulangi."
+}
 Jalankan "menyalakan layanan gagal" { & $PS -NoProfile -ExecutionPolicy Bypass -File "$Akar\scripts\start.ps1" } "lihat scripts\logs.ps1, atau jalankan PASANG.cmd untuk perbaikan."
 # Konfigurasi di config\ di-mount ke container: restart agar kode Python & halaman baru terbaca.
 Jalankan "restart web & backgrounder gagal" { docker compose restart superset superset-worker superset-beat } "lihat scripts\logs.ps1"

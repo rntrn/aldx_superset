@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.41 | **Kanvas alur ML**: susun model seperti Orange, bandingkan 7 algoritma, klaster, anomali, `.ald` |
 | 2026.12.19.40 | **Menu dirapikan**: semua alat pembuat di **Buat**, tab berkelompok; halaman yang dibuka langsung tetap bermenu |
 | 2026.12.19.39 | Layar tunggu beranimasi (masuk, buka aplikasi, pindah menu, memuat chart) dan pilihan huruf **Tajam** |
 | 2026.12.19.38 | Login cepat yang dimatikan Superadmin kini benar-benar hilang (halaman login, menu akun, Milik Saya) |
@@ -96,6 +97,15 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.41 · Kanvas alur ML
+
+- **Buat › Lab ML › Kanvas alur**: kotak disambung (data, pilih kolom, bersihkan, bagi, model, evaluasi, prediksi).
+- Model: regresi linear/logistik, pohon, random forest, gradient boosting, SVM, k-NN, naive Bayes.
+- Perbandingan model, validasi silang, matriks salah-benar, kurva ROC, kolom paling berpengaruh.
+- Kelompokkan data dan cari data tidak lazim. Alur disimpan/dibuka sebagai `.ald` tanpa data.
+- ald bisa membaca alur dan hasilnya. **Perlu membangun ulang image** (scikit-learn): installer dan
+  `scripts/init.ps1` melakukannya.
 
 ## 2026.12.19.40 · Menu dirapikan
 

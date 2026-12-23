@@ -1528,6 +1528,8 @@ FASE2 = [
     ('Dashboard apa yang saya buat?', 'Which dashboards did I create?', '私が作ったダッシュボードは？'),
     ('Bagaimana membagikan dashboard ke rekan?', 'How do I share a dashboard with a colleague?', '同僚にダッシュボードを共有するには？'),
     ('Cara memprediksi penjualan dari data ini?', 'How can I predict sales from this data?', 'このデータから売上を予測するには？'),
+    ('Jelaskan hasil perbandingan model ini', 'Explain this model comparison', 'このモデル比較の結果を説明して'),
+    ('Alur apa yang cocok untuk mencari data tidak wajar?', 'Which workflow finds unusual data?', '異常なデータを見つけるにはどの流れが適していますか？'),
     ('Apa arti angka R² di hasil ini?', 'What does the R² number mean here?', 'この結果の R² は何を意味しますか？'),
     ('Sesuai hak data', 'By data permission', 'データ権限に従う'),
     ('Hanya saya', 'Only me', '自分のみ'),

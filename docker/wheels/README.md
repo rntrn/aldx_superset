@@ -6,7 +6,7 @@ Alasan: jaringan kantor memeriksa koneksi HTTPS (SSL inspection), sehingga
 `pip`/`uv` di dalam Docker gagal dengan `invalid peer certificate: UnknownIssuer`.
 
 - Daftar paket yang dipasang: [`paket.txt`](paket.txt) (satu nama per baris, beserta kegunaannya).
-- Folder ini berisi paket tersebut **beserta dependensi yang belum ada di image** (47 file, ±63 MB).
+- Folder ini berisi paket tersebut **beserta dependensi yang belum ada di image** (51 file, ±116 MB).
   Diuji pada lingkungan yang sama persis dengan image `apache/superset:6.1.0`
   (Python 3.10 + versi terkunci di `requirements/base.txt` Superset 6.1.0, mis. `requests 2.32.4`):
   terpasang tanpa internet, `uv pip check` bersih, semua driver bisa di-import.
@@ -31,6 +31,7 @@ uv pip install --python img/bin/python --no-index --find-links . -r paket.txt &&
 | Wajib | `pymysql` | sumber MySQL/MariaDB + pindah metadata versi lama |
 | Wizard | `pymssql`, `snowflake-sqlalchemy`, `sqlalchemy-bigquery`, `sqlalchemy-redshift`, `databricks-*`, `trino`, `pyathena`, `duckdb-engine`, `sqlalchemy-vertica-python`, `pydruid` | sumber data pada wizard "Hubungkan data" |
 | Impor | `access-parser`, `xlrd` | impor Microsoft Access (.mdb/.accdb) & Excel lama (.xls) |
+| Lab ML | `scikit-learn`, `scipy`, `joblib`, `threadpoolctl` | model pada kanvas alur ML (±55 MB) |
 | Opsional | `sqlalchemy-hana` + `hdbcli` | SAP HANA, hanya bila `hdbcli` ditaruh sendiri (di bawah) |
 
 Teradata tidak disertakan (driver 127 MB). Tambahkan sendiri bila perlu (langkah di bawah).

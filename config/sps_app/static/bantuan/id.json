@@ -464,8 +464,16 @@
   },
   "ml": {
     "judul": "Lab ML",
-    "ringkas": "Melatih model sederhana dari dataset, atau menjalankan skrip Python / R di wadah terpisah.",
-    "langkah": ["Pilih data, cara, yang ditebak, dan fiturnya.", "Tekan Jalankan, lalu bandingkan akurasi dengan tebakan polos.", "Unduh hasilnya sebagai CSV."]
+    "ringkas": "Menyusun alur machine learning di kanvas: data, pilih kolom, bersihkan, model, evaluasi, prediksi. Bisa juga mengelompokkan data, mencari anomali, atau menjalankan skrip.",
+    "langkah": [
+      "Pilih Contoh alur, lalu pilih dataset di kotak Data.",
+      "Di kotak Pilih kolom tentukan yang ditebak dan fiturnya.",
+      "Tekan Jalankan alur, lalu bandingkan model: yang bertanda bintang paling baik.",
+      "Simpan .ald untuk membagikan susunan alur, atau unduh hasil CSV."
+    ],
+    "tips": [
+      "Akurasi 1,0 biasanya berarti ada kolom yang membocorkan jawaban: keluarkan dari fitur."
+    ]
   },
   "katalog": {
     "judul": "Katalog data",
