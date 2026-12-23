@@ -140,9 +140,14 @@ body.rel .nav a.tujuan[data-tujuan="kelola"] { margin-top: auto; }
 .tab-tujuan a .langkah { display: inline-block; margin-left: 6px; min-width: 17px; text-align: center; font-size: 10.5px; font-weight: 700;
   line-height: 15px; color: var(--teks-2); border: 1px solid var(--garis-kuat); border-radius: 999px; padding: 0 4px; }
 .tab-tujuan a.aktif .langkah { color: var(--aksen-teks); border-color: currentColor; }
-.tab-tujuan .pemisah-tab { align-self: center; flex: none; padding: 0 2px 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em;
-  text-transform: uppercase; color: var(--teks-2); border-left: 1px solid var(--garis); }
-.tab-tujuan .pemisah-tab:first-child { border-left: 0; padding-left: 0; }
+/* Label kelompok = lencana berwarna (bukan menu): tidak bisa diklik, dan tab di kelompoknya bergaris warna sama. */
+.tab-tujuan .warna-0 { --w: #2563EB; } .tab-tujuan .warna-1 { --w: #0D9488; } .tab-tujuan .warna-2 { --w: #D97706; }
+.tab-tujuan .pemisah-tab { align-self: center; flex: none; margin: 0 4px 0 14px; padding: 3px 10px; font-size: 10px; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase; border-radius: 999px; background: var(--w); color: #fff; cursor: default; user-select: none; }
+.tab-tujuan .pemisah-tab:first-child { margin-left: 0; }
+.tab-tujuan a[class*="warna-"] { border-bottom-color: color-mix(in srgb, var(--w) 28%, transparent); }
+.tab-tujuan a[class*="warna-"]:hover { border-bottom-color: var(--w); background: color-mix(in srgb, var(--w) 9%, transparent); }
+.tab-tujuan a[class*="warna-"].aktif { color: var(--teks); border-bottom: 3px solid var(--w); background: color-mix(in srgb, var(--w) 14%, transparent); border-radius: 8px 8px 0 0; }
 .tombol-ald { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; cursor: pointer; font: inherit;
   font-weight: 650; border: 1px solid var(--garis-kuat); background: transparent; color: var(--aksen-teks); }
 .tab-tujuan a.aktif { color: var(--aksen-teks); border-bottom-color: var(--aksen); }

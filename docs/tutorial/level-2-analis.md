@@ -365,7 +365,7 @@ Pakai dataset dari koneksi **Contoh Pajak (PostgreSQL)**. Bila belum ada, minta 
 
 Buka **Buat › Lab ML › Kanvas alur**. Biarkan jumlah baris 10.000.
 
-1. **Anomali.** Dataset `rekon_ppn`, *Contoh alur: Cari data tidak lazim*, fitur `jumlah_faktur`, `dpp_faktur`,
+1. **Anomali.** Dataset `rekon_ppn`, *Galeri contoh: Isolation Forest, 1% teraneh*, fitur `jumlah_faktur`, `dpp_faktur`,
    `dpp_spt`, `selisih_dpp`. Siapa yang paling tidak lazim, dan apa `hasil_rekon`-nya?
 2. **Jebakan jawaban bocor.** Dataset `rekon_ppn`, *Bandingkan model*, target `hasil_rekon`, fitur sama seperti nomor 1.
    Berapa akurasinya, dan mengapa jangan dipercaya?

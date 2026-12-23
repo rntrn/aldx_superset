@@ -16,7 +16,7 @@ import pandas as pd
 
 from sps_ml.model import Salah
 
-MAKS_BARIS, MAKS_NODE, MAKS_MODEL, MAKS_FITUR = 50_000, 30, 8, 60
+MAKS_BARIS, MAKS_NODE, MAKS_MODEL, MAKS_FITUR = 50_000, 30, 16, 60
 MAKS_KELAS, MAKS_SVM = 20, 5_000
 BENIH = 42
 
@@ -28,7 +28,18 @@ MODEL = {  # nama: (label, tugas yang didukung)
     "svm": ("SVM", ("klasifikasi", "regresi")),
     "knn": ("k tetangga terdekat", ("klasifikasi", "regresi")),
     "bayes": ("Naive Bayes", ("klasifikasi",)),
+    "ekstra": ("Extra trees", ("klasifikasi", "regresi")),
+    "adaboost": ("AdaBoost", ("klasifikasi", "regresi")),
+    "saraf": ("Jaringan saraf", ("klasifikasi", "regresi")),
+    "sgd": ("Linear SGD (data besar)", ("klasifikasi", "regresi")),
+    "lda": ("Analisis diskriminan", ("klasifikasi",)),
+    "lasso": ("Lasso", ("regresi",)),
+    "elastis": ("Elastic Net", ("regresi",)),
+    "huber": ("Regresi Huber (tahan pencilan)", ("regresi",)),
 }
+KLASTER = {"kmeans": "k-means", "gmm": "Campuran Gauss (GMM)", "hirarki": "Hierarki (bertingkat)",
+           "birch": "BIRCH (data besar)", "dbscan": "DBSCAN (jumlah kelompok otomatis)"}
+ANOMALI = {"isolasi": "Isolation Forest", "lof": "Kepadatan lokal (LOF)", "svm": "SVM satu kelas", "elips": "Selubung elips"}
 JENIS = ("data", "kolom", "bersihkan", "bagi", "model", "evaluasi", "prediksi", "klaster", "anomali")
 
 
@@ -167,6 +178,30 @@ def _estimator(nama: str, tugas: str, a: dict):
         return (KNeighborsClassifier if k else KNeighborsRegressor)(n_neighbors=_angka(a.get("tetangga"), 7, 1, 50))
     if nama == "bayes":
         return GaussianNB()
+    if nama in ("ekstra", "adaboost"):
+        from sklearn import ensemble as e
+        if nama == "ekstra":
+            return (e.ExtraTreesClassifier if k else e.ExtraTreesRegressor)(
+                n_estimators=_angka(a.get("pohon"), 100, 10, 300), max_depth=_angka(a.get("kedalaman"), 12, 1, 30),
+                min_samples_leaf=2, n_jobs=1, random_state=BENIH)
+        return (e.AdaBoostClassifier if k else e.AdaBoostRegressor)(
+            n_estimators=_angka(a.get("putaran"), 100, 10, 300), random_state=BENIH)
+    if nama == "saraf":
+        from sklearn.neural_network import MLPClassifier, MLPRegressor
+        return (MLPClassifier if k else MLPRegressor)(hidden_layer_sizes=(_angka(a.get("neuron"), 64, 4, 256),),
+                                                      early_stopping=True, max_iter=200, random_state=BENIH)
+    if nama in ("sgd", "lasso", "elastis", "huber", "lda"):
+        from sklearn import linear_model as lm
+        if nama == "sgd":
+            return lm.SGDClassifier(loss="log_loss", random_state=BENIH) if k else lm.SGDRegressor(random_state=BENIH)
+        if nama == "lasso":
+            return lm.Lasso(alpha=0.01, max_iter=5000)
+        if nama == "elastis":
+            return lm.ElasticNet(alpha=0.01, max_iter=5000)
+        if nama == "huber":
+            return lm.HuberRegressor(max_iter=500)
+        from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+        return LinearDiscriminantAnalysis()
     raise Salah("Model tidak dikenal.")
 
 
@@ -245,7 +280,7 @@ def _terawasi(node_model: list, rantai: dict, df: pd.DataFrame, evaluasi: str | 
         xl, yl = x_latih, y_latih
         if nama == "svm" and len(xl) > MAKS_SVM:
             xl, yl = xl.iloc[:MAKS_SVM], yl.iloc[:MAKS_SVM]
-        pipa = Pipeline([("siap", _penyiap(x, bersih, nama in ("svm", "knn", "linear"))),
+        pipa = Pipeline([("siap", _penyiap(x, bersih, nama in ("svm", "knn", "linear", "saraf", "sgd", "lasso", "elastis", "huber"))),
                          ("model", _estimator(nama, tugas, n["atur"]))])
         pipa.fit(xl, yl)
         butir = {"id": n["id"], "nama": MODEL[nama][0], "algoritme": nama, "metrik": _nilai(tugas, pipa, x_uji, y_uji, kelas)}
@@ -296,10 +331,62 @@ def _terawasi(node_model: list, rantai: dict, df: pd.DataFrame, evaluasi: str | 
     return {"ringkas": keluar, "pipa": latih_ulang, "data": data, "fitur": fitur, "tugas": tugas}
 
 
-def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.DataFrame, object]:
-    from sklearn.cluster import KMeans
-    from sklearn.decomposition import PCA
+def _sampel(z: np.ndarray, maks: int) -> np.ndarray:
+    return z if len(z) <= maks else z[np.random.default_rng(BENIH).choice(len(z), maks, replace=False)]
+
+
+def _pengelompok(cara: str, k: int, z: np.ndarray):
+    """Latih, lalu kembalikan fungsi z -> nomor kelompok (mulai 1) yang juga bisa menilai data baru."""
+    from sklearn.cluster import DBSCAN, AgglomerativeClustering, Birch, KMeans
+    from sklearn.neighbors import NearestNeighbors
+
+    if cara == "gmm":
+        from sklearn.mixture import GaussianMixture
+        m = GaussianMixture(n_components=k, covariance_type="diag", random_state=BENIH).fit(z)
+        return lambda x: m.predict(x) + 1
+    if cara == "birch":
+        m = Birch(n_clusters=k).fit(_sampel(z, 20_000))
+        return lambda x: m.predict(x) + 1
+    if cara == "hirarki":                       # hierarki tidak bisa menilai data baru: pakai titik tengah tiap kelompok
+        s = _sampel(z, 5_000)
+        label = AgglomerativeClustering(n_clusters=k).fit_predict(s)
+        tengah = np.stack([s[label == i].mean(axis=0) for i in range(k)])
+        return lambda x: np.argmin(((x[:, None, :] - tengah[None]) ** 2).sum(axis=2), axis=1) + 1
+    if cara == "dbscan":
+        s = _sampel(z, 10_000)
+        jarak = NearestNeighbors(n_neighbors=min(10, len(s))).fit(s).kneighbors(s)[0][:, -1]
+        eps = float(np.quantile(jarak, 0.9)) or 0.5
+        m = DBSCAN(eps=eps, min_samples=10).fit(s)
+        if not len(m.components_):
+            raise Salah("DBSCAN tidak menemukan kelompok pada data ini. Coba cara lain.")
+        inti, label = NearestNeighbors(n_neighbors=1).fit(m.components_), m.labels_[m.core_sample_indices_]
+
+        def terdekat(x):
+            d, i = inti.kneighbors(x)
+            return np.where(d[:, 0] <= eps, label[i[:, 0]] + 1, 0)
+
+        return terdekat
+    m = KMeans(n_clusters=k, n_init=10, random_state=BENIH).fit(z)
+    return lambda x: m.predict(x) + 1
+
+
+def _pendeteksi(cara: str, porsi: float, z: np.ndarray):
+    """Model anomali terlatih dengan predict() (-1 = aneh) dan score_samples()."""
+    if cara == "lof":
+        from sklearn.neighbors import LocalOutlierFactor
+        return LocalOutlierFactor(n_neighbors=35, novelty=True, contamination=porsi).fit(_sampel(z, 20_000))
+    if cara == "svm":
+        from sklearn.svm import OneClassSVM
+        return OneClassSVM(nu=porsi, gamma="scale").fit(_sampel(z, MAKS_SVM))
+    if cara == "elips":
+        from sklearn.covariance import EllipticEnvelope
+        return EllipticEnvelope(contamination=porsi, support_fraction=0.9, random_state=BENIH).fit(_sampel(z, 20_000))
     from sklearn.ensemble import IsolationForest
+    return IsolationForest(n_estimators=200, contamination=porsi, random_state=BENIH, n_jobs=1).fit(z)
+
+
+def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.DataFrame, object]:
+    from sklearn.decomposition import PCA
     from sklearn.metrics import silhouette_score
 
     pilih = (rantai.get("kolom") or {}).get("atur", {}).get("fitur") or n["atur"].get("fitur") or []
@@ -313,14 +400,17 @@ def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.Dat
     z = siap.fit_transform(df[fitur])
     hasil = df.copy()
     ringkas = {"jenis": n["jenis"], "id": n["id"], "fitur": fitur, "baris": len(df), "peringatan": []}
+    cara = n["atur"].get("cara")
     if n["jenis"] == "klaster":
+        cara = cara if cara in KLASTER else "kmeans"
         k = _angka(n["atur"].get("k"), 4, 2, 12)
-        kmeans = KMeans(n_clusters=k, n_init=10, random_state=BENIH)
-        label = kmeans.fit_predict(z)
+        kelompokkan = _pengelompok(cara, k, z)
 
         def nilai(x):
-            return {"kelompok": kmeans.predict(siap.transform(x)) + 1}
-        hasil["kelompok"] = label + 1
+            return {"kelompok": kelompokkan(siap.transform(x))}
+
+        label = kelompokkan(z)
+        hasil["kelompok"] = label
         ambil = np.random.default_rng(BENIH).choice(len(z), min(len(z), 3000), replace=False)
         if len(set(label[ambil])) > 1:
             ringkas["siluet"] = _bulat(silhouette_score(z[ambil], label[ambil]))
@@ -328,20 +418,25 @@ def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.Dat
         rata = hasil.groupby("kelompok")[angka].mean().round(2) if angka else pd.DataFrame(index=sorted(hasil["kelompok"].unique()))
         rata.insert(0, "jumlah_baris", hasil.groupby("kelompok").size())
         ringkas["ringkasan"] = tabel(rata.reset_index())
-        warna = hasil["kelompok"].to_numpy()
+        if cara == "dbscan":
+            ringkas["peringatan"].append("Kelompok 0 berisi baris yang tidak masuk kelompok mana pun.")
+        warna = label
     else:
+        cara = cara if cara in ANOMALI else "isolasi"
         persen = _angka(n["atur"].get("persen"), 2, 1, 20)
-        model = IsolationForest(n_estimators=200, contamination=persen / 100, random_state=BENIH, n_jobs=1)
-        warna = (model.fit_predict(z) == -1).astype(int)
+        model = _pendeteksi(cara, persen / 100, z)
 
         def nilai(x):
             zx = siap.transform(x)
             return {"skor_anomali": np.round(-model.score_samples(zx), 4), "anomali": np.where(model.predict(zx) == -1, "ya", "tidak")}
+
+        warna = (model.predict(z) == -1).astype(int)
         hasil["skor_anomali"] = np.round(-model.score_samples(z), 4)
         hasil["anomali"] = np.where(warna == 1, "ya", "tidak")
         hasil = hasil.sort_values("skor_anomali", ascending=False)
         ringkas["anomali"] = int(warna.sum())
         ringkas["ringkasan"] = tabel(hasil.head(50))
+    ringkas["cara"] = KLASTER[cara] if n["jenis"] == "klaster" else ANOMALI[cara]
     if z.shape[1] >= 2:                               # peta 2D (PCA) untuk melihat sebaran
         titik = PCA(n_components=2, random_state=BENIH).fit_transform(z)
         ambil = np.random.default_rng(BENIH).choice(len(z), min(len(z), 800), replace=False)

@@ -58,7 +58,8 @@ Seperti Orange Data Mining: kotak disambung dari kiri ke kanan.
 
 `Data → Pilih kolom → Bersihkan → Bagi latih/uji → Model (boleh banyak) → Evaluasi → Prediksi`
 
-1. Pilih **Contoh alur…** (bandingkan model, kelompokkan, atau anomali), atau tambahkan kotak dari daftar.
+1. Buka **Galeri contoh** (37 alur siap jalan: tebak, kelompokkan, anomali, latihan pajak dan penjualan), atau tambahkan
+   kotak dari daftar. Tombol **−  Paskan  +** mengatur besar kanvas.
 2. Klik kotak **Data** untuk memilih dataset dan jumlah baris (100 sampai 50.000).
 3. Klik **Pilih kolom**: tentukan yang ditebak (target) dan fiturnya.
 4. **Jalankan alur**. Model bertanda ★ paling baik. Tarik titik di sisi kanan kotak untuk menyambung; klik garis
@@ -66,11 +67,12 @@ Seperti Orange Data Mining: kotak disambung dari kiri ke kanan.
 
 | Kotak | Isinya |
 |---|---|
-| Model | regresi linear/logistik, pohon keputusan, random forest, gradient boosting, SVM, k tetangga, naive Bayes |
+| Model kategori | logistik, pohon, random forest, extra trees, gradient boosting, AdaBoost, SVM, k tetangga, naive Bayes, jaringan saraf, SGD, LDA |
+| Model angka | linear/ridge, lasso, elastic net, Huber, pohon, random forest, extra trees, boosting, AdaBoost, SVM, k tetangga, jaringan saraf, SGD |
 | Evaluasi | akurasi, presisi, recall, F1, AUC (kategori) atau R², MAE, RMSE (angka); matriks salah-benar, ROC, kolom berpengaruh |
 | Prediksi | kolom tebakan dan keyakinannya; unduh CSV, atau **Simpan jadi dataset** (di bawah) |
-| Kelompokkan | k-means: ringkasan tiap kelompok dan peta sebaran |
-| Cari anomali | baris yang paling tidak lazim, berikut skornya |
+| Kelompokkan | k-means, campuran Gauss, hierarki, BIRCH, DBSCAN: ringkasan tiap kelompok dan peta sebaran |
+| Cari anomali | Isolation Forest, LOF, SVM satu kelas, selubung elips: baris paling tidak lazim dan skornya |
 
 **Baca hasilnya dengan jujur.** Bandingkan dengan "menebak saja": bila tidak lebih baik, ALDx memberi peringatan dan
 hasilnya jangan dipakai. Nilai nyaris 1,0 biasanya berarti ada fitur yang membocorkan jawaban.
@@ -83,7 +85,9 @@ bukan untuk alur ML.
 (sampai 5 juta) dinilai di latar belakang. Sebagai acuan di satu laptop: 3 juta baris sekitar 2 menit.
 
 - Daftar **Hasil tersimpan** menunjukkan status; klik namanya untuk membuat chart.
-- Jadwal **tiap hari** atau **tiap minggu** melatih ulang pukul 04.00 WIB sebagai pembuatnya.
+- **Saklar latih ulang** ada di kanan tiap hasil tersimpan (bagian bawah halaman), dan juga di formulir simpan.
+  **ON** = dilatih ulang sendiri (tiap hari atau tiap minggu) pukul 04.00 WIB sebagai pembuatnya; **OFF** = hanya saat
+  Anda menekan **Latih ulang**.
 - Dataset hasil hanya terlihat oleh pengguna dengan lingkup akses yang sama dengan pembuatnya.
 - Perlu izin membuat dataset. **Hapus** menghentikan jadwal; datasetnya dihapus lewat menu Dataset.
 
@@ -102,6 +106,8 @@ bukan untuk alur ML.
 | k tetangga terdekat | angka atau kategori, mencari yang mirip | sama |
 | Regresi logistik | menebak kategori | `kategori` |
 | k-means | mengelompokkan baris | kelompok gerai dari `unit`, `penjualan` |
+
+Daftar **Cara** juga memuat semua model, pengelompokan, dan pendeteksi anomali dari kanvas alur.
 
 Data dibaca sesuai hak Anda, maksimal 20.000 baris; 75% untuk melatih, 25% untuk menguji.
 

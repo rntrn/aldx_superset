@@ -3,10 +3,16 @@
   "use strict";
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const LEBAR = 150, TINGGI = 58, SIMPAN = "aldx-ml-alur";
-  const JENIS = {data: "Data", kolom: "Pilih kolom", bersihkan: "Bersihkan", bagi: "Bagi latih/uji", model: "Model",
+  const LEBAR = 184, TINGGI = 66, SIMPAN = "aldx-ml-alur";
+  const JENIS = {data: "Data", kolom: "Pilih kolom", bersihkan: "Bersihkan data", bagi: "Bagi latih/uji", model: "Model",
                  evaluasi: "Evaluasi", prediksi: "Prediksi", klaster: "Kelompokkan", anomali: "Cari anomali"};
-  const URUT_MODEL = ["linear", "pohon", "hutan", "boosting", "svm", "knn", "bayes"];
+  const URUT_MODEL = ["linear", "pohon", "hutan", "ekstra", "boosting", "adaboost", "knn", "svm", "bayes", "saraf", "sgd", "lda", "lasso", "elastis", "huber"];
+  const IKON = {data: "M4 6c0-4 16-4 16 0v12c0 4-16 4-16 0zM4 6c0 4 16 4 16 0M4 12c0 4 16 4 16 0", kolom: "M4 4h4v16H4zM10 4h4v16h-4zM16 4h4v16h-4z",
+    bersihkan: "M4 4h16l-6 8v7l-4-2v-5z", bagi: "M4 12h6l6-6h4M10 12l6 6h4", model: "M7 7h10v10H7zM12 2v5M12 17v5M2 12h5M17 12h5",
+    evaluasi: "M4 20V10M10 20V4M16 20v-7M2 20h20", prediksi: "M13 2 4 14h7l-1 8 9-12h-7z", klaster: "M7 7m-3 0a3 3 0 106 0 3 3 0 10-6 0M17 9m-3 0a3 3 0 106 0 3 3 0 10-6 0M10 17m-3 0a3 3 0 106 0 3 3 0 10-6 0",
+    anomali: "M12 3 2 20h20zM12 10v4M12 17v.5"};
+  const ikon = j => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[j]}"/></svg>`;
+  let skala = 1;
   const INDUK = {kolom: ["data", "bersihkan"], bersihkan: ["data", "kolom"], bagi: ["kolom", "bersihkan"],
                  model: ["kolom", "bersihkan", "bagi"], evaluasi: ["model"], prediksi: ["evaluasi", "model"],
                  klaster: ["data", "kolom", "bersihkan"], anomali: ["data", "kolom", "bersihkan"], data: []};
@@ -21,6 +27,8 @@
 
   function judul(n) {
     if (n.jenis === "model") return (awal.model_alur[n.atur.algoritme] || {}).nama || "Model";
+    if (n.jenis === "klaster" && n.atur.cara) return awal.klaster[n.atur.cara] || JENIS.klaster;
+    if (n.jenis === "anomali" && n.atur.cara) return awal.anomali[n.atur.cara] || JENIS.anomali;
     return JENIS[n.jenis];
   }
   function ringkas(n) {
@@ -29,7 +37,7 @@
     if (n.jenis === "kolom") return a.target ? `target: ${a.target}` : `${(a.fitur || []).length} fitur`;
     if (n.jenis === "bersihkan") return `kosong: ${a.isi === "mean" ? "rata-rata" : a.isi === "most_frequent" ? "terbanyak" : "median"}`;
     if (n.jenis === "bagi") return `uji ${a.uji || 25}%${a.lipat >= 2 ? `, CV ${a.lipat}` : ""}`;
-    if (n.jenis === "klaster") return `${a.k || 4} kelompok`;
+    if (n.jenis === "klaster") return a.cara === "dbscan" ? "kelompok otomatis" : `${a.k || 4} kelompok`;
     if (n.jenis === "anomali") return `±${a.persen || 2}% teraneh`;
     if (n.jenis === "model" && hasil && hasil.terawasi) {
       const m = hasil.terawasi.model.find(x => x.id === n.id);
@@ -70,24 +78,33 @@
   }
 
   function gambar() {
-    const lebar = Math.max(700, ...graf.node.map(n => n.x + LEBAR + 40));
-    const tinggi = Math.max(460, ...graf.node.map(n => n.y + TINGGI + 40));
+    const bingkai = $(".bingkai-papan");
+    const lebar = Math.max(bingkai.clientWidth / skala - 2, ...graf.node.map(n => n.x + LEBAR + 40));
+    const tinggi = Math.max(bingkai.clientHeight / skala - 2, ...graf.node.map(n => n.y + TINGGI + 40));
     const papan = $("#papan");
-    papan.style.width = lebar + "px"; papan.style.height = tinggi + "px";
+    papan.style.width = lebar + "px"; papan.style.height = tinggi + "px"; papan.style.zoom = skala;
     const garis = graf.sisi.map(([a, b], i) => {
       const x = ambil(a), y = ambil(b); if (!x || !y) return "";
-      const x1 = x.x + LEBAR, y1 = x.y + TINGGI / 2, x2 = y.x, y2 = y.y + TINGGI / 2, t = Math.max(30, Math.abs(x2 - x1) / 2);
-      return `<path data-sisi="${i}" d="M${x1} ${y1} C${x1 + t} ${y1} ${x2 - t} ${y2} ${x2} ${y2}"><title>Klik untuk memutus</title></path>`;
+      const x1 = x.x + LEBAR, y1 = x.y + TINGGI / 2, x2 = y.x, y2 = y.y + TINGGI / 2, t = Math.max(36, Math.abs(x2 - x1) / 2);
+      const d = `M${x1} ${y1} C${x1 + t} ${y1} ${x2 - t} ${y2} ${x2} ${y2}`;
+      return `<path class="alir" d="${d}"/><path data-sisi="${i}" d="${d}"><title>Klik untuk memutus</title></path>`;
     }).join("");
     papan.innerHTML = `<svg width="${lebar}" height="${tinggi}">${garis}</svg>` + (graf.node.length ? graf.node.map(n =>
       `<div class="simpul j-${n.jenis}${n.id === pilih ? " pilih" : ""}${sambung === n.id ? " menyambung" : ""}" data-id="${esc(n.id)}">
         ${n.jenis === "data" ? "" : `<span class="porta masuk" title="Masukan"></span>`}
-        <b>${esc(judul(n))}</b><small>${esc(ringkas(n))}</small>
+        <span class="ikon">${ikon(n.jenis)}</span><span class="isi"><b title="${esc(judul(n))}">${esc(judul(n))}</b><small>${esc(ringkas(n))}</small></span>
         <button type="button" class="buang" title="Hapus kotak" aria-label="Hapus kotak ${esc(judul(n))}">×</button>
         ${n.jenis === "prediksi" ? "" : `<span class="porta keluar" title="Tarik ke kotak berikutnya"></span>`}
-      </div>`).join("") : `<div class="kosong">Pilih "Contoh alur" di atas, atau tambahkan kotak dari daftar di samping.</div>`);
+      </div>`).join("") : `<div class="kosong"><b>Mulai dari sini</b><br>Buka <b>Galeri contoh</b> untuk alur siap jalan, atau tambahkan kotak dari daftar di samping.</div>`);
     papan.querySelectorAll(".simpul").forEach(e => { const n = ambil(e.dataset.id); e.style.left = n.x + "px"; e.style.top = n.y + "px"; });
     gambarAtur(); simpanLokal();
+  }
+
+  function paskan() {                                  // seluruh alur terlihat tanpa menggulir ke samping
+    const perlu = Math.max(1, ...graf.node.map(n => n.x + LEBAR + 30)), tinggi = Math.max(1, ...graf.node.map(n => n.y + TINGGI + 30));
+    const b = $(".bingkai-papan");
+    skala = Math.max(0.42, Math.min(1, (b.clientWidth - 8) / perlu, (b.clientHeight - 8) / tinggi));
+    gambar(); b.scrollTo(0, 0);
   }
 
   const opsi = (daftar, kini) => daftar.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(kini) ? " selected" : ""}>${esc(l)}</option>`).join("");
@@ -106,7 +123,7 @@
     } else if (n.jenis === "kolom") {
       isi = `<label>Yang ditebak (target)<select data-atur="target"><option value="">tanpa target (kelompok / anomali)</option>${opsi(kolom().map(k => [k, k]), a.target)}</select></label>
         <label>Jenis tebakan<select data-atur="tugas">${opsi([["", "otomatis"], ["klasifikasi", "kategori"], ["regresi", "angka"]], a.tugas || "")}</select></label>
-        <small>Fitur (bahan tebakan)</small><div class="pilihan tegak">${kolom().map(k =>
+        <small>Fitur (bahan tebakan)</small><div class="pilihan tegak" data-tanpa-terjemah>${kolom().map(k =>
           `<label><input type="checkbox" data-fitur="${esc(k)}"${(a.fitur || []).includes(k) ? " checked" : ""}${k === a.target ? " disabled" : ""}> ${esc(k)}</label>`).join("")}</div>`;
     } else if (n.jenis === "bersihkan") {
       isi = `<label>Nilai kosong diisi dengan<select data-atur="isi">${opsi([["median", "median"], ["mean", "rata-rata"], ["most_frequent", "nilai terbanyak"]], a.isi || "median")}</select></label>
@@ -117,13 +134,16 @@
         `<label>Validasi silang<select data-atur="lipat">${opsi([[0, "tidak"], [3, "3 lipat"], [5, "5 lipat"]], a.lipat || 0)}</select></label>`;
     } else if (n.jenis === "model") {
       isi = `<label>Algoritma<select data-atur="algoritme">${opsi(URUT_MODEL.filter(k => awal.model_alur[k]).map(k => [k, awal.model_alur[k].nama]), a.algoritme)}</select></label>` +
-        (["pohon", "hutan", "boosting"].includes(a.algoritme) ? isian("kedalaman", "Kedalaman pohon", a.kedalaman || (a.algoritme === "hutan" ? 12 : 6), 1, 30) : "") +
-        (a.algoritme === "hutan" ? isian("pohon", "Jumlah pohon", a.pohon || 100, 10, 300) : "") +
+        (["pohon", "hutan", "ekstra", "boosting"].includes(a.algoritme) ? isian("kedalaman", "Kedalaman pohon", a.kedalaman || (a.algoritme === "hutan" ? 12 : 6), 1, 30) : "") +
+        (["hutan", "ekstra"].includes(a.algoritme) ? isian("pohon", "Jumlah pohon", a.pohon || 100, 10, 300) : "") +
         (a.algoritme === "knn" ? isian("tetangga", "Jumlah tetangga", a.tetangga || 7, 1, 50) : "") +
+        (a.algoritme === "saraf" ? isian("neuron", "Jumlah neuron", a.neuron || 64, 4, 256) : "") +
         `<small>Tambahkan beberapa kotak Model untuk membandingkannya.</small>`;
     } else if (n.jenis === "klaster" || n.jenis === "anomali") {
-      isi = (n.jenis === "klaster" ? isian("k", "Jumlah kelompok", a.k || 4, 2, 12) : isian("persen", "Perkiraan yang aneh (%)", a.persen || 2, 1, 20)) +
-        `<small>Fitur</small><div class="pilihan tegak">${kolom().map(k => `<label><input type="checkbox" data-fitur="${esc(k)}"${(a.fitur || []).includes(k) ? " checked" : ""}> ${esc(k)}</label>`).join("")}</div>
+      const cara = n.jenis === "klaster" ? awal.klaster : awal.anomali;
+      isi = `<label>Cara<select data-atur="cara">${opsi(Object.entries(cara), a.cara || Object.keys(cara)[0])}</select></label>` +
+        (n.jenis === "klaster" ? (a.cara === "dbscan" ? "" : isian("k", "Jumlah kelompok", a.k || 4, 2, 12)) : isian("persen", "Perkiraan yang aneh (%)", a.persen || 2, 1, 20)) +
+        `<small>Fitur</small><div class="pilihan tegak" data-tanpa-terjemah>${kolom().map(k => `<label><input type="checkbox" data-fitur="${esc(k)}"${(a.fitur || []).includes(k) ? " checked" : ""}> ${esc(k)}</label>`).join("")}</div>
          <small>Bila tersambung ke "Pilih kolom", fitur dari sana yang dipakai.</small>`;
     } else if (n.jenis === "evaluasi") {
       isi = `<small>Membandingkan semua model: angka mutu, matriks salah-benar, kurva ROC, dan kolom paling berpengaruh.</small>`;
@@ -135,32 +155,51 @@
 
   const fiturAwal = () => kolom().filter(k => !/^id(_|$)|_id$/i.test(k)).slice(0, 60);
 
-  function contoh(jenis) {
-    const d = graf.node.find(n => n.jenis === "data"), atur = d ? {...d.atur} : null;
-    graf = {node: [], sisi: []}; hasil = null; pilih = null; nomor = 1;
-    const data = tambah("data", atur, 20, 150, false);
-    const k = tambah("kolom", {fitur: fiturAwal()}, 210, 150, false);
-    graf.sisi.push([data.id, k.id]);
-    const b = tambah("bersihkan", {}, 400, 150, false);
-    graf.sisi.push([k.id, b.id]);
-    if (jenis === "klaster" || jenis === "anomali") {
-      graf.sisi.push([b.id, tambah(jenis, {}, 590, 150, false).id]);
+  function contoh(c) {
+    let d = graf.node.find(n => n.jenis === "data"), atur = d ? {...d.atur} : null;
+    if (c.data) {
+      const ds = awal.dataset.find(x => x.nama === c.data);
+      if (!ds) return pesan(`Dataset "${c.data}" belum ada di server ini. Admin memuatnya dengan: aldx data-latihan`);
+      atur = {dataset_id: ds.id, baris: 10000};
+    }
+    graf = {node: [], sisi: []}; hasil = null; csv = ""; pilih = null; nomor = 1;
+    const x = i => 20 + i * 222, data = tambah("data", atur, x(0), 170, false);
+    const ada = new Set(kolom());
+    const fitur = (c.fitur || fiturAwal()).filter(f => ada.has(f));
+    const k = tambah("kolom", {fitur, ...(c.target && ada.has(c.target) ? {target: c.target} : {}), ...(c.tugas ? {tugas: c.tugas} : {})}, x(1), 170, false);
+    const b = tambah("bersihkan", c.isi ? {isi: c.isi} : {}, x(2), 170, false);
+    graf.sisi.push([data.id, k.id], [k.id, b.id]);
+    if (c.jenis !== "tebak") {
+      graf.sisi.push([b.id, tambah(c.jenis, {cara: c.cara, ...(c.k ? {k: c.k} : {}), ...(c.persen ? {persen: c.persen} : {})}, x(3), 170, false).id]);
     } else {
-      const g = tambah("bagi", {uji: 25}, 590, 150, false);
+      const g = tambah("bagi", {uji: c.uji || 25, lipat: c.lipat || 0}, x(3), 170, false);
       graf.sisi.push([b.id, g.id]);
-      const e = tambah("evaluasi", {}, 970, 150, false);
-      ["linear", "pohon", "hutan", "boosting"].forEach((al, i) => {
-        const m = tambah("model", {algoritme: al}, 780, 40 + i * 76, false);
+      const e = tambah("evaluasi", {}, x(5), 170, false);
+      c.model.forEach((al, i) => {
+        const m = tambah("model", {algoritme: al, ...c.atur}, x(4), 170 + (i - (c.model.length - 1) / 2) * 76, false);
         graf.sisi.push([g.id, m.id], [m.id, e.id]);
       });
-      graf.sisi.push([e.id, tambah("prediksi", {}, 1160, 150, false).id]);
+      graf.sisi.push([e.id, tambah("prediksi", {}, x(6), 170, false).id]);
+      const atas = Math.min(...graf.node.map(n => n.y));
+      if (atas < 16) graf.node.forEach(n => { n.y += 16 - atas; });
     }
-    pilih = k.id; gambar(); gambarHasil();
-    pesan(jenis === "klasifikasi" ? "Pilih kolom target di panel kanan, lalu Jalankan." : "Periksa fiturnya, lalu Jalankan.");
+    pilih = k.id; paskan(); gambarHasil();
+    const perluTarget = c.jenis === "tebak" && !k.atur.target;
+    pesan(perluTarget ? "Pilih kolom target di panel kanan, lalu Jalankan alur." : "Siap. Tekan Jalankan alur.");
+  }
+
+  function galeri(buka) {
+    const el = $("#galeri");
+    el.hidden = buka === undefined ? !el.hidden : !buka;
+    if (el.hidden) return;
+    const grup = [...new Set(window.ML_CONTOH.map(c => c.grup))];
+    el.innerHTML = grup.map(g => `<h4>${esc(g)}</h4><div class="kartu-contoh">${window.ML_CONTOH.map((c, i) => c.grup !== g ? "" :
+      `<button type="button" data-contoh="${i}" class="j-${c.jenis === "tebak" ? "model" : c.jenis}"><span class="ikon">${ikon(c.jenis === "tebak" ? "model" : c.jenis)}</span>
+        <span><b>${esc(c.nama)}</b><small data-tanpa-terjemah>${esc(c.data || "")}</small></span></button>`).join("")}</div>`).join("");
   }
 
   // ---------------- Hasil ----------------
-  const tabel = t => `<div class="gulir"><table><tr>${t.kolom.map(k => `<th>${esc(k)}</th>`).join("")}</tr>` +
+  const tabel = t => `<div class="gulir" data-tanpa-terjemah><table><tr>${t.kolom.map(k => `<th>${esc(k)}</th>`).join("")}</tr>` +
     t.baris.map(b => `<tr>${b.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("") + `</table></div>`;
   const WARNA = ["#2563EB", "#E11D74", "#059669", "#D97706", "#7C3AED", "#0891B2", "#DC2626", "#4B5563", "#65A30D", "#9333EA", "#0D9488", "#B45309"];
 
@@ -231,9 +270,9 @@
 
   async function jalankan() {
     if (!graf.node.length) return pesan("Alur masih kosong.");
-    $("#jalankanAlur").disabled = true; pesan("Menghitung… data besar bisa perlu satu-dua menit.");
+    $("#jalankanAlur").disabled = true; $("#papan").classList.add("jalan"); pesan("Menghitung… data besar bisa perlu satu-dua menit.");
     const d = await kirim("/ml/api/alur", graf);
-    $("#jalankanAlur").disabled = false;
+    $("#jalankanAlur").disabled = false; $("#papan").classList.remove("jalan");
     if (d.error) { hasil = null; csv = ""; gambar(); gambarHasil(); return pesan(d.error); }
     hasil = d; csv = d.csv; pesan(d.hanya_data ? "Data terbaca. Sambungkan Model, Kelompokkan, atau Cari anomali untuk menghitung." : "Selesai.");
     gambar(); gambarHasil();
@@ -285,23 +324,38 @@
   async function muatTersimpan() {
     const d = await fetch("/ml/api/tersimpan", {credentials: "same-origin"}).then(r => r.json()).catch(() => ({}));
     const el = $("#tersimpan"), daftar = d.daftar || [];
-    el.innerHTML = daftar.length ? `<div class="kotak lebar"><b>Hasil tersimpan</b> <small>dinilai untuk semua baris; jadwal dijalankan sekali sehari, dini hari</small>
-      <div class="gulir"><table><tr><th>Nama</th><th>Status</th><th>Baris</th><th>Keterangan</th><th>Diperbarui</th><th>Jadwal</th><th></th></tr>${daftar.map(t => `
-        <tr data-id="${t.id}"><td>${t.dataset_id ? `<a href="/explore/?datasource=${t.dataset_id}__table" target="_top" title="Buat chart dari hasil ini">${esc(t.nama)}</a>` : esc(t.nama)}</td>
+    el.innerHTML = `<div class="kotak lebar"><b>Hasil tersimpan &amp; latih ulang otomatis</b> <small>Saklar ON = dilatih ulang sendiri (dini hari). OFF = hanya saat Anda menekan Latih ulang.</small>` +
+      (daftar.length ? `<div class="gulir"><table><tr><th>Nama</th><th>Status</th><th>Baris</th><th>Keterangan</th><th>Diperbarui</th><th>Latih ulang otomatis</th><th></th></tr>${daftar.map(t => {
+        const on = t.jadwal !== "manual";
+        return `<tr data-id="${t.id}"><td data-tanpa-terjemah>${t.dataset_id ? `<a href="/explore/?datasource=${t.dataset_id}__table" target="_top">${esc(t.nama)}</a>` : esc(t.nama)}</td>
         <td>${esc({antre: "menunggu", jalan: "menghitung…", selesai: "selesai", gagal: "gagal"}[t.status] || t.status)}</td>
-        <td>${t.baris == null ? "" : Number(t.baris).toLocaleString("id-ID")}</td><td>${esc(t.status === "gagal" ? t.pesan : t.ringkas || "")}</td><td>${esc(t.diperbarui ? new Date(t.diperbarui).toLocaleString("id-ID", {dateStyle: "short", timeStyle: "short"}) : "")}</td>
-        <td><select data-jadwal>${opsi([["manual", "manual"], ["harian", "tiap hari"], ["mingguan", "tiap minggu"]], t.jadwal)}</select></td>
-        <td><button type="button" data-aksi="jalankan">Latih ulang</button> <button type="button" data-aksi="hapus">Hapus</button></td></tr>`).join("")}</table></div></div>` : "";
+        <td data-tanpa-terjemah>${t.baris == null ? "" : Number(t.baris).toLocaleString("id-ID")}</td><td data-tanpa-terjemah>${esc(t.status === "gagal" ? t.pesan : t.ringkas || "")}</td>
+        <td data-tanpa-terjemah>${esc(t.diperbarui ? new Date(t.diperbarui).toLocaleString("id-ID", {dateStyle: "short", timeStyle: "short"}) : "")}</td>
+        <td><label class="saklar"><input type="checkbox" data-saklar${on ? " checked" : ""}><i></i><span>${on ? "ON" : "OFF"}</span></label>
+          <select data-jadwal${on ? "" : " disabled"} aria-label="Seberapa sering">${opsi([["harian", "tiap hari"], ["mingguan", "tiap minggu"]], t.jadwal)}</select></td>
+        <td><button type="button" data-aksi="jalankan">Latih ulang</button> <button type="button" data-aksi="hapus">Hapus</button></td></tr>`;
+      }).join("")}</table></div>` : `<p class="kosong-kecil">Belum ada. Jalankan sebuah alur, lalu tekan <b>Simpan jadi dataset</b>. Saklar latih ulang muncul di sini.</p>`) + `</div>`;
     clearTimeout(pantau);
     if (daftar.some(t => t.status === "antre" || t.status === "jalan")) pantau = setTimeout(muatTersimpan, 4000);
   }
 
+  function formSimpan(buka) {
+    const el = $("#formSimpan");
+    el.hidden = !buka;
+    if (!buka) return;
+    const d0 = dataset();
+    $("#namaHasil").value = d0 ? `hasil ${d0.nama}` : "";
+    $("#otomatis").checked = false; $("#seberapa").disabled = true;
+    $("#namaHasil").focus();
+  }
+
   async function simpanDataset() {
+    const nama = $("#namaHasil").value.trim();
     if (!graf.node.length) return pesan("Alur masih kosong.");
-    const d0 = dataset(), nama = prompt("Nama hasil (nama yang sama akan memperbarui hasil lama):", d0 ? `hasil ${d0.nama}` : "");
-    if (!nama) return;
-    const d = await kirim("/ml/api/tersimpan", {graf, nama, jadwal: "manual"});
+    if (!nama) return pesan("Beri nama hasilnya.");
+    const d = await kirim("/ml/api/tersimpan", {graf, nama, jadwal: $("#otomatis").checked ? $("#seberapa").value : "manual"});
     if (d.error) return pesan(d.error);
+    formSimpan(false);
     pesan("Diproses di latar belakang. Halaman boleh ditutup; lihat daftar Hasil tersimpan.");
     muatTersimpan();
   }
@@ -310,7 +364,7 @@
     const id = el.closest("tr[data-id]").dataset.id;
     if (aksi === "hapus" && !confirm("Hapus dari daftar dan hentikan jadwalnya? Dataset hasilnya tetap ada.")) return;
     const d = await kirim(`/ml/api/tersimpan/${id}`, {aksi});
-    if (d.error) return pesan(d.error);
+    if (d.error) pesan(d.error);
     muatTersimpan();
   }
 
@@ -323,16 +377,16 @@
       if (!s || e.target.closest(".buang")) return;
       const n = ambil(s.dataset.id), kotak = papan.getBoundingClientRect();
       const keluar = e.target.classList.contains("keluar");
-      geser = {n, keluar, dx: e.clientX - kotak.left - n.x, dy: e.clientY - kotak.top - n.y, x: e.clientX, y: e.clientY, gerak: false};
+      geser = {n, keluar, dx: (e.clientX - kotak.left) / skala - n.x, dy: (e.clientY - kotak.top) / skala - n.y, x: e.clientX, y: e.clientY, gerak: false};
       e.preventDefault();
     });
     window.addEventListener("pointermove", e => {
       if (!geser) return;
       if (Math.hypot(e.clientX - geser.x, e.clientY - geser.y) > 4) geser.gerak = true;
       if (!geser.gerak || geser.keluar) return;
-      const kotak = papan.getBoundingClientRect();
-      geser.n.x = Math.max(0, Math.round(e.clientX - kotak.left - geser.dx));
-      geser.n.y = Math.max(0, Math.round(e.clientY - kotak.top - geser.dy));
+      const kotak = $("#papan").getBoundingClientRect();
+      geser.n.x = Math.max(0, Math.round((e.clientX - kotak.left) / skala - geser.dx));
+      geser.n.y = Math.max(0, Math.round((e.clientY - kotak.top) / skala - geser.dy));
       gambar();
     });
     window.addEventListener("pointerup", e => {
@@ -377,11 +431,21 @@
       const b = e.target.closest("[data-jenis]");
       if (b) tambah(b.dataset.jenis, b.dataset.algoritme ? {algoritme: b.dataset.algoritme} : null);
     });
-    $("#contohAlur").addEventListener("change", e => { if (e.target.value) contoh(e.target.value); e.target.value = ""; });
+    $("#tombolGaleri").addEventListener("click", () => galeri());
+    $("#galeri").addEventListener("click", e => { const b = e.target.closest("[data-contoh]"); if (b) { galeri(false); contoh(window.ML_CONTOH[b.dataset.contoh]); } });
+    $("#paskan").addEventListener("click", paskan);
+    $("#perbesar").addEventListener("click", () => { skala = Math.min(1.4, skala + 0.1); gambar(); });
+    $("#perkecil").addEventListener("click", () => { skala = Math.max(0.5, skala - 0.1); gambar(); });
     $("#jalankanAlur").addEventListener("click", jalankan);
-    $("#simpanDataset").addEventListener("click", simpanDataset);
+    $("#simpanDataset").addEventListener("click", () => formSimpan($("#formSimpan").hidden));
+    $("#okSimpan").addEventListener("click", simpanDataset);
+    $("#batalSimpan").addEventListener("click", () => formSimpan(false));
+    $("#otomatis").addEventListener("change", e => { $("#seberapa").disabled = !e.target.checked; });
     $("#tersimpan").addEventListener("click", e => { if (e.target.dataset.aksi) aksiTersimpan(e.target, e.target.dataset.aksi); });
-    $("#tersimpan").addEventListener("change", e => { if (e.target.dataset.jadwal !== undefined) aksiTersimpan(e.target, e.target.value); });
+    $("#tersimpan").addEventListener("change", e => {
+      if (e.target.dataset.jadwal !== undefined) aksiTersimpan(e.target, e.target.value);
+      if (e.target.dataset.saklar !== undefined) aksiTersimpan(e.target, e.target.checked ? "harian" : "manual");
+    });
     $("#eksporAlur").addEventListener("click", ekspor);
     $("#imporAlur").addEventListener("change", e => { impor(e.target.files[0]); e.target.value = ""; });
     $("#kosongkanAlur").addEventListener("click", () => { if (!graf.node.length || confirm("Kosongkan kanvas?")) { graf = {node: [], sisi: []}; pilih = null; hasil = null; csv = ""; gambar(); gambarHasil(); pesan(""); } });
@@ -408,8 +472,8 @@
   fetch("/ml/api/awal", {credentials: "same-origin"}).then(r => r.json()).then(d => {
     awal = d;
     $("#paletAlur").innerHTML = Object.entries(JENIS).map(([k, v]) => k === "model"
-      ? `<small>Model</small>` + URUT_MODEL.filter(al => d.model_alur[al]).map(al => `<button type="button" data-jenis="model" data-algoritme="${al}">+ ${esc(d.model_alur[al].nama)}</button>`).join("")
-      : `<button type="button" data-jenis="${k}">+ ${esc(v)}</button>`).join("");
+      ? `<small>Model</small>` + URUT_MODEL.filter(al => d.model_alur[al]).map(al => `<button type="button" class="j-model" data-jenis="model" data-algoritme="${al}"><span class="ikon">${ikon("model")}</span><span>${esc(d.model_alur[al].nama)}</span></button>`).join("")
+      : `<button type="button" class="j-${k}" data-jenis="${k}"><span class="ikon">${ikon(k)}</span><span>${esc(v)}</span></button>`).join("");
     mulai();
     muatTersimpan();
     const minta = new URLSearchParams(location.search).get("dataset");
@@ -419,6 +483,8 @@
       graf = {node: [], sisi: []};
       tambah("data", {dataset_id: Number(minta), baris: 10000}, 20, 150, false);
     }
-    gambar();
+    paskan();
+    const nama = new URLSearchParams(location.search).get("contoh"), c = window.ML_CONTOH.find(x => x.nama === nama);
+    if (c) contoh(c);                                          // dari perintah Ctrl+K
   }).catch(() => pesan("Gagal memuat."));
 })();

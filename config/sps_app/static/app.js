@@ -147,12 +147,12 @@
     const daftar = modeRel() && n && n.tujuan ? terlihat().filter(x => x.tujuan === n.tujuan) : [];
     if (daftar.length < 2) { wadah.hidden = true; isi.classList.remove("ada-tab"); return; }
     wadah.hidden = false; isi.classList.add("ada-tab");
-    let grup = null;
+    let grup = null, urutan = -1;
     wadah.innerHTML = daftar.map(x => {
       // Label kecil saat kelompok berganti (mis. "Chart & dashboard" lalu "Kueri").
-      const pemisah = ["data", "analisis", "dashboard"].includes(n.tujuan) && x.grup !== grup ? `<span class="pemisah-tab">${esc(t(x.grup))}</span>` : "";
+      const pemisah = ["data", "analisis", "dashboard"].includes(n.tujuan) && x.grup !== grup ? `<span class="pemisah-tab warna-${++urutan % 3}">${esc(t(x.grup))}</span>` : "";
       grup = x.grup;
-      return pemisah + `<a href="${esc(tautan(x))}" data-rute="${x.id}" data-terpasang="1" class="${x.id === n.id ? "aktif" : ""}">${esc(t(x.label))}</a>`;
+      return pemisah + `<a href="${esc(tautan(x))}" data-rute="${x.id}" data-terpasang="1" class="${x.id === n.id ? "aktif " : ""}${urutan < 0 ? "" : "warna-" + urutan % 3}">${esc(t(x.label))}</a>`;
     }).join("");
     wadah.querySelectorAll("a").forEach(a => a.addEventListener("click", e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
@@ -433,7 +433,38 @@
       ["riwayat", "Langganan laporan dashboard", () => buka("/report/list/")],
       ["riwayat", "Peringatan data dashboard", () => buka("/alert/list/")],
     ].map(([ikon, label, jalan]) => ({kelompok: t("Dashboard ini"), ikon, label: t(label), ket: "⋯", cari: "aksi objek menu", jalan}));
-    return [...objek, ...tujuan, ...halaman, ...aksi];
+    return [...objek, ...tujuan, ...halaman, ...perintahPengguna(), ...aksi];
+  }
+  // Perintah siap pakai (Ctrl+K). [halaman yang harus boleh dibuka, ikon, label, alamat atau fungsi].
+  function perintahPengguna() {
+    const boleh = new Set(terlihat().map(n => n.id));
+    const ald = q => () => SPS.ai && SPS.ai.tanya(t(q));
+    const bingkai = () => { const f = $("#bingkai"); try { return f && !f.hidden ? f.contentWindow : null; } catch (e) { return null; } };
+    const alamatKini = () => location.origin + (SPS.halaman().alamat || "/app/");
+    const daftar = [
+      ["Buat", "hubungkan", "tabel", "Hubungkan database baru", "/pusat-kendali/?tab=hubungkan"],
+      ["Buat", "dataset", "tabel", "Buat dataset baru", "/dataset/add/"],
+      ["Buat", "studio", "chart", "Buat chart baru", "/studio/"],
+      ["Buat", "studiobebas", "dashboard", "Buat dashboard bebas baru", "/studio-bebas/"],
+      ["Buat", "asisten", "ai", "Buat dashboard otomatis dari dataset", "/asisten/?tab=auto"],
+      ["Buat", "sqllab", "chart", "Tulis kueri SQL", "/sqllab/"],
+      ["Buat", "ml", "ai", "Bandingkan model (Lab ML)", "/ml/?contoh=Bandingkan 4 model utama"],
+      ["Buat", "ml", "ai", "Cari data tidak lazim (Lab ML)", "/ml/?contoh=Isolation Forest, 1% teraneh"],
+      ["Buat", "ml", "ai", "Kelompokkan data (Lab ML)", "/ml/?contoh=k-means 4 kelompok"],
+      ["Kirim", "langganan", "riwayat", "Jadwalkan kirim laporan", "/report/list/"],
+      ["Kirim", "peringatan", "riwayat", "Buat peringatan data", "/alert/list/"],
+      ["Kirim", "berkas", "tabel", "Ekspor atau impor berkas .ald / .aldx", "/berkas/"],
+      ["Halaman ini", "", "lipat", "Muat ulang halaman ini", () => { const w = bingkai(); if (w) w.location.reload(); else location.reload(); }],
+      ["Halaman ini", "", "menu", "Buka halaman ini di tab baru", () => window.open(alamatKini(), "_blank", "noopener")],
+      ["Halaman ini", "", "menu", "Salin tautan halaman ini", () => navigator.clipboard.writeText(alamatKini()).then(() => SPS.notif(t("Tersalin")))],
+      ["Halaman ini", "", "dashboard", "Layar penuh / keluar layar penuh", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()],
+      ["Halaman ini", "", "cari", "Cetak halaman ini", () => (bingkai() || window).print()],
+      ["ald", "", "ai", "Tanya ald: jelaskan halaman ini", ald("Jelaskan halaman ini dan apa yang bisa saya lakukan")],
+      ["ald", "", "ai", "Tanya ald: apa yang menarik dari data ini", ald("Apa yang menarik dari data ini?")],
+      ["ald", "", "ai", "Tanya ald: bantu buat dashboard", ald("Bagaimana membuat dashboard dari nol?")],
+    ];
+    return daftar.filter(d => !d[1] || boleh.has(d[1])).map(([k, , ikon, label, ke]) => ({kelompok: t("Perintah") + " · " + t(k), ikon, label: t(label), ket: "",
+      cari: "perintah " + label + " " + k, jalan: typeof ke === "function" ? ke : () => buka(ke)}));
   }
   function cocokTeks(item, q) { return !q || (item.label + " " + item.ket + " " + (item.cari || "")).toLowerCase().includes(q); }
   async function isiPalet() {

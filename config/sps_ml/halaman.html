@@ -19,13 +19,21 @@
     <div class="kotak lebar">
       <div class="baris">
         <button type="button" class="utama" id="jalankanAlur">Jalankan alur</button>
-        <select id="contohAlur" aria-label="Contoh alur"><option value="">Contoh alur…</option><option value="klasifikasi">Bandingkan model (tebak sesuatu)</option><option value="klaster">Kelompokkan data</option><option value="anomali">Cari data tidak lazim</option></select>
+        <button type="button" id="tombolGaleri">Galeri contoh</button>
         <button type="button" id="eksporAlur">Simpan .ald</button>
         <label class="tombol-berkas">Buka .ald<input type="file" id="imporAlur" accept=".ald" hidden></label>
         <button type="button" id="kosongkanAlur">Kosongkan</button>
         <button type="button" id="simpanDataset">Simpan jadi dataset</button>
+        <span class="zoom"><button type="button" id="perkecil" aria-label="Perkecil">−</button><button type="button" id="paskan">Paskan</button><button type="button" id="perbesar" aria-label="Perbesar">+</button></span>
         <span id="pesanAlur" role="status"></span>
       </div>
+      <div id="formSimpan" class="baris form-simpan" hidden>
+        <label>Nama hasil <input type="text" id="namaHasil" maxlength="80"></label>
+        <label class="saklar"><input type="checkbox" id="otomatis"><i></i><span>Latih ulang otomatis</span></label>
+        <label>Seberapa sering <select id="seberapa" disabled><option value="harian">tiap hari</option><option value="mingguan">tiap minggu</option></select></label>
+        <button type="button" class="utama" id="okSimpan">Simpan</button><button type="button" id="batalSimpan">Batal</button>
+      </div>
+      <div id="galeri" hidden></div>
       <div class="alur">
         <div id="paletAlur"></div>
         <div class="bingkai-papan"><div id="papan"></div></div>
@@ -54,6 +62,7 @@
 </main>
 <script nonce="{{ csp_nonce() }}">window.ML = {csrf: "{{ csrf }}"};</script>
 <script nonce="{{ csp_nonce() }}" src="/ml/static/ml.js"></script>
+<script nonce="{{ csp_nonce() }}" src="/ml/static/contoh.js"></script>
 <script nonce="{{ csp_nonce() }}" src="/ml/static/kanvas.js"></script>
 </body>
 </html>
