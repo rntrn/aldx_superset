@@ -233,6 +233,7 @@ Buka **Buat › Lab ML › Kanvas alur**. Biarkan jumlah baris 10.000.
 4. **Kelompok.** Dataset `kepatuhan_wp`, *Kelompokkan data* (4 kelompok), fitur `peredaran_usaha`, `pph_terutang`,
    `selisih_dpp`, `total_setoran`. Kelompok mana yang perlu diperiksa?
 5. Simpan alur nomor 1 sebagai `.ald`, kosongkan kanvas, lalu buka lagi.
+6. Tekan **Simpan jadi dataset** pada alur nomor 1. Buat chart jumlah baris per `anomali`, lalu atur jadwal mingguan.
 
 ### Kunci latihan kanvas ML
 
@@ -242,3 +243,4 @@ Buka **Buat › Lab ML › Kanvas alur**. Biarkan jumlah baris 10.000.
    awal, belum cukup untuk memutuskan sendiri.
 4. Kelompok kecil beranggota beberapa baris dengan `selisih_dpp` puluhan miliar.
 5. Susunan kotak dan pengaturannya kembali sama.
+6. Jumlah baris hasil sama dengan jumlah baris `rekon_ppn` (±1,4 juta); sekitar 2% bertanda `ya`.

@@ -116,6 +116,7 @@ def _backgrounder(ns: dict[str, Any], atur: dict[str, Any], r: lingkungan.Redis)
         "sps.ekstrak.jadwal": {"task": "sps.ekstrak.jadwal", "schedule": crontab(minute="*/5")},
         "sps.ramalan.segarkan": {"task": "sps.ramalan.segarkan", "schedule": crontab(minute=0, hour=3)},
         "sps.warna.kunci": {"task": "sps.warna.kunci", "schedule": crontab(minute=30, hour=2)},
+        "sps.ml.jadwal": {"task": "sps.ml.jadwal", "schedule": crontab(minute=0, hour=21)},   # 04.00 WIB
         "prune_logs": {"task": "prune_logs", "schedule": crontab(minute=30, hour=1),
                        "kwargs": {"retention_period_days": atur["gateway.log_simpan_hari"],
                                   "max_rows_per_run": 50000}},
@@ -133,7 +134,7 @@ def _backgrounder(ns: dict[str, Any], atur: dict[str, Any], r: lingkungan.Redis)
         # sendiri (butuh app context) saat fitur chart async aktif.
         imports = ("superset.sql_lab", "superset.sql.execution.celery_task", "superset.tasks.scheduler",
                    "superset.tasks.thumbnails", "superset.tasks.cache", "sps_engine.tugas",
-                   "sps_berkas.tugas", "sps_warna")
+                   "sps_berkas.tugas", "sps_warna", "sps_ml.tugas")
         task_routes = rute
         task_default_queue = "laporan"
         worker_prefetch_multiplier = 1

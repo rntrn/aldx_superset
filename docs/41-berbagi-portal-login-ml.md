@@ -68,7 +68,7 @@ Seperti Orange Data Mining: kotak disambung dari kiri ke kanan.
 |---|---|
 | Model | regresi linear/logistik, pohon keputusan, random forest, gradient boosting, SVM, k tetangga, naive Bayes |
 | Evaluasi | akurasi, presisi, recall, F1, AUC (kategori) atau R², MAE, RMSE (angka); matriks salah-benar, ROC, kolom berpengaruh |
-| Prediksi | kolom tebakan dan keyakinannya; unduh CSV, lalu unggah lewat **Hubungkan data** untuk dipakai di dashboard |
+| Prediksi | kolom tebakan dan keyakinannya; unduh CSV, atau **Simpan jadi dataset** (di bawah) |
 | Kelompokkan | k-means: ringkasan tiap kelompok dan peta sebaran |
 | Cari anomali | baris yang paling tidak lazim, berikut skornya |
 
@@ -78,6 +78,14 @@ hasilnya jangan dipakai. Nilai nyaris 1,0 biasanya berarti ada fitur yang memboc
 **Simpan .ald / Buka .ald** menyimpan susunan alur (bisa diberi kata sandi), tanpa data dan tanpa koneksi. Saat dibuka
 di server lain, dataset dicocokkan lewat nama dan tetap mengikuti hak akses. Format `.aldx` dipakai untuk dashboard,
 bukan untuk alur ML.
+
+**Simpan jadi dataset.** Model dilatih dengan baris sebanyak yang diatur di kotak Data, lalu **semua** baris dataset
+(sampai 5 juta) dinilai di latar belakang. Sebagai acuan di satu laptop: 3 juta baris sekitar 2 menit.
+
+- Daftar **Hasil tersimpan** menunjukkan status; klik namanya untuk membuat chart.
+- Jadwal **tiap hari** atau **tiap minggu** melatih ulang pukul 04.00 WIB sebagai pembuatnya.
+- Dataset hasil hanya terlihat oleh pengguna dengan lingkup akses yang sama dengan pembuatnya.
+- Perlu izin membuat dataset. **Hapus** menghentikan jadwal; datasetnya dihapus lewat menu Dataset.
 
 **ald** di halaman ini membaca susunan kotak dan angka hasilnya: tanyakan *Jelaskan hasil perbandingan model ini*.
 

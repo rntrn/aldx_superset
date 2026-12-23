@@ -322,7 +322,8 @@ atau `/app/?nav=klasik` (`?nav=rel` untuk rel lagi); ponsel memakai laci menu. R
 - **Login cepat** dengan Windows Hello / sidik jari (passkey), di `localhost` atau alamat HTTPS.
 - **Lab ML › Kanvas alur** (seperti Orange): kotak disambung dari data sampai prediksi; bandingkan regresi, pohon,
   random forest, gradient boosting, SVM, k-NN, dan naive Bayes; validasi silang, matriks salah-benar, ROC, kolom
-  berpengaruh; kelompokkan data dan cari anomali. Alur disimpan sebagai `.ald` (tanpa data), dan ald bisa
+  berpengaruh; kelompokkan data dan cari anomali. Hasilnya bisa disimpan jadi dataset (sampai 5 juta baris) dan
+  dilatih ulang harian atau mingguan. Alur disimpan sebagai `.ald` (tanpa data), dan ald bisa
   menjelaskan hasilnya. Ada juga model cepat dan skrip Python di wadah terisolasi (bawaan mati). R menyusul.
 
 Modul: [docs/41](docs/41-berbagi-portal-login-ml.md).

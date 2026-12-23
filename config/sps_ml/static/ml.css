@@ -42,3 +42,4 @@ tr.terbaik{background:rgba(5,150,105,.09);font-weight:600}
 .grafik{width:100%;max-width:420px;border:1px solid #E4E4E7;border-radius:8px}.grafik.roc{max-width:260px}
 .legenda{display:flex;flex-wrap:wrap;gap:10px;font-size:12px}.legenda i{display:inline-block;width:12px;height:4px;margin-right:4px;vertical-align:middle}
 @media(max-width:900px){.alur{grid-template-columns:1fr}#paletAlur{flex-direction:row;flex-wrap:wrap;max-height:none}#aturNode{max-height:none}.bingkai-papan{height:380px}}
+#aturNode label.centang,#aturNode .pilihan.tegak label{flex-direction:row;align-items:center;gap:6px}

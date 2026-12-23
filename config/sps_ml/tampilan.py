@@ -136,6 +136,49 @@ def api_alur_impor():
         return jsonify(error=str(e) if isinstance(e, GalatBerkas) else "Berkas tidak terbaca."), 400
 
 
+def _boleh_simpan() -> None:
+    from superset import security_manager as sm
+    if not sm.can_access("can_write", "Dataset"):
+        raise model.Salah("Peran Anda tidak boleh membuat dataset. Minta Admin, atau unduh hasilnya sebagai CSV.")
+
+
+@bp.route("/api/tersimpan")
+def api_tersimpan():
+    from sps_ml import simpan
+    return jsonify(daftar=simpan.daftar(g.user.username))
+
+
+@bp.route("/api/tersimpan", methods=["POST"])
+def api_simpan():
+    from sps_ml import simpan, tugas
+    _boleh_simpan()
+    d = request.get_json(silent=True)
+    d = d if isinstance(d, dict) else {}
+    nomor = simpan.catat(d.get("graf"), str(d.get("nama") or ""), str(d.get("jadwal") or ""), g.user.username)
+    tugas.kirim(nomor)
+    return jsonify(id=nomor)
+
+
+@bp.route("/api/tersimpan/<int:nomor>", methods=["POST"])
+def api_tersimpan_ubah(nomor: int):
+    from sps_ml import simpan, tugas
+    _boleh_simpan()
+    d = request.get_json(silent=True)
+    d = d if isinstance(d, dict) else {}
+    aksi = str(d.get("aksi") or "")
+    simpan.milik(nomor, g.user.username)
+    if aksi == "hapus":
+        simpan.hapus(nomor)
+    elif aksi == "jalankan":
+        simpan.ubah(nomor, status="antre", pesan=None)
+        tugas.kirim(nomor)
+    elif aksi in simpan.JADWAL:
+        simpan.ubah(nomor, jadwal=aksi)
+    else:
+        raise model.Salah("Aksi tidak dikenal.")
+    return jsonify(ok=True)
+
+
 @bp.route("/api/latih", methods=["POST"])
 def api_latih():
     d = request.get_json(silent=True)
