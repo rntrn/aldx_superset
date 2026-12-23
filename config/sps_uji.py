@@ -2571,6 +2571,50 @@ def jalankan_semua() -> None:
             raise RuntimeError("berkas .ald alur ML tidak utuh")
         return f"{len(t['model'])} model, regresi R2 {reg['terawasi']['model'][0]['metrik']['R2']}, klaster, anomali, .ald"
 
+    @uji("Lab ML", "simpan jadi dataset: seluruh baris dinilai, aturan baris, jadwal")
+    def _():
+        from superset import db, security_manager as sm
+        from superset.connectors.sqla.models import RowLevelSecurityFilter, SqlaTable
+        from superset.utils.core import override_user
+        from sps_engine import klien as K, tabel as T
+        from sps_ml import simpan
+
+        t = db.session.query(SqlaTable).filter_by(table_name="latihan_penjualan").first()
+        if t is None:
+            return "dilewati: data latihan belum dimuat"
+        admin = next(u for u in db.session.query(sm.user_model).all() if u.is_active and "Admin" in {r.name for r in u.roles})
+        kolom = [c.column_name for c in t.columns][:4]
+        graf = {"node": [{"id": "d", "jenis": "data", "atur": {"dataset_id": t.id, "baris": 500}},
+                         {"id": "a", "jenis": "anomali", "atur": {"fitur": kolom}}], "sisi": [["d", "a"]]}
+        nomor = simpan.catat(graf, "uji__simpan", "harian", "uji__bukan_siapa")
+        try:
+            simpan.jalankan_sebagai_pemilik(nomor)
+            if simpan.milik(nomor, "uji__bukan_siapa")["status"] != "gagal":
+                raise RuntimeError("pemilik tak dikenal harus gagal")
+            simpan.ubah(nomor, oleh=admin.username, diperbarui=None)
+            if nomor not in simpan.jatuh_tempo():
+                raise RuntimeError("jadwal harian tidak dianggap jatuh tempo")
+            simpan.jalankan_sebagai_pemilik(nomor)
+            r = simpan.milik(nomor, admin.username)
+            if r["status"] != "selesai" or not r["baris"]:
+                raise RuntimeError(f"simpan gagal: {r['pesan']}")
+            with override_user(admin):
+                penuh = int(t.query({"columns": [], "metrics": [{"expressionType": "SQL", "sqlExpression": "COUNT(*)", "label": "n"}],
+                                     "row_limit": 1, "is_timeseries": False, "filter": [], "from_dttm": None,
+                                     "to_dttm": None, "extras": {}, "orderby": []}).df["n"][0])
+            hasil = db.session.get(SqlaTable, r["dataset_id"])
+            aturan = db.session.query(RowLevelSecurityFilter).filter_by(name=simpan.NAMA_RLS).one()
+            if r["baris"] != penuh or hasil not in aturan.tables or "skor_anomali" not in {c.column_name for c in hasil.columns}:
+                raise RuntimeError(f"hasil tidak lengkap: {r['baris']} dari {penuh} baris")
+            return f"{r['baris']} baris dinilai (dilatih 500), RLS terpasang"
+        finally:
+            r = simpan._satu(simpan.TUGAS.c.id == nomor)
+            if r and r["dataset_id"]:
+                T.hapus(K.klien(), K.nama_db(), r["tabel"])
+                db.session.delete(db.session.get(SqlaTable, r["dataset_id"]))
+                db.session.commit()
+            simpan.hapus(nomor)
+
     _ = sps_latihan  # modul data latihan harus bisa dimuat
 
 

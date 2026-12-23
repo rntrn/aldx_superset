@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.42 | **Hasil ML jadi dataset**: seluruh baris (sampai 5 juta) dinilai; latih ulang harian/mingguan |
 | 2026.12.19.41 | **Kanvas alur ML**: susun model seperti Orange, bandingkan 7 algoritma, klaster, anomali, `.ald` |
 | 2026.12.19.40 | **Menu dirapikan**: semua alat pembuat di **Buat**, tab berkelompok; halaman yang dibuka langsung tetap bermenu |
 | 2026.12.19.39 | Layar tunggu beranimasi (masuk, buka aplikasi, pindah menu, memuat chart) dan pilihan huruf **Tajam** |
@@ -97,6 +98,13 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.42 · Hasil ML jadi dataset
+
+- Kanvas ML › **Simpan jadi dataset**: model dilatih dengan sampel, lalu semua baris (sampai 5 juta) dinilai di latar
+  belakang dan menjadi dataset siap dibuat chart.
+- Jadwal latih ulang: manual, tiap hari, atau tiap minggu (dini hari, 04.00 WIB).
+- Dataset hasil hanya terlihat oleh pengguna dengan lingkup akses yang sama dengan pembuatnya.
 
 ## 2026.12.19.41 · Kanvas alur ML
 

@@ -128,7 +128,7 @@
     } else if (n.jenis === "evaluasi") {
       isi = `<small>Membandingkan semua model: angka mutu, matriks salah-benar, kurva ROC, dan kolom paling berpengaruh.</small>`;
     } else {
-      isi = `<small>Menambahkan kolom tebakan (dari model terbaik) ke data. Hasilnya bisa diunduh sebagai CSV lalu dibuat dataset lewat <a href="/koneksi/" target="_top">Hubungkan data</a>.</small>`;
+      isi = `<small>Menambahkan kolom tebakan dari model terbaik. Tombol <b>Simpan jadi dataset</b> menilai semua baris (sampai 5 juta) dan bisa dilatih ulang terjadwal.</small>`;
     }
     el.innerHTML = `<b>${esc(judul(n))}</b>${isi}<button type="button" id="hapusNode">Hapus kotak ini</button>`;
   }
@@ -280,6 +280,40 @@
     graf.sisi = graf.sisi.filter(s => Array.isArray(s) && ambil(s[0]) && ambil(s[1]));
   }
 
+  // ---------------- Hasil tersimpan (dataset) ----------------
+  let pantau = null;
+  async function muatTersimpan() {
+    const d = await fetch("/ml/api/tersimpan", {credentials: "same-origin"}).then(r => r.json()).catch(() => ({}));
+    const el = $("#tersimpan"), daftar = d.daftar || [];
+    el.innerHTML = daftar.length ? `<div class="kotak lebar"><b>Hasil tersimpan</b> <small>dinilai untuk semua baris; jadwal dijalankan sekali sehari, dini hari</small>
+      <div class="gulir"><table><tr><th>Nama</th><th>Status</th><th>Baris</th><th>Keterangan</th><th>Diperbarui</th><th>Jadwal</th><th></th></tr>${daftar.map(t => `
+        <tr data-id="${t.id}"><td>${t.dataset_id ? `<a href="/explore/?datasource=${t.dataset_id}__table" target="_top" title="Buat chart dari hasil ini">${esc(t.nama)}</a>` : esc(t.nama)}</td>
+        <td>${esc({antre: "menunggu", jalan: "menghitung…", selesai: "selesai", gagal: "gagal"}[t.status] || t.status)}</td>
+        <td>${t.baris == null ? "" : Number(t.baris).toLocaleString("id-ID")}</td><td>${esc(t.status === "gagal" ? t.pesan : t.ringkas || "")}</td><td>${esc(t.diperbarui ? new Date(t.diperbarui).toLocaleString("id-ID", {dateStyle: "short", timeStyle: "short"}) : "")}</td>
+        <td><select data-jadwal>${opsi([["manual", "manual"], ["harian", "tiap hari"], ["mingguan", "tiap minggu"]], t.jadwal)}</select></td>
+        <td><button type="button" data-aksi="jalankan">Latih ulang</button> <button type="button" data-aksi="hapus">Hapus</button></td></tr>`).join("")}</table></div></div>` : "";
+    clearTimeout(pantau);
+    if (daftar.some(t => t.status === "antre" || t.status === "jalan")) pantau = setTimeout(muatTersimpan, 4000);
+  }
+
+  async function simpanDataset() {
+    if (!graf.node.length) return pesan("Alur masih kosong.");
+    const d0 = dataset(), nama = prompt("Nama hasil (nama yang sama akan memperbarui hasil lama):", d0 ? `hasil ${d0.nama}` : "");
+    if (!nama) return;
+    const d = await kirim("/ml/api/tersimpan", {graf, nama, jadwal: "manual"});
+    if (d.error) return pesan(d.error);
+    pesan("Diproses di latar belakang. Halaman boleh ditutup; lihat daftar Hasil tersimpan.");
+    muatTersimpan();
+  }
+
+  async function aksiTersimpan(el, aksi) {
+    const id = el.closest("tr[data-id]").dataset.id;
+    if (aksi === "hapus" && !confirm("Hapus dari daftar dan hentikan jadwalnya? Dataset hasilnya tetap ada.")) return;
+    const d = await kirim(`/ml/api/tersimpan/${id}`, {aksi});
+    if (d.error) return pesan(d.error);
+    muatTersimpan();
+  }
+
   // ---------------- Interaksi ----------------
   function mulai() {
     const papan = $("#papan");
@@ -345,6 +379,9 @@
     });
     $("#contohAlur").addEventListener("change", e => { if (e.target.value) contoh(e.target.value); e.target.value = ""; });
     $("#jalankanAlur").addEventListener("click", jalankan);
+    $("#simpanDataset").addEventListener("click", simpanDataset);
+    $("#tersimpan").addEventListener("click", e => { if (e.target.dataset.aksi) aksiTersimpan(e.target, e.target.dataset.aksi); });
+    $("#tersimpan").addEventListener("change", e => { if (e.target.dataset.jadwal !== undefined) aksiTersimpan(e.target, e.target.value); });
     $("#eksporAlur").addEventListener("click", ekspor);
     $("#imporAlur").addEventListener("change", e => { impor(e.target.files[0]); e.target.value = ""; });
     $("#kosongkanAlur").addEventListener("click", () => { if (!graf.node.length || confirm("Kosongkan kanvas?")) { graf = {node: [], sisi: []}; pilih = null; hasil = null; csv = ""; gambar(); gambarHasil(); pesan(""); } });
@@ -374,6 +411,7 @@
       ? `<small>Model</small>` + URUT_MODEL.filter(al => d.model_alur[al]).map(al => `<button type="button" data-jenis="model" data-algoritme="${al}">+ ${esc(d.model_alur[al].nama)}</button>`).join("")
       : `<button type="button" data-jenis="${k}">+ ${esc(v)}</button>`).join("");
     mulai();
+    muatTersimpan();
     const minta = new URLSearchParams(location.search).get("dataset");
     try { graf = JSON.parse(localStorage.getItem(SIMPAN)) || graf; } catch (e) { /* abaikan */ }
     rapikanMuatan();

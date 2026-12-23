@@ -296,7 +296,7 @@ def _terawasi(node_model: list, rantai: dict, df: pd.DataFrame, evaluasi: str | 
     return {"ringkas": keluar, "pipa": latih_ulang, "data": data, "fitur": fitur, "tugas": tugas}
 
 
-def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
+def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.DataFrame, object]:
     from sklearn.cluster import KMeans
     from sklearn.decomposition import PCA
     from sklearn.ensemble import IsolationForest
@@ -309,12 +309,17 @@ def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.Dat
     if len(df) < 30:
         raise Salah("Butuh minimal 30 baris.")
     bersih = (rantai.get("bersihkan") or {}).get("atur", {})
-    z = _penyiap(df[fitur], bersih, True).fit_transform(df[fitur])
+    siap = _penyiap(df[fitur], bersih, True)
+    z = siap.fit_transform(df[fitur])
     hasil = df.copy()
     ringkas = {"jenis": n["jenis"], "id": n["id"], "fitur": fitur, "baris": len(df), "peringatan": []}
     if n["jenis"] == "klaster":
         k = _angka(n["atur"].get("k"), 4, 2, 12)
-        label = KMeans(n_clusters=k, n_init=10, random_state=BENIH).fit_predict(z)
+        kmeans = KMeans(n_clusters=k, n_init=10, random_state=BENIH)
+        label = kmeans.fit_predict(z)
+
+        def nilai(x):
+            return {"kelompok": kmeans.predict(siap.transform(x)) + 1}
         hasil["kelompok"] = label + 1
         ambil = np.random.default_rng(BENIH).choice(len(z), min(len(z), 3000), replace=False)
         if len(set(label[ambil])) > 1:
@@ -328,6 +333,10 @@ def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.Dat
         persen = _angka(n["atur"].get("persen"), 2, 1, 20)
         model = IsolationForest(n_estimators=200, contamination=persen / 100, random_state=BENIH, n_jobs=1)
         warna = (model.fit_predict(z) == -1).astype(int)
+
+        def nilai(x):
+            zx = siap.transform(x)
+            return {"skor_anomali": np.round(-model.score_samples(zx), 4), "anomali": np.where(model.predict(zx) == -1, "ya", "tidak")}
         hasil["skor_anomali"] = np.round(-model.score_samples(z), 4)
         hasil["anomali"] = np.where(warna == 1, "ya", "tidak")
         hasil = hasil.sort_values("skor_anomali", ascending=False)
@@ -337,7 +346,20 @@ def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.Dat
         titik = PCA(n_components=2, random_state=BENIH).fit_transform(z)
         ambil = np.random.default_rng(BENIH).choice(len(z), min(len(z), 800), replace=False)
         ringkas["sebar"] = [[_bulat(titik[i, 0]), _bulat(titik[i, 1]), int(warna[i])] for i in ambil]
-    return ringkas, hasil
+    return ringkas, hasil, _penilai(df[fitur], nilai)
+
+
+def _penilai(contoh: pd.DataFrame, nilai):
+    """Bungkus model terlatih agar bisa menilai potongan data baru: tipe fitur disamakan dengan saat latih."""
+    angka = {c: pd.api.types.is_numeric_dtype(contoh[c]) for c in contoh.columns}
+
+    def jalankan_potongan(df: pd.DataFrame) -> dict:
+        x = _rapikan(df[list(angka)])
+        for c, a in angka.items():
+            x[c] = pd.to_numeric(x[c], errors="coerce") if a else x[c].astype(object).where(x[c].isna(), x[c].astype(str))
+        return nilai(x)
+
+    return jalankan_potongan
 
 
 def tabel(df: pd.DataFrame, batas: int = 100) -> dict:
@@ -346,8 +368,11 @@ def tabel(df: pd.DataFrame, batas: int = 100) -> dict:
             "baris": potong.astype(object).where(potong.notna(), "").astype(str).values.tolist(), "total": int(len(df))}
 
 
-def jalankan(graf, baca) -> dict:
-    """Hitung seluruh alur. Kembalikan {data, terawasi?, tanpa_target[], prediksi?, csv}."""
+def jalankan(graf, baca, penilai: dict | None = None) -> dict:
+    """Hitung seluruh alur. Kembalikan {data, terawasi?, tanpa_target[], prediksi?, csv}.
+
+    `penilai` (bila diberikan) diisi {"nilai": fungsi(df) -> kolom tambahan, "apa": keterangan} untuk
+    menilai data penuh: model terbaik bila ada model, selain itu kotak klaster/anomali terakhir."""
     try:
         import sklearn  # noqa: F401
     except ImportError:
@@ -367,7 +392,9 @@ def jalankan(graf, baca) -> dict:
             r = _rantai(n["id"], node, induk)
             if "data" not in r:
                 raise Salah("Kotak klaster/anomali belum tersambung ke Data.")
-            ringkas, semua = _tanpa_target(n, r, df)
+            ringkas, semua, nilai = _tanpa_target(n, r, df)
+            if penilai is not None:
+                penilai.update(nilai=nilai, apa="kelompok" if n["jenis"] == "klaster" else "anomali", metrik={})
             hasil["tanpa_target"].append(ringkas)
             hasil["csv"] = semua.to_csv(index=False)
 
@@ -386,6 +413,18 @@ def jalankan(graf, baca) -> dict:
         ev = next((n["id"] for n in node.values() if n["jenis"] == "evaluasi"), None)
         t = _terawasi(model, rantai, df, ev)
         hasil["terawasi"] = t["ringkas"]
+        if penilai is not None:
+            terbaik = next(m for m in t["ringkas"]["model"] if m["id"] == t["ringkas"]["terbaik"])
+            pipa_baik, fitur_baik = t["pipa"][terbaik["id"]], t["fitur"]
+
+            def nilai(x, pipa=pipa_baik):
+                keluar = {"prediksi": pipa.predict(x)}
+                if t["tugas"] == "klasifikasi" and hasattr(pipa, "predict_proba"):
+                    keluar["keyakinan"] = np.round(pipa.predict_proba(x).max(axis=1), 4)
+                return keluar
+
+            penilai.update(nilai=_penilai(t["data"][fitur_baik], nilai), apa=f"tebakan {t['ringkas']['target']} ({terbaik['nama']})",
+                           metrik=terbaik["metrik"])
         pred = next((n for n in node.values() if n["jenis"] == "prediksi"), None)
         if pred:
             pipa = t["pipa"][t["ringkas"]["terbaik"]]
