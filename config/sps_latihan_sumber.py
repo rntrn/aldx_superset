@@ -6,7 +6,7 @@ butuh database kantor sungguhan. Dimuat scripts\\data-latihan.ps1 (sps_latihan.s
 1. Database PostgreSQL `aldx_contoh` di server metadb (terpisah dari metadata ALDx), dibuat dengan generate_series:
        toko.cabang (6)   toko.produk (500)   toko.pelanggan (20.000)   toko.transaksi (200.000, 2023-2025)
        toko.retur (5.000)   toko.stok (3.000)   sdm.pegawai (300)   sdm.absensi (60.000)
-   Kode cabang & kategori sama dengan latihan_penjualan, sehingga filter global & drill-through ikut cocok.
+   Kode cabang & kategori sama dengan latihan_penjualan, sehingga filter dashboard & drill-through ikut cocok.
 2. Koneksi Superset "Contoh sumber (PostgreSQL)" memakai akun HANYA-BACA `aldx_contoh_baca`
    (sandi acak, dibuat ulang tiap kali dimuat; tidak punya hak apa pun atas database metadata).
 3. Dataset `contoh_transaksi` & `contoh_pelanggan` (siap dipilih di Ekstrak; Gamma/Alpha boleh membaca).

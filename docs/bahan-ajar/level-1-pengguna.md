@@ -19,7 +19,7 @@ Setelah sesi, peserta mampu:
 6. menjelaskan mengapa angka pengguna berbeda cabang bisa berbeda (hak akses data);
 7. bertanya ke Asisten AI lewat panel ✦ (`Ctrl + I`) dan mengekspor tabel jawabannya;
 8. memakai Cari (`Ctrl + K`) dan Cara pakai (`?`) untuk menemukan halaman & panduan sendiri;
-9. memasang **filter global** (tombol corong) dan memberi **komentar & rating** pada dashboard.
+9. menyaring dashboard dari panel filter dan memberi **komentar & rating** pada dashboard.
 
 ## Rencana sesi
 
@@ -65,7 +65,7 @@ Di dashboard **Latihan: Dashboard Penjualan (fiktif)**:
 4. Saring **Kategori = Kesehatan & Kecantikan**. Berapa total penjualannya?
 5. Unduh data chart *Penjualan per cabang* sebagai CSV dan buka di Excel. Ada berapa baris data?
 6. Di peta *Belanja per provinsi*, provinsi mana yang warnanya paling gelap?
-7. Pasang **filter global** Cabang = `Cabang Bandung`. Berapa total penjualan di dashboard latihan sekarang?
+7. Di panel filter dashboard, pilih Cabang = `Cabang Bandung`. Berapa total penjualan di dashboard latihan sekarang?
 8. Ganti **Tampilan** ke *Gelap*, lalu tulis komentar yang menyebut rekan dengan `@`. Di mana rekan melihat pemberitahuannya?
 
 ### Kunci jawaban
@@ -78,7 +78,7 @@ Di dashboard **Latihan: Dashboard Penjualan (fiktif)**:
 | 4 | ± Rp53,8 miliar (`53.8B`), sekitar 8,1% dari total |
 | 5 | data 6 cabang × 5 kategori (berisi 30 nilai; susunan kolom mengikuti chart) |
 | 6 | DKI Jakarta (ID-JK) |
-| 7 | ± Rp121 miliar (`121B`); lencana corong menunjukkan 1 |
+| 7 | ± Rp121 miliar (`121B`) |
 | 8 | Dashboard ikut gelap. Setelah komentar tampil, rekan melihat **titik biru di avatar**; isinya di menu akun bagian pemberitahuan |
 
 ## Kuis (pilihan ganda)
@@ -93,10 +93,10 @@ Di dashboard **Latihan: Dashboard Penjualan (fiktif)**:
 7. Cara tercepat membuka dashboard yang judulnya Anda ingat… a) menelusuri semua menu **b) Ctrl + K lalu ketik judulnya** c) minta admin
 8. Untuk bertanya "bagaimana cara membuat story" ke AI, ketik… a) /hw-engineer **b) /panduan** c) /ahli-ui-ux
 
-9. Filter global berlaku di… a) satu chart saja **b) semua dashboard & Story yang punya filter di kolom sama** c) semua pengguna
+9. Filter yang dipilih di panel dashboard berlaku di… **a) chart di dashboard itu** b) semua dashboard c) semua pengguna
 10. Komentar Anda belum terlihat rekan karena… a) rusak **b) menunggu persetujuan Superadmin** c) rating kurang
 
-**Kunci:** 1b · 2a · 3b · 4b · 5a · 6b · 7b · 8b · 9b · 10b
+**Kunci:** 1b · 2a · 3b · 4b · 5a · 6b · 7b · 8b · 9a · 10b
 
 ## Modul tambahan (15 menit): dashboard lebih dalam
 
@@ -150,7 +150,7 @@ Di dashboard **Latihan: Dashboard Penjualan (fiktif)** dan **Latihan: Wilayah & 
 - [ ] Mengunduh CSV
 - [ ] Membuka panel Asisten AI (`Ctrl + I`) dan mengekspor tabel jawaban ke Excel
 - [ ] Menjelaskan perbedaan angka antar-cabang (hak akses)
-- [ ] Memasang & menghapus filter global
+- [ ] Memasang & menghapus filter dashboard
 - [ ] Memberi komentar & rating pada dashboard
 - [ ] Menelusuri ke dashboard lain (klik kanan chart) dan kembali lewat chip
 - [ ] Menyimpan, membuka, dan menghapus tampilan tersimpan

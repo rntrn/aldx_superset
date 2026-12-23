@@ -88,7 +88,7 @@ Bukan menu sidebar, tetapi dipakai semua level:
 | **Ringkasan AI** (bilah atas dashboard) | chip ✦ Ringkasan AI: 3–5 poin berangka + *Perlu perhatian*; Perbarui, Tanya lanjut | L1 (baca) · L4 (mode `otomatis`/`klik`/`mati`) | L1 §6, L4 §4c |
 | **Cara pakai halaman** | tombol `?` | L1 | L1 §1 |
 | **Ekspor** tabel & grafik | tombol Ekspor di pojok: PNG, PDF, Excel, CSV, TXT, salin | L1 | L1 §6a |
-| **Filter global** | tombol corong di bilah atas | L1 | L1 §6b |
+| **Filter dashboard** | panel filter di dashboard | L1 | L1 §6b |
 | **Komentar & rating** | tombol komentar saat dashboard terbuka | L1 | L1 §6c |
 | **Telusuri ke dashboard lain** | tombol Telusuri, atau klik kanan chart | L1 | L1 §6e |
 | **Tampilan tersimpan** | di panel Telusuri: simpan keadaan filter dengan nama | L1 | L1 §6e |

@@ -10,6 +10,17 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.44 · Filter global dihapus
+
+- Tombol **corong** dan chip filter global di bilah atas dihapus, begitu juga penerapan otomatis ke semua dashboard.
+  Filter global yang pernah disimpan tidak lagi dipakai.
+- Tetap ada: filter di dashboard/story/chart, **Tambah filter**, tampilan tersimpan, telusuri ke dashboard lain, dan
+  filter pada sematan. **ald** membaca filter dashboard yang sedang aktif.
+
+**Perlu dilakukan setelah memperbarui:** tidak ada selain menyalakan ulang.
+
+---
+
 ## 2026.12.19.43 · Perintah siap pakai, ML lebih lengkap
 
 - **`aldx`**: 54 perintah server dari PowerShell (status, cadangan, pengguna, konten, jadwal, pengaturan, pembaruan).
@@ -32,6 +43,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.44 | Tombol **filter global** di bilah atas dihapus; menyaring lewat filter di dashboard, story, dan chart |
 | 2026.12.19.43 | **Perintah `aldx`** untuk server dan **Ctrl+K** untuk pengguna; contoh dan cara ML diperbanyak; saklar latih ulang |
 | 2026.12.19.42 | **Hasil ML jadi dataset**: seluruh baris (sampai 5 juta) dinilai; latih ulang harian/mingguan |
 | 2026.12.19.41 | **Kanvas alur ML**: susun model seperti Orange, bandingkan 7 algoritma, klaster, anomali, `.ald` |

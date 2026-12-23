@@ -36,7 +36,7 @@ Selesai. Anda sudah bisa memakai 80% fungsi membaca.
 ## R1. Membaca & menganalisa dashboard
 
 1. **Daftar dashboard** → buka dashboard.
-2. Saring: klik chart, atau tombol **corong** (filter global).
+2. Saring: klik chart, atau panel filter di dashboard.
 3. Gali: klik kanan chart → telusuri.
 4. Tanya ald: *"ringkas dashboard ini"*, *"jelaskan lebih dalam yang tampil di layar ini"* (yang kedua memakai model AI,
    lebih lama).
@@ -122,7 +122,7 @@ Pilih alat yang mana?
 | Gejala | Coba |
 |---|---|
 | menu tidak muncul | role akun tidak punya izinnya; minta Admin |
-| chart kosong | cek filter global, lalu hak akses data |
+| chart kosong | cek filter dashboard, lalu hak akses data |
 | chart lambat | **Kesehatan kueri** → ekstrak dataset |
 | angka terasa lama | lihat label kesegaran di atas dashboard; segarkan ekstrak |
 | ald lama sekali | model lokal tanpa GPU: matikan *Pikir mendalam*, atau pakai model cloud |

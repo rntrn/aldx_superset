@@ -67,7 +67,7 @@ def _sistem(peran: P.Peran | None = None, konteks: dict | None = None, bahasa: s
     """Instruksi sistem: umum (nama aplikasi, bahasa, privasi) + peta pengetahuan + halaman aktif + instruksi peran.
 
     peta=True: sisipkan ringkasan dataset/dashboard/chart yang boleh diakses (wawasan.py).
-    Teks layar, nilai filter global, dan parameter alamat hanya diteruskan bila model boleh menerima data (kirim_data).
+    Teks layar, nilai filter, dan parameter alamat hanya diteruskan bila model boleh menerima data (kirim_data).
     """
     try:
         from flask import current_app
@@ -96,7 +96,7 @@ def _sistem(peran: P.Peran | None = None, konteks: dict | None = None, bahasa: s
             teks += f"\nObjek aktif di layar: {str(objek['jenis'])[:30]} \"{str(objek.get('nama') or '')[:80]}\"."
         if konteks.get("filter"):
             isi = "; ".join(f"{f['kolom']} = {f['nilai']}" if boleh_data else f["kolom"] for f in konteks["filter"])[:300]
-            teks += (f"\nFilter global yang sedang dipasang pengguna (berlaku di dashboard yang punya filter kolom itu): {isi}. "
+            teks += (f"\nFilter dashboard yang sedang dipasang pengguna: {isi}. "
                      "Sebut filter ini bila jawabannya bergantung padanya.")
             if not boleh_data:
                 teks += " Nilainya tidak dikirim demi privasi; jangan menebaknya."

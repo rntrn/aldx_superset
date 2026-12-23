@@ -1064,13 +1064,12 @@ PUSAT = [
 ]
 
 # --- Pola teks dinamis (berisi angka/waktu): (regex Indonesia, en, ja) -------------------------------
-# --- Tahap 3: berkas .ald/.aldx, filter global, komentar & rating ------------------------------------
+# --- Tahap 3: berkas .ald/.aldx, filter dashboard, komentar & rating ------------------------------------
 TAHAP3 = [
     ('Berkas .ald / .aldx', 'Files .ald / .aldx', 'ファイル .ald / .aldx'),
     ('Berkas ALDx', 'ALDx files', 'ALDx ファイル'),
     ('Moderasi ulasan', 'Review moderation', 'レビューの承認'),
     ('Simpan sebagai berkas .ald / .aldx', 'Save as .ald / .aldx file', '.ald / .aldx ファイルとして保存'),
-    ('Filter global', 'Global filter', 'グローバルフィルター'),
     ('Akun', 'Account', 'アカウント'),
     ('Superadmin', 'Superadmin', 'スーパー管理者'),
     ('Admin', 'Admin', '管理者'),

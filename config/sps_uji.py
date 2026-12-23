@@ -830,7 +830,7 @@ def jalankan_semua() -> None:
             if len(dikerjakan) != 1:
                 raise RuntimeError("pertanyaan yang dibatalkan saat antre tetap dikerjakan")
 
-    @uji("Asisten AI", "Konteks bersama: objek aktif & filter global masuk instruksi; panel AI melayang (tanpa kolom ketiga)")
+    @uji("Asisten AI", "Konteks bersama: objek aktif & filter dashboard masuk instruksi; panel AI melayang (tanpa kolom ketiga)")
     def _():
         from pathlib import Path as _P
         from types import SimpleNamespace
@@ -866,7 +866,7 @@ def jalankan_semua() -> None:
                 raise RuntimeError("nilai filter bocor ke model tanpa kirim_data (atau nama kolomnya hilang)")
         panjang = agen.bersihkan_konteks({"alamat": "/app/", "filter": [{"kolom": "a" * 900, "nilai": "a" * 900}] * 50})
         s2 = agen._sistem(P.PETA_PERAN["analis"], panjang, "id", SimpleNamespace(kirim_data=True), False)
-        if len(panjang["filter"]) != 6 or len(s2.split("filter kolom itu): ")[1].split(". Sebut")[0]) > 300:
+        if len(panjang["filter"]) != 6 or len(s2.split("dipasang pengguna: ")[1].split(". Sebut")[0]) > 300:
             raise RuntimeError("filter global tidak dibatasi panjangnya")
         if agen.bersihkan_konteks({"alamat": "/app/", "objek": "x", "filter": "teks lama"}).keys() != {"alamat", "judul", "teks"}:
             raise RuntimeError("bentuk konteks yang salah tidak dibuang")
@@ -1087,16 +1087,18 @@ def jalankan_semua() -> None:
             pengaturan.muat, llm.chat = asli
         return "usulan sah diterima; kolom/nilai/kunci asing, JSON rusak, kosong, model gagal -> None"
 
-    @uji("Filter global", "Filter global dipasang sebelum bingkai dimuat (satu navigasi)")
+    @uji("Filter dashboard", "Filter global sudah dihapus dari antarmuka dan alamatnya")
     def _():
-        from pathlib import Path as _P
-        d = next(c for c in (_P("/app/pythonpath/sps_app/static"), _P(__file__).resolve().parent / "sps_app/static") if c.exists())
-        app, flt = (d / "app.js").read_text(encoding="utf-8"), (d / "filter.js").read_text(encoding="utf-8")
-        if "filterGlobal.siapkan" not in app or "bingkai.src = a;" not in app or "bingkai.src = alamat;" in app:
-            raise RuntimeError("app.js belum memasang filter global sebelum memuat bingkai")
-        if "const siapkan" not in flt or "setTimeout(() => r(null), 1500)" not in flt or "baca, simpan, siapkan" not in flt:
-            raise RuntimeError("filter.js: siapkan() tidak lengkap (batas waktu / ekspor)")
-        return "siapkan() di filter.js dipakai app.js; batas 1,5 dtk"
+        from pathlib import Path
+        from flask import current_app
+        d = Path("/app/pythonpath/sps_app")
+        isi = "".join((d / f).read_text(encoding="utf-8") for f in ("halaman.html", "static/app.js", "static/bingkai.js"))
+        sisa = [x for x in ("bukaFilter", "filter.js", "filterGlobal", "api/terapkan") if x in isi]
+        rute = {str(r) for r in current_app.url_map.iter_rules()}
+        sisa += [x for x in ("kolom", "nilai", "terapkan", "milik") if f"/filter-global/api/{x}" in rute]
+        if sisa or (d / "static" / "filter.js").exists() or "/filter-global/api/sasaran" not in rute:
+            raise RuntimeError("sisa filter global: " + str(sisa))
+        return "tombol, skrip & alamat filter global tidak ada; telusur & tampilan tersimpan tetap ada"
 
     @uji("Studio", "Dashboard baru (Studio & Asisten AI) memakai filter horizontal")
     def _():
@@ -1455,7 +1457,7 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"/sso/masuk tanpa pengaturan: {r2.status_code}")
         return f"kueri chart 30 hari: {r['total']['jalan']}; pptx 2 slide; SSO {'aktif' if sps_sso.aktif() else 'mati'}"
 
-    @uji("Tahap 3", "Filter global & tabel komentar/rating")
+    @uji("Tahap 3", "Filter dashboard (telusur, tampilan) & tabel komentar/rating")
     def _():
         import json as _json
         import sps_filter_global
@@ -1469,9 +1471,6 @@ def jalankan_semua() -> None:
         if berlaku != ["nm_cabang"] or tidak != ["tahun"] or "NATIVE_FILTER-a" not in (rison or ""):
             raise RuntimeError("filter global salah: " + str((rison, berlaku, tidak)))
         Dash.id, Dash.slug = 7, "penjualan"
-        kec = sps_filter_global._dikecualikan
-        if not (kec(Dash(), '["penjualan"]') and kec(Dash(), "[7]") and not kec(Dash(), '["lain"]') and not kec(Dash(), "rusak")):
-            raise RuntimeError("pengecualian dashboard filter global salah")
         Dash.dashboard_title = "Tujuan"
         if not sps_filter_global.native_filters(Dash(), {"nm_cabang": ["Bandung"]})[0] or \
                 sps_filter_global.native_filters(Dash(), {"kolom_lain": ["x"]})[0] is not None:

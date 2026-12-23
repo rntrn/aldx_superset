@@ -58,7 +58,6 @@ Setiap percobaan login tercatat di log sebagai `ALDx login ... BERHASIL/GAGAL`.
 | Impor berkas: *"Berkas dikunci kunci server lain (atau diubah)"* | berkas dibuat server lain dengan kunci server | minta pembuat mengunci dengan **kata sandi**, atau samakan `SPS_KUNCI_BERKAS` di `.env` kedua server ([25](25-berkas-filter-global-ulasan.md)) |
 | Impor berkas: *"Kata sandi salah, atau berkas telah diubah"* | sandi keliru / berkas rusak saat dikirim | ketik ulang sandi (huruf besar/kecil berpengaruh); minta berkas dikirim ulang |
 | Impor berkas: *"Pilih koneksi tujuan..."* | koneksi asal tidak ada di server ini | pilih koneksi yang berisi tabel sama, atau pakai `.aldx` berisi data |
-| Filter global tidak berlaku di satu dashboard | dashboard itu tidak punya filter *pilihan* di kolom bernama sama | tambahkan filter native (Value) di kolom itu pada dashboard |
 | Komentar tidak terlihat rekan | menunggu persetujuan Superadmin | Superadmin: Kelola → Moderasi ulasan → Tampilkan |
 
 ## Mulai ulang dari nol

@@ -248,7 +248,7 @@
     const judul = judulHalaman || (n ? t(n.label) : "");
     $("#jejak").innerHTML = grup + `<b>${esc(judul)}</b>`;
     document.title = (judul ? judul + " · " : "") + AWAL.app;
-    window.dispatchEvent(new Event("sps:halaman"));        // mis. chip filter global menyesuaikan dashboard yang dibuka
+    window.dispatchEvent(new Event("sps:halaman"));        // tombol bilah atas menyesuaikan halaman yang dibuka
   }
   let nomorMuat = 0;
   // Halaman yang tanpa izin akan kosong atau dialihkan diam-diam oleh Superset: tampilkan penolakan yang jelas.
@@ -273,9 +273,7 @@
       alamatBingkai = alamat;
       tunggu((n ? t(n.label) : "") + "…");
       bilah.className = "bilah-muat"; void bilah.offsetWidth; bilah.classList.add("jalan");
-      // Filter global dipasang SEBELUM bingkai dimuat (1 navigasi, bukan muat dua kali: halaman polos lalu location.replace).
-      const nomor = ++nomorMuat, awal = SPS.filterGlobal && SPS.filterGlobal.siapkan;
-      (awal ? awal(isiBingkai(n, alamat)) : Promise.resolve(isiBingkai(n, alamat))).then(a => { if (nomor === nomorMuat) bingkai.src = a; });
+      bingkai.src = isiBingkai(n, alamat);
     }
     if (dorong) history.pushState({p: alamat}, "", "/app/?p=" + encodeURIComponent(alamat));
   }
@@ -619,7 +617,6 @@
     $("#bukaLainnya").innerHTML = ik("lainnya");
     $("#bukaLainnya").onclick = () => {                // ponsel: isi menu = tombol bilah atas yang sedang tersedia
       const item = [["bukaUlasan", "komentar", "Komentar & rating"], ["bukaTelusur", "telusur", "Telusuri ke dashboard lain"],
-                    ["bukaFilter", "corong", "Filter global"],
                     ["bukaAi", "ai", "ald (Ctrl + I)"], ["bukaBantuan", "bantuan", "Cara pakai halaman ini"]]
         .filter(([id]) => !$("#" + id).hidden);
       const m = menuMengambang($("#bukaLainnya"), item.map(([id, ikon, label]) =>

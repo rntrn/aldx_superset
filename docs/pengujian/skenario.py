@@ -26,7 +26,7 @@ AREA = {
     "G": "Pusat Kendali (Level 4)",
     "H": "Keamanan",
     "I": "Kinerja",
-    "J": "Berkas, filter global & ulasan",
+    "J": "Berkas, filter dashboard & ulasan",
     "K": "Dashboard lanjutan & kenyamanan",
 }
 
@@ -375,7 +375,7 @@ SKENARIO = [
     ("H08", 4, "Sedang", "Tanpa telemetri pihak ketiga", "–", "Buka DevTools → Network saat membuka dashboard",
      "Tidak ada permintaan ke scarf.sh atau domain luar selain ubin peta"),
 
-    # J. Berkas .ald/.aldx, filter global, komentar & rating (docs/25)
+    # J. Berkas .ald/.aldx, filter dashboard, komentar & rating (docs/25)
     ("J01", 2, "Tinggi/asap", "Ekspor .ald & impor sebagai salinan", "Dashboard latihan",
      "Dashboard & Story → Berkas .ald / .aldx → Dashboard latihan → .ald → Kunci server → Unduh; lalu Impor berkas itu → Salinan baru",
      "Berkas terunduh; ringkasan 'terverifikasi'; dashboard '(salinan)' terbuka dengan chart yang sama; dataset lama tidak berubah"),
@@ -388,9 +388,6 @@ SKENARIO = [
     ("J04", 3, "Tinggi", "Berkas tanpa rahasia koneksi", "J01",
      "Cek isi berkas (tidak bisa dibuka tanpa kunci); Impor ke koneksi tujuan lain",
      "Tidak ada alamat/user/password koneksi; hanya koneksi yang boleh diakses penerima yang bisa dipilih"),
-    ("J05", 1, "Tinggi/asap", "Filter global di semua dashboard & Story", "Dashboard latihan & latihan-wilayah (keduanya punya filter Kategori)",
-     "Tombol corong → Kategori = Elektronik → Terapkan; buka dashboard lain & Story",
-     "Kedua dashboard langsung tersaring Elektronik (209B dan 5,45T); lencana corong = 1; hapus semua = kembali normal"),
     ("J12", 1, "Tinggi", "Telusuri ke dashboard lain (drill-through)", "Dashboard latihan & latihan-wilayah",
      "Dashboard latihan → klik irisan Elektronik di pie → tombol Telusuri → pilih Latihan: Wilayah & Prediksi → "
      "klik chip ← di bilah atas",
@@ -520,16 +517,8 @@ SKENARIO = [
      "Sebelum disetujui hanya penulis & Superadmin yang melihat; sesudahnya semua; rata-rata rating tampil"),
     ("J07", 1, "Sedang", "Balasan & @sebut", "J06; dua akun", "A menulis komentar menyebut @B; B membalas komentar A",
      "Saran nama muncul saat mengetik @; B mendapat titik di avatar & pemberitahuan; balasan tampil menjorok di bawah komentar A"),
-    ("J08", 1, "Sedang", "Filter global rentang & per akun", "Dashboard latihan-wilayah (filter Tahun rentang & Rentang waktu)",
-     "Corong → Tahun dari 2024 sampai 2025 → Terapkan (lalu ganti: Rentang waktu, Tanggal tertentu 2025-01-01 : 2026-01-01); buka ALDx dari komputer/ponsel lain",
-     "Total penjualan 10T (2024-2025), lalu 5,2T (tahun 2025); filter yang sama sudah aktif di perangkat lain"),
     ("J09", 3, "Sedang", "Ekspor .aldx besar di latar", "Backgrounder menyala; dashboard dengan data", "Ekspor .aldx + data → pindah halaman → kembali ke Berkas",
      "Pesan 'disiapkan di latar'; bagian Ekspor terakhir berubah siap; Unduh berhasil; akun lain tidak bisa mengunduh"),
-    ("J11", 1, "Sedang", "Filter global: pilih nilai, chip & kecualikan", "Dashboard latihan; layar ≥ 1280 px",
-     "Corong → Cabang → ketik 'ban' → pilih Cabang Bandung dari daftar → Terapkan; × pada chip di bilah atas; "
-     "terapkan lagi lalu centang Kecualikan dashboard ini → Terapkan",
-     "Daftar nilai hanya berisi cabang yang boleh dilihat; chip 'Cabang Bandung' tampil & angka tersaring; × = kembali normal; "
-     "dikecualikan = dashboard tanpa filter, chip redup bertanda 'dikecualikan', dashboard lain tetap tersaring"),
     ("J10", 4, "Rendah", "Moderasi massal", "≥ 3 komentar menunggu", "Moderasi ulasan → Pilih semua → Tampilkan terpilih",
      "Semua tampil; lencana jumlah menunggu di menu & avatar hilang; tercatat di jejak audit"),
 

@@ -6,7 +6,7 @@ Berkas contoh untuk latihan impor dan untuk mencoba ALDx setelah instalasi. Semu
 |---|---|---|---|
 | `contoh-target-toko.xlsx` | target penjualan PT Contoh Sejahtera (2 lembar) | 7 KB | Level 3, latihan 1 |
 | `contoh-penerbangan-kecil.xlsx` | data penerbangan, 6 lembar, 1.000 tiket | 0,1 MB | coba cepat, Level 1–2 |
-| `contoh-penerbangan-sedang.xlsx` | data penerbangan, 6 lembar, 150.000 tiket | 8,7 MB | Level 3, Kueri Visual, filter global |
+| `contoh-penerbangan-sedang.xlsx` | data penerbangan, 6 lembar, 150.000 tiket | 8,7 MB | Level 3, Kueri Visual, filter dashboard |
 | `contoh-penerbangan-besar.xlsx` | data penerbangan, 6 lembar, 1.000.000 tiket | 58 MB | demo kemampuan, ekstrak, uji beban |
 
 Berkas **besar tidak disertakan** (terlalu besar untuk dibagikan). Buat sendiri dalam beberapa menit:
@@ -136,7 +136,7 @@ Ide demo setelah impor:
 2. **Studio Visual**: peta titik bandara (lintang/bujur) berukuran jumlah keberangkatan.
 3. Garis pendapatan per bulan + **ramalan** 6 bulan; lihat lonjakan Lebaran.
 4. Persentase jadwal terlambat per maskapai dan per bulan; temukan insiden DPS.
-5. **Filter global** maskapai & rentang tanggal untuk semua dashboard.
+5. **Filter dashboard** maskapai & rentang tanggal.
 6. Berkas besar: bandingkan kecepatan kueri sebelum dan sesudah **ekstrak** ke ALDx Engine.
 
 ### Angka kunci (untuk memeriksa hasil)

@@ -8,7 +8,7 @@ Pembuatan chart, dashboard, dan persiapan data dengan **drag & drop**, di dalam 
 | **Susun dashboard** | Dashboard baru memakai **filter horizontal** (baris di atas). Seret lembar kerja ke kanvas, atur lebar ¼ ⅓ ½ ⅔ penuh & tinggi kotak, **tab**, filter dashboard, klik-filter antar-chart |
 | **Persiapan data** | Alur langkah termasuk **gabung (join)**, profil kolom, aksi cepat, simpan sebagai dataset baru |
 
-Hasilnya **chart, dashboard, dan dataset Superset biasa**: dipakai Asisten AI, Story, filter global, dan bisa dibuka di
+Hasilnya **chart, dashboard, dan dataset Superset biasa**: dipakai Asisten AI, Story, dan bisa dibuka di
 editor bawaan (**Mode lanjutan**) bila perlu pengaturan rinci. Chart buatan Studio dibuka lagi di Studio (spesifikasinya
 di `params.sps_studio`); chart dari editor lain dibuka sebagai lembar kerja bila bisa (lihat di bawah).
 

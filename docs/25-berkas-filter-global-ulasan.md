@@ -1,4 +1,4 @@
-# 25 · Berkas .ald/.aldx, Filter Global, Komentar & Rating
+# 25 · Berkas .ald/.aldx, Filter Dashboard, Komentar & Rating
 
 Tiga fitur untuk berbagi dan berkolaborasi:
 
@@ -6,7 +6,7 @@ Tiga fitur untuk berbagi dan berkolaborasi:
 |---|---|
 | Berkas **.ald** | menyimpan & berbagi definisi dashboard/chart/dataset, **tanpa data** |
 | Berkas **.aldx** | paket: definisi + (opsional) **salinan data** |
-| **Filter global** | satu filter (mis. Cabang) berlaku di semua dashboard & Story |
+| **Filter dashboard** | tambah filter, tampilan tersimpan, telusuri ke dashboard lain |
 | **Komentar & rating** | masukan pengguna, dimoderasi Superadmin |
 
 ## 1. Berkas .ald / .aldx
@@ -82,41 +82,16 @@ isi = ZIP:
   data/<uuid dataset>.parquet    hanya .aldx dengan data
 ```
 
-## 2. Filter global
+## 2. Filter dashboard
 
-Tombol **corong** di bilah atas. Angka di tombol = jumlah filter global yang aktif.
-
-![Filter global](gambar/app/c4-filter-global.png)
-
-1. **Tambah** → pilih kolom (daftar diambil dari filter dashboard yang boleh Anda lihat) → isi nilainya:
-   - kolom *pilihan* (mis. Cabang): klik kotak nilai → **pilih dari daftar** (bisa dicari sambil mengetik) atau ketik
-     lalu **Enter**. Setiap nilai jadi chip; × mencabutnya, Backspace di kotak kosong mencabut chip terakhir.
-     Daftar nilai mengikuti hak akses & RLS Anda;
-   - kolom *rentang* (filter angka, mis. Tahun): **dari** – **sampai** (salah satu boleh kosong);
-   - **Rentang waktu** (filter waktu dashboard): 30 hari terakhir, 3 bulan terakhir, … atau *Tanggal tertentu*
-     `2025-01-01 : 2025-12-31`.
-2. **Terapkan**. Dashboard yang sedang dibuka dimuat ulang dengan filter itu. Dashboard yang dibuka kemudian langsung dimuat dengan filter itu dalam satu kali muat (filter disiapkan sebelum halaman dibuka; bila server lambat > 1,5 dtk, halaman dibuka biasa lalu filter dipasang).
-3. Setiap dashboard lain, termasuk dashboard di halaman **Story**, otomatis memakai nilai yang sama **bila** dashboard
-   itu punya filter di kolom bernama sama (filter pilihan, rentang angka, atau rentang waktu).
-4. Matikan dengan centang **Aktif**, atau **Hapus semua**.
-5. **Kecualikan dashboard ini**: saat sebuah dashboard terbuka, centang ini → dashboard itu selalu tampil tanpa filter
-   global (mis. dashboard ringkasan nasional). Hapus centang untuk memakainya lagi.
-
-**Chip di bilah atas** (layar ≥ 1280 px): filter yang aktif tampil di sebelah tombol corong, mis. `Elektronik ×`.
-Arahkan kursor untuk melihat nama kolomnya; klik chip untuk membuka panel; × mencabut filter itu dan memuat ulang
-dashboard. Di dashboard yang dikecualikan, chip tampak redup dengan catatan *dikecualikan*.
+Menyaring dilakukan di **dashboard, story, atau chart** itu sendiri: panel filter di dashboard, atau klik batang/irisan
+pada chart. (Tombol filter global di bilah atas sudah dihapus.)
 
 ![Dashboard terfilter](gambar/app/c5-dashboard-terfilter.png)
 
-Catatan:
-- Filter global disimpan **di akun Anda**: ikut ke komputer & ponsel lain.
-- Kolom angka (mis. `tahun`) otomatis dicocokkan sebagai angka.
-- Filter global hanya mempersempit data. Hak akses & RLS tetap berlaku.
-- Filter yang Anda ubah sendiri di dashboard tidak ditimpa sampai dashboard dibuka ulang.
-
 ### 2a. Tambah filter langsung di dashboard
 
-Filter global hanya berlaku pada kolom yang **sudah punya filter** di dashboard itu. Pemilik dashboard (atau Admin)
+Pemilik dashboard (atau Admin)
 bisa menambahkannya langsung dari dashboard, tanpa editor maupun Asisten AI:
 
 1. Buka dashboard → menu **⋯** di kepala dashboard › **Tambah filter** (layar lebar).
@@ -127,12 +102,12 @@ bisa menambahkannya langsung dari dashboard, tanpa editor maupun Asisten AI:
    dikecualikan otomatis) → **Simpan**.
 4. Dashboard dimuat ulang. Notifikasi di bawah layar punya tombol **Urungkan** untuk membatalkan penambahan itu.
 
-Filter baru langsung dipakai **filter global** (kolom yang sama) dan bisa diatur lebih lanjut di Studio › Susun dashboard
+Filter baru bisa diatur lebih lanjut di Studio › Susun dashboard
 atau editor dashboard. Di balik layar memakai ALDx Rencana yang sama dengan Asisten AI ([23 §2b](23-asisten-ai-peran-ahli.md#2b-mengubah-dashboard--chart-lewat-asisten-aldx-rencana)).
 
 ### 2b. Telusuri ke dashboard lain (drill-through)
 
-Tombol **Telusuri** (ikon dua kotak berpanah, di kiri corong) tampil saat sebuah dashboard dibuka.
+Tombol **Telusuri** (ikon dua kotak berpanah, di bilah atas) tampil saat sebuah dashboard dibuka.
 
 1. Di dashboard, **klik batang/irisan** pada chart (klik-filter) dan/atau pilih nilai di bilah filter.
 2. Klik **Telusuri**: panel menampilkan filter yang akan dibawa (mis. `kategori: Elektronik`) dan daftar
@@ -210,10 +185,9 @@ Menu **Kelola › Moderasi ulasan** (`/ulasan/moderasi/`), tab *Menunggu / Tampi
 | `config/sps_berkas/paket.py` | ekspor / periksa / impor (perintah ekspor-impor resmi Superset) |
 | `config/sps_berkas/tampilan.py`, `halaman.html`, `static/berkas.js` | halaman & API `/berkas/` |
 | `config/sps_berkas/tugas.py` | ekspor `.aldx` berisi data di backgrounder (antrean *ekstrak*), hasil di tabel `sps_berkas_tugas` 24 jam |
-| `config/sps_filter_global.py` | `GET /filter-global/api/kolom`, `GET /filter-global/api/nilai?kolom=&cari=` (daftar nilai, RLS berlaku), `GET /filter-global/api/terapkan` (`kecuali=[id/slug]`), `GET/POST /filter-global/api/milik` (`{aktif, filter, kecuali}`) |
-| `config/sps_app/static/filter.js` | panel filter global, pemilih nilai, chip aktif di bilah atas |
-| `config/sps_app/static/bingkai.js` | menerapkan filter global saat dashboard dibuka (juga di Story) |
+| `config/sps_filter_global.py` | layanan filter dashboard: `/filter-global/api/sasaran`, `/tampilan`, `/kolom-dashboard`, `/tambah` |
+| `config/sps_app/static/bingkai.js` | tombol **Tambah filter** di dashboard |
 | `config/sps_ulasan/` | tabel `sps_ulasan`, API `/ulasan/api/...`, halaman moderasi |
 | `config/sps_app/static/ulasan.js` | panel komentar & rating di cangkang |
 
-Uji otomatis: "Berkas .ald/.aldx: enkripsi, sandi, tanda tangan" dan "Filter global & tabel komentar/rating".
+Uji otomatis: "Berkas .ald/.aldx: enkripsi, sandi, tanda tangan" dan "Filter dashboard (telusur, tampilan) & tabel komentar/rating".
