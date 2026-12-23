@@ -41,6 +41,9 @@
     <div class="bilah-muat" id="bilahMuat"></div>
     <div class="beranda" id="beranda"></div>
     <iframe id="bingkai" title="Isi halaman" hidden></iframe>
+    <div class="pemuat" id="pemuat" role="status" aria-live="polite">
+      <span class="batang-muat" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b id="teksPemuat"></b><span class="garis-muat" aria-hidden="true"></span>
+    </div>
   </section>
   <nav class="tab-bawah" id="tabBawah" aria-label="Navigasi bawah"></nav>
 </main>
@@ -80,6 +83,9 @@
 <div class="menu-mengambang" id="menuMengambang"></div>
 <div class="notif" id="notif" role="status"></div>
 
+<div class="pemuat jalan pemuat-awal" id="pemuatAwal" role="status">
+  <span class="batang-muat" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>{{ app_name }}</b><span class="garis-muat" aria-hidden="true"></span>
+</div>
 <script nonce="{{ csp_nonce() }}">
   window.SPS_AWAL = {csrf: "{{ csrf }}", app: {{ app_name|tojson }}, perusahaan: {{ perusahaan|tojson }},
                      versi: "{{ versi }}", pengguna: {{ pengguna|safe }}};

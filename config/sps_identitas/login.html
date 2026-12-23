@@ -7,136 +7,108 @@
 <link rel="icon" href="/identitas/berkas/favicon?v={{ v }}">
 <link id="sps-tema" rel="stylesheet" href="/identitas/tema.css?v={{ v }}">
 <style>
-/* Halaman login ALDx "Tebasan": kanvas gradasi hitam -> abu yang bersih, dipotong diagonal oleh sayatan aksen.
-   Semua warna dari /identitas/tema.css (Pusat Kendali > Identitas & Tema), jadi berlaku untuk setiap preset. */
+/* Halaman login ALDx "Mosaik": formulir bersih di kiri, susunan ubin data berwarna datar di kanan.
+   Tanpa gradasi & kaca buram. Semua warna dari /identitas/tema.css, jadi berlaku untuk setiap preset. */
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font-family:var(--sps-font);color:#18181B;background:var(--sps-utama-gelap);min-height:100vh;overflow-x:hidden;
-  --panel:42vw;--miring:9vw}                     /* lebar panel formulir & lebar kemiringan potongan diagonal */
+body{font-family:var(--sps-font);color:#18181B;background:#fff;min-height:100vh;
+  display:grid;grid-template-columns:minmax(400px,38%) minmax(0,1fr)}
 
-/* ---------- Kanvas kiri: bersih. Gradasi hitam -> abu, kilau lembut yang melintas, dan garis data yang hidup. ---------- */
-.kanvas{position:fixed;inset:0;color:#fff;isolation:isolate;overflow:hidden;
-  background:linear-gradient(150deg,var(--sps-utama-gelap) 0%,var(--sps-utama) 42%,var(--sps-utama-terang) 100%)}
-.kanvas::before{content:"";position:absolute;top:-20%;bottom:-20%;left:-40%;width:34%;z-index:-1;      /* kilau diagonal */
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);transform:skewX(-12deg);
-  animation:kilau 9s cubic-bezier(.45,0,.55,1) 1.2s infinite}
-@keyframes kilau{to{left:110%}}
-.logo{position:absolute;top:36px;left:48px;height:40px;max-width:340px;object-fit:contain;object-position:left;
-  animation:muncul .9s cubic-bezier(.16,1,.3,1) both}
-.pesan{position:absolute;left:48px;bottom:72px;width:min(460px,calc(100vw - var(--panel) - var(--miring) - 96px));
-  animation:muncul .9s cubic-bezier(.16,1,.3,1) .25s both}
-@keyframes muncul{from{opacity:0;transform:translateY(14px)}}
-.perusahaan{display:block;font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;
-  color:var(--sps-aksen-terang,var(--sps-aksen));margin-bottom:12px}
-.slogan{margin:0;font-size:clamp(22px,2.1vw,32px);font-weight:700;line-height:1.25;letter-spacing:-.02em;color:#fff}
-/* Garis data: tiga kurva tipis tergambar bergantian; satu titik cahaya terus melaju di kurva aksen. */
-.arus{position:absolute;left:0;top:22%;width:calc(100vw - var(--panel) - var(--miring) / 2);height:46%}
-.arus path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;
-  animation:gambar 2.6s cubic-bezier(.65,0,.35,1) forwards}
-.arus .a1{stroke:rgba(255,255,255,.14);stroke-width:1.2;animation-delay:.3s}
-.arus .a2{stroke:var(--sps-aksen2,rgba(255,255,255,.26));stroke-opacity:.8;stroke-width:1.5;animation-delay:.55s}
-.arus .a3{stroke:var(--sps-aksen);stroke-width:2;animation-delay:.8s}
-.arus .komet{stroke:#fff;stroke-width:3;stroke-dasharray:.035 .965;stroke-dashoffset:1.035;opacity:0;
-  filter:drop-shadow(0 0 6px var(--sps-aksen));animation:komet 5.5s linear 3.4s infinite}
-@keyframes gambar{to{stroke-dashoffset:0}}
-@keyframes komet{0%{stroke-dashoffset:1.035;opacity:0}6%{opacity:1}94%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-.tepi{display:none}
-.kaki{position:absolute;left:48px;bottom:26px;font-size:12px;color:rgba(255,255,255,.45);letter-spacing:.02em}
-
-/* ---------- Panel kanan, dipotong diagonal ---------- */
-.panel{position:relative;margin-left:auto;width:calc(var(--panel) + var(--miring));min-height:100vh;display:flex;
-  align-items:center;justify-content:center;padding:48px 56px 48px calc(var(--miring) + 40px);background:var(--sps-latar);
-  clip-path:polygon(var(--miring) 0,100% 0,100% 100%,0 100%)}
-.sayatan{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
-.sayatan line{stroke:var(--sps-aksen);stroke-width:7;stroke-dasharray:1;stroke-dashoffset:1;
-  animation:tebas .8s cubic-bezier(.7,0,.2,1) .15s forwards;filter:drop-shadow(0 0 12px var(--sps-aksen))}
-@keyframes tebas{to{stroke-dashoffset:0}}
-.kartu{width:100%;max-width:380px;animation:masuk .8s cubic-bezier(.16,1,.3,1) .35s both}
-@keyframes masuk{from{opacity:0;transform:translateX(24px)}}
-.kartu h2{font-size:40px;line-height:1;margin:0;color:var(--sps-utama);font-weight:800;letter-spacing:-.03em}
-.kartu h2::after{content:"";display:block;width:56px;height:5px;margin-top:14px;background:var(--sps-aksen);
-  transform:skewX(-24deg);transform-origin:left}
-.kartu .sapa{margin:18px 0 34px;color:#52525B;font-size:14.5px;line-height:1.55}
-label{display:block;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin:0 0 4px;color:#52525B}
-.kolom{position:relative;margin-bottom:26px}
-input[type=text],input[type=password]{width:100%;font:inherit;font-size:16px;padding:10px 2px;border:0;
-  border-bottom:2px solid #D4D4D8;border-radius:0;background:transparent;color:#18181B}
-input:focus{outline:none}
-.kolom::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--sps-aksen);
-  transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.16,1,.3,1)}
-.kolom:focus-within::after{transform:scaleX(1)}
-.lihat{position:absolute;right:0;bottom:8px;border:0;background:none;font:inherit;font-size:12px;font-weight:700;
-  letter-spacing:.08em;text-transform:uppercase;color:var(--sps-utama);cursor:pointer;padding:6px 4px}
-.lihat:hover,.lihat:focus-visible{color:var(--sps-aksen);outline:none}
-.capslock{display:none;font-size:12px;color:#B45309;margin-top:-16px;margin-bottom:18px}
-.tombol{width:100%;margin-top:10px;font:inherit;font-weight:700;font-size:15px;letter-spacing:.04em;padding:16px 20px;
-  border:0;cursor:pointer;border-radius:var(--sps-sudut);background:var(--sps-utama);color:var(--sps-teks-utama);
-  display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;isolation:isolate;
-  transition:transform .15s,color .3s}
-.tombol::before{content:"";position:absolute;inset:0 -20%;z-index:-1;background:var(--sps-aksen);
-  transform:translateX(-101%) skewX(-18deg);transition:transform .45s cubic-bezier(.16,1,.3,1)}
-.tombol:hover::before,.tombol:focus-visible::before{transform:translateX(0) skewX(-18deg)}
-.tombol:hover,.tombol:focus-visible{color:var(--sps-teks-aksen);outline:none}
+.panel{display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:32px clamp(24px,4vw,64px);min-height:100vh}
+.logo{height:36px;max-width:260px;object-fit:contain;object-position:left;align-self:flex-start}
+.kartu{width:100%;max-width:380px;margin:0 auto;animation:naik .55s cubic-bezier(.16,1,.3,1) backwards}
+@keyframes naik{from{opacity:0;transform:translateY(14px)}}
+.kartu h2{font-size:44px;line-height:1.05;margin:0;color:var(--sps-utama);font-weight:700;letter-spacing:-.025em}
+.kartu .sapa{margin:10px 0 28px;color:#3F3F46;font-size:15px;line-height:1.55}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 6px;color:#18181B}
+.kolom{position:relative;margin-bottom:18px}
+input[type=text],input[type=password]{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:1.5px solid #C9C9CF;
+  border-radius:var(--sps-sudut);background:#fff;color:#18181B;transition:border-color .15s,box-shadow .15s}
+input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px color-mix(in srgb,var(--sps-aksen) 28%,transparent)}
+.lihat{position:absolute;right:8px;bottom:8px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#3F3F46;
+  cursor:pointer;padding:7px 8px;border-radius:6px}
+.lihat:hover,.lihat:focus-visible{background:#F1F1F3;color:#18181B;outline:none}
+.capslock{display:none;font-size:12px;color:#B45309;margin:-10px 0 14px}
+.tombol{width:100%;margin-top:6px;font:inherit;font-weight:700;font-size:15px;padding:14px 18px;border:1.5px solid var(--sps-utama);
+  cursor:pointer;border-radius:var(--sps-sudut);background:var(--sps-utama);color:var(--sps-teks-utama);display:flex;align-items:center;
+  justify-content:space-between;transition:background .2s,border-color .2s,color .2s,transform .1s}
+.tombol:hover,.tombol:focus-visible{background:var(--sps-aksen);border-color:var(--sps-aksen);color:var(--sps-teks-aksen);outline:none}
 .tombol:active{transform:scale(.985)}
-.panah{font-size:18px;transition:transform .3s cubic-bezier(.16,1,.3,1)}
-.tombol:hover .panah{transform:translateX(6px)}
+.panah{font-size:18px;transition:transform .25s}
+.tombol:hover .panah{transform:translateX(5px)}
 .tombol .putar{display:none;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;
   border-radius:50%;margin-right:10px;vertical-align:-3px;animation:putar .7s linear infinite}
 .tombol.muat .putar{display:inline-block}
 .tombol.muat .panah{display:none}
 @keyframes putar{to{transform:rotate(360deg)}}
-.galat{border-left:4px solid #DC2626;background:#FEF2F2;color:#991B1B;padding:11px 14px;font-size:13.5px;margin-bottom:22px;
+.galat{border-left:4px solid #DC2626;background:#FEF2F2;color:#991B1B;padding:11px 14px;font-size:13.5px;margin-bottom:18px;
   animation:goyang .45s ease}
 @keyframes goyang{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .tombol[hidden]{display:none}
-.tombol-sso{display:flex;text-decoration:none;box-sizing:border-box;margin:4px 0 0;background:#fff;color:#18181B;border:1.5px solid #18181B}
-.tombol-sso:hover,.tombol-sso:focus-visible{background:#18181B;color:#fff;outline:none}
-.atau{display:flex;align-items:center;gap:10px;margin:18px 0 6px;color:#71717A;font-size:12px}
+.tombol-sso{justify-content:center;text-decoration:none;margin:10px 0 0;background:#fff;color:#18181B}
+.tombol-sso:hover,.tombol-sso:focus-visible{background:#18181B;border-color:#18181B;color:#fff}
+.atau{display:flex;align-items:center;gap:10px;margin:18px 0 14px;color:#52525B;font-size:12px}
 .atau::before,.atau::after{content:"";flex:1;height:1px;background:#E4E4E7}
-.klasik{display:inline-block;margin-top:26px;font-size:12px;color:#71717A;text-decoration:none;border-bottom:1px solid transparent}
+.klasik{display:inline-block;margin-top:22px;font-size:12px;color:#52525B;text-decoration:none;border-bottom:1px solid transparent}
 .klasik:hover,.klasik:focus-visible{color:var(--sps-aksen);border-bottom-color:currentColor;outline:none}
+.kaki{font-size:12px;color:#71717A}
 
-/* ---------- Layar kecil: kanvas jadi kepala bermiring, formulir di bawah ---------- */
+/* ---------- Mosaik data (hiasan; sengaja tanpa angka agar tidak terbaca sebagai data nyata) ---------- */
+.kanvas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:12px;
+  padding:12px;background:var(--sps-utama);height:100vh;position:sticky;top:0}
+.ubin{position:relative;overflow:hidden;border-radius:calc(var(--sps-sudut) + 6px);animation:pasang .55s cubic-bezier(.2,.9,.3,1.2) backwards;
+  animation-delay:calc(var(--u) * 80ms)}
+@keyframes pasang{from{opacity:0;transform:scale(.86)}}
+.ubin svg{position:absolute;inset:0;width:100%;height:100%}
+.u-slogan{grid-area:1/1/4/5;background:var(--sps-aksen);color:var(--sps-teks-aksen);display:flex;flex-direction:column;
+  justify-content:flex-end;padding:clamp(22px,3vw,48px)}
+.u-batang{grid-area:1/5/3/7;background:#fff}
+.u-titik{grid-area:3/5/4/7;background:color-mix(in srgb,var(--sps-aksen) 22%,#fff)}
+.u-donat{grid-area:4/1/7/3;background:color-mix(in srgb,var(--sps-aksen) 48%,var(--sps-utama))}
+.u-garis{grid-area:4/3/6/7;background:#F4F4F5}
+.u-bulat{grid-area:6/3/7/5;background:var(--sps-aksen)}
+.u-kotak{grid-area:6/5/7/7;background:#fff}
+.perusahaan{display:block;font-size:14px;font-weight:700;margin-bottom:12px}
+.slogan{margin:0;font-size:clamp(28px,3.4vw,52px);font-weight:700;line-height:1.12;letter-spacing:-.025em;max-width:14ch}
+.u-batang rect{fill:var(--sps-utama);transform-box:fill-box;transform-origin:bottom;animation:tumbuh 3.6s cubic-bezier(.45,0,.55,1) infinite alternate}
+.u-batang rect:nth-of-type(2){animation-delay:-.7s}.u-batang rect:nth-of-type(3){fill:var(--sps-aksen);animation-delay:-1.9s}
+.u-batang rect:nth-of-type(4){animation-delay:-2.8s}
+@keyframes tumbuh{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+.u-titik circle{fill:var(--sps-utama);animation:kedip 2.8s ease-in-out infinite}
+.u-titik circle:nth-of-type(3n){animation-delay:-.9s}.u-titik circle:nth-of-type(3n+1){animation-delay:-1.8s}
+@keyframes kedip{50%{opacity:.22}}
+.u-donat .putaran{transform-origin:100px 100px;animation:putar 18s linear infinite}
+.u-garis path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.u-garis svg{animation:gambar 2s cubic-bezier(.65,0,.35,1) .7s backwards}
+@keyframes gambar{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.u-bulat circle{fill:#fff;animation:geser 4s cubic-bezier(.65,0,.35,1) infinite alternate}
+.u-bulat circle:nth-of-type(2){fill:var(--sps-utama);animation-delay:-2s}
+@keyframes geser{from{transform:translateX(0)}to{transform:translateX(80px)}}
+
 @media (max-width:900px){
-  body{background:var(--sps-latar)}
-  .kanvas{position:relative;clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}
-  .logo{top:24px;left:24px;height:34px}
-  .arus,.kaki,.sayatan{display:none}
-  .kanvas{height:220px}
-  .tepi{display:block;position:absolute;left:0;bottom:0;width:100%;height:16%}
-  .tepi line{stroke:var(--sps-aksen);stroke-width:9;vector-effect:non-scaling-stroke}
-  .pesan{left:24px;right:24px;width:auto;bottom:56px}
-  .slogan{font-size:20px}
-  .panel{width:100%;min-height:auto;clip-path:none;padding:28px 24px 44px}
+  body{display:flex;flex-direction:column}
+  .kanvas{order:-1;height:200px;position:static;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;padding:8px}
+  .u-slogan{grid-area:1/1/3/5;padding:18px}
+  .u-batang{grid-area:1/5/2/7}.u-titik{grid-area:2/5/3/7}
+  .u-donat,.u-garis,.u-bulat,.u-kotak{display:none}
+  .slogan{font-size:21px}
+  .panel{min-height:auto;padding:24px}
 }
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .arus path,.sayatan line{stroke-dashoffset:0}.arus .komet{display:none}
-}
-{% if not n.animasi %}*,*::before,*::after{animation:none!important}.arus path,.sayatan line{stroke-dashoffset:0}.arus .komet{display:none}{% endif %}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+{% if not n.animasi %}*,*::before,*::after{animation:none!important}{% endif %}
+.siap{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:18px;color:#fff;
+  background:var(--sps-utama);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.siap.jalan{opacity:1;visibility:visible;transition:opacity .3s .25s,visibility 0s .25s}
+.siap span{display:flex;align-items:flex-end;gap:8px;height:56px}
+.siap i{width:11px;height:100%;border-radius:6px;background:var(--sps-aksen);transform-origin:bottom;animation:batang 1s cubic-bezier(.45,0,.55,1) infinite}
+.siap i:nth-child(1){animation-delay:-.45s;opacity:.45}.siap i:nth-child(2){animation-delay:-.3s;opacity:.65}.siap i:nth-child(3){animation-delay:-.15s;opacity:.82}
+@keyframes batang{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.siap b{font-size:18px;font-weight:600}
 </style>
 </head>
 <body>
-<section class="kanvas" aria-label="{{ n.nama_aplikasi }}">
-  <img class="logo" src="/identitas/berkas/logo_putih?v={{ v }}" alt="{{ n.nama_aplikasi }}">
-  <!-- Garis data abstrak (tanpa angka: tidak boleh terbaca sebagai data nyata). -->
-  <svg class="arus" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
-    <path class="a1" pathLength="1" d="M0 330 C140 310 220 350 340 300 S560 250 660 270 S860 190 1000 170"/>
-    <path class="a2" pathLength="1" d="M0 290 C120 300 240 240 360 250 S540 170 680 190 S880 110 1000 90"/>
-    <path class="a3" pathLength="1" d="M0 250 C150 230 230 260 350 190 S570 150 670 110 S870 60 1000 20"/>
-    <path class="komet" pathLength="1" d="M0 250 C150 230 230 260 350 190 S570 150 670 110 S870 60 1000 20"/>
-  </svg>
-  <div class="pesan">
-    {% if n.nama_perusahaan %}<span class="perusahaan">{{ n.nama_perusahaan }}</span>{% endif %}
-    <p class="slogan">{{ n.slogan }}</p>
-  </div>
-  <div class="kaki">{{ kaki }} · <span title="Versi ALDx terpasang">{{ versi_aldx }}</span></div>
-  <svg class="tepi" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="16" x2="100" y2="0"/></svg>
-</section>
-<!-- Sayatan aksen sepanjang potongan diagonal panel (dari atas ke bawah). -->
-<svg class="sayatan" aria-hidden="true"><line pathLength="1" x1="0" y1="0" x2="0" y2="0"/></svg>
-
 <main class="panel">
+  <img class="logo" src="/identitas/berkas/logo?v={{ v }}" alt="{{ n.nama_aplikasi }}">
   <form class="kartu" method="post" action="{{ aksi }}" id="formMasuk" autocomplete="on">
     <h2>Masuk</h2>
     <p class="sapa">{{ n.teks_login }}</p>
@@ -161,20 +133,35 @@ input:focus{outline:none}
     <div class="galat" id="galatCepat" role="alert" hidden></div>
     <a class="klasik" href="/login/?klasik=1">Tampilan login klasik</a>
   </form>
+  <div class="kaki">{{ kaki }} · <span title="Versi ALDx terpasang">{{ versi_aldx }}</span></div>
 </main>
+<section class="kanvas" aria-label="{{ n.nama_aplikasi }}">
+  <div class="ubin u-slogan" style="--u:0">
+    {% if n.nama_perusahaan %}<span class="perusahaan">{{ n.nama_perusahaan }}</span>{% endif %}
+    <p class="slogan">{{ n.slogan }}</p>
+  </div>
+  <div class="ubin u-batang" style="--u:1" aria-hidden="true"><svg viewBox="0 0 200 160" preserveAspectRatio="none">
+    <rect x="22" y="62" width="30" height="82" rx="8"/><rect x="64" y="40" width="30" height="104" rx="8"/>
+    <rect x="106" y="20" width="30" height="124" rx="8"/><rect x="148" y="52" width="30" height="92" rx="8"/></svg></div>
+  <div class="ubin u-titik" style="--u:2" aria-hidden="true"><svg viewBox="0 0 200 100"><circle cx="20" cy="22" r="6"/><circle cx="52" cy="22" r="6"/><circle cx="84" cy="22" r="6"/><circle cx="116" cy="22" r="6"/><circle cx="148" cy="22" r="6"/><circle cx="180" cy="22" r="6"/><circle cx="20" cy="50" r="6"/><circle cx="52" cy="50" r="6"/><circle cx="84" cy="50" r="6"/><circle cx="116" cy="50" r="6"/><circle cx="148" cy="50" r="6"/><circle cx="180" cy="50" r="6"/><circle cx="20" cy="78" r="6"/><circle cx="52" cy="78" r="6"/><circle cx="84" cy="78" r="6"/><circle cx="116" cy="78" r="6"/><circle cx="148" cy="78" r="6"/><circle cx="180" cy="78" r="6"/></svg></div>
+  <div class="ubin u-donat" style="--u:3" aria-hidden="true"><svg viewBox="0 0 200 200">
+    <g class="putaran" fill="none" stroke-width="30"><circle cx="100" cy="100" r="56" stroke="#fff" pathLength="100" stroke-dasharray="52 100"/>
+    <circle cx="100" cy="100" r="56" stroke="var(--sps-aksen)" pathLength="100" stroke-dasharray="28 100" stroke-dashoffset="-54"/>
+    <circle cx="100" cy="100" r="56" stroke="rgba(255,255,255,.35)" pathLength="100" stroke-dasharray="14 100" stroke-dashoffset="-84"/></g></svg></div>
+  <div class="ubin u-garis" style="--u:4" aria-hidden="true"><svg viewBox="0 0 400 200" preserveAspectRatio="none">
+    <path stroke="#C9C9CF" stroke-width="3" d="M24 160 L96 132 L168 146 L240 104 L312 116 L376 74"/>
+    <path stroke="var(--sps-aksen)" stroke-width="7" d="M24 140 L96 150 L168 98 L240 112 L312 56 L376 34"/></svg></div>
+  <div class="ubin u-bulat" style="--u:5" aria-hidden="true"><svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid meet">
+    <circle cx="60" cy="40" r="24"/><circle cx="60" cy="40" r="12"/></svg></div>
+  <div class="ubin u-kotak" style="--u:6" aria-hidden="true"><svg viewBox="0 0 200 80" preserveAspectRatio="none">
+    <path fill="var(--sps-utama)" d="M0 80 A80 80 0 0 1 80 0 L80 80 Z"/><path fill="var(--sps-aksen)" d="M80 0 A80 80 0 0 1 160 80 L80 80 Z"/>
+    <rect x="164" y="0" width="36" height="80" fill="#C9C9CF"/></svg></div>
+</section>
+
+<div class="siap" id="siap" role="status"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Menyiapkan ruang kerja…</b></div>
 
 <script nonce="{{ csp_nonce() }}">
 (function () {
-  // Sayatan menempel di tepi diagonal panel: atas di (lebar - panel), bawah di (lebar - panel - miring).
-  // Angka sama dengan --panel (42vw) & --miring (9vw) di CSS.
-  var garis = document.querySelector(".sayatan line");
-  function letakkan() {
-    var lebar = window.innerWidth, panel = lebar * 0.42, miring = lebar * 0.09;
-    garis.setAttribute("x1", lebar - panel); garis.setAttribute("y1", 0);
-    garis.setAttribute("x2", lebar - panel - miring); garis.setAttribute("y2", window.innerHeight);
-  }
-  letakkan(); window.addEventListener("resize", letakkan);
-
   // Login cepat (passkey): hanya muncul bila diizinkan server dan browser mendukung di alamat ini.
   var cepat = document.getElementById("tombolCepat"), galat = document.getElementById("galatCepat");
   var ip = /^[0-9.]+$|^\[/.test(location.hostname);
@@ -216,6 +203,10 @@ input:focus{outline:none}
     var t = document.getElementById("tombol");
     t.classList.add("muat"); document.getElementById("teksTombol").textContent = "Memeriksa…";
     setTimeout(function () { t.disabled = true; }, 0);   // cegah klik ganda tanpa membatalkan kiriman
+    document.getElementById("siap").classList.add("jalan");
+  });
+  window.addEventListener("pageshow", function () {      // tombol Kembali: jangan tertinggal di layar tunggu
+    document.getElementById("siap").classList.remove("jalan"); document.getElementById("tombol").disabled = false;
   });
 })();
 </script>

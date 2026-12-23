@@ -34,7 +34,7 @@ Setiap perubahan tercatat di tab **Riwayat** (siapa, kapan, nilai lama/baru).
 | Warna | Warna utama | navbar, tombol, header |
 | | Warna aksen | garis hiasan, sorotan, tab aktif |
 | | Warna latar halaman | latar belakang |
-| Tampilan & animasi | Huruf | Plus Jakarta Sans, Inter (Lumen), Sistem (Segoe UI), Klasik (Georgia) — disimpan lokal, tanpa internet |
+| Tampilan & animasi | Huruf | **Tajam (Segoe UI Variable)** (paling jelas di Windows), Plus Jakarta Sans, Inter (Lumen), Sistem (Segoe UI), Klasik (Georgia); tanpa internet |
 | | Sudut | lembut, tegas, bulat |
 | | Motif hiasan | tinta (sapuan kuas & percikan, bawaan), gelombang, titik, garis, polos |
 | | Animasi halus | latar login bergerak, garis aksen mengalir, chart muncul perlahan |
@@ -102,14 +102,17 @@ dipakai lewat `statis:`. Logo perusahaan Anda bisa diunggah di tab ini kapan saj
 Berkas logo ALDx (hitam dengan titik pink) dibuat dari generator yang sama dengan logo otomatis (`tema.svg_logo()`, warna bawaan),
 jadi identitasnya konsisten. Bila bentuk tanda di `tema.py` diubah, buat ulang ketiga berkas itu.
 
-## 4. Halaman login beranimasi
+## 4. Halaman login dan layar tunggu
 
-Halaman `/login/` dibuat **bersih**: kanvas gradasi hitam → abu (tanpa motif) dengan logo di kiri atas, nama perusahaan
-dan slogan di kiri bawah, lalu panel formulir yang dipotong diagonal oleh sayatan warna aksen. Animasinya halus: tiga
-garis data tergambar bergantian, satu titik cahaya terus melaju di garis aksen, dan kilau lembut melintas perlahan.
-Formulir minimal bergaris bawah, tombol dengan sapuan aksen saat disorot. Di ponsel, kanvas menjadi kepala bermiring
-di atas formulir. Semua warna mengikuti preset. Keamanan tidak berubah: formulir tetap
-dikirim ke Superset (LDAP / akun lokal, CSRF, batas percobaan). Pesan galat berbahasa Indonesia.
+Halaman `/login/` terbagi dua: formulir bersih di kiri (logo, isian berkotak, teks tajam) dan **mosaik data** di kanan:
+ubin berwarna datar berisi slogan, batang, titik, donat, dan garis yang bergerak pelan. Tanpa angka, agar tidak terbaca
+sebagai data nyata. Di ponsel mosaik menjadi pita di atas formulir. Semua warna mengikuti preset.
+
+Layar tunggu beranimasi (empat batang data) muncul saat menekan **Masuk**, saat aplikasi dibuka, saat pindah menu,
+dan saat chart dimuat. Perpindahan yang sangat cepat tidak menampilkannya, agar tidak berkedip.
+
+Keamanan tidak berubah: formulir tetap dikirim ke Superset (LDAP / akun lokal, CSRF, batas percobaan). Login cepat yang
+dimatikan Superadmin tidak ditampilkan di halaman login, menu akun, maupun Milik Saya.
 
 Bila tampilan bermasalah (mis. browser sangat lama), buka **`/login/?klasik=1`** untuk halaman login bawaan Superset.
 
