@@ -25,8 +25,14 @@
 .PARAMETER TambahTransaksi
     Hanya menambah N transaksi bertanggal hari ini ke database sumber contoh (latihan ekstrak inkremental).
 
+.PARAMETER Pajak
+    Hanya membuat contoh kasus perpajakan: database `pajak_contoh` (+-10,7 juta baris FIKTIF) dan koneksi
+    "Contoh Pajak (PostgreSQL)". Butuh beberapa menit; tidak dimuat otomatis. Lihat docs\42-contoh-kasus-pajak.md.
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\data-latihan.ps1
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\data-latihan.ps1 -Pajak
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\data-latihan.ps1 -AkunUji
 .EXAMPLE
@@ -34,10 +40,17 @@
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\data-latihan.ps1 -Skala 4
 #>
-param([ValidateRange(1, 10)][int]$Skala = 1, [switch]$AkunUji, [ValidateRange(0, 100000)][int]$TambahTransaksi = 0)
+param([ValidateRange(1, 10)][int]$Skala = 1, [switch]$AkunUji, [ValidateRange(0, 100000)][int]$TambahTransaksi = 0, [switch]$Pajak)
 
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
+
+if ($Pajak) {
+    docker compose exec -T superset python /app/pythonpath/sps_latihan_pajak.py
+    if ($LASTEXITCODE -ne 0) { throw "Gagal memuat contoh kasus pajak. Cek: scripts\logs.ps1" }
+    Write-Host "`nSelesai. Koneksi 'Contoh Pajak (PostgreSQL)' siap." -ForegroundColor Green
+    exit 0
+}
 
 $tambahan = @()
 if ($AkunUji) { $tambahan = @("--akun-uji") }

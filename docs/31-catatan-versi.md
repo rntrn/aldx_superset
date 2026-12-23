@@ -18,6 +18,7 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 
 | Versi | Isi utama |
 |---|---|
+| 2026.12.19.37 | **Contoh kasus perpajakan** (data fiktif, +-10,7 juta baris): `scripts\data-latihan.ps1 -Pajak` |
 | 2026.12.19.36 | Petunjuk di form koneksi saat alamat diisi `localhost` |
 | 2026.12.19.35 | **Suka, Bagikan, Milik Saya, login cepat (passkey), Lab ML** (model siap pakai + skrip Python di wadah terisolasi) |
 | 2026.12.19.34 | **Tutorial bergambar**; ald menjawab "mulai dari mana" seketika dan ringkasan peta dibetulkan; posisi Sumber kedua di Kanvas graf dirapikan |
@@ -92,6 +93,12 @@ Setiap versi punya **rilis tetap** di GitHub bertag `v<VERSI>` (mis. `v2026.11.1
 Rilis tetap `v<VERSI>` dibuat mulai versi **2026.11.14**; versi sebelumnya hanya tercatat di tabel ini.
 
 ---
+
+## 2026.12.19.37 · Contoh kasus perpajakan
+
+- `scripts\data-latihan.ps1 -Pajak` membuat database `pajak_contoh` (terpisah dari metadata ALDx) berisi data
+  perpajakan **fiktif**, 13 tabel saling terhubung, dan koneksi hanya-baca **Contoh Pajak (PostgreSQL)**.
+- Penjelasan tabel, soal latihan, dan kunci jawaban: `docs/42-contoh-kasus-pajak.md`.
 
 ## 2026.12.19.36 · Petunjuk alamat localhost
 
