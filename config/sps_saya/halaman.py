@@ -22,8 +22,9 @@ def _wajib_login():
 @bp.route("/")
 def halaman():
     from flask_wtf.csrf import generate_csrf
+    from sps_saya import passkey
     return render_template_string((FOLDER / "halaman.html").read_text(encoding="utf-8"), csrf=generate_csrf(),
-                                  app_name=current_app.config.get("APP_NAME", "ALDx"))
+                                  app_name=current_app.config.get("APP_NAME", "ALDx"), cepat=passkey.tersedia())
 
 
 @bp.route("/static/<path:nama>")

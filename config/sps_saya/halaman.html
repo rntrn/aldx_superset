@@ -17,7 +17,7 @@
   </div>
   <div id="isi" class="kisi"></div>
 </main>
-<script nonce="{{ csp_nonce() }}">window.SAYA = {csrf: "{{ csrf }}"};</script>
+<script nonce="{{ csp_nonce() }}">window.SAYA = {csrf: "{{ csrf }}", cepat: {{ "true" if cepat else "false" }}};</script>
 <script nonce="{{ csp_nonce() }}" src="/saya/static/saya.js"></script>
 </body>
 </html>

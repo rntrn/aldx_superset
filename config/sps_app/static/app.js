@@ -352,7 +352,7 @@
       ${NOTIF.daftar.length ? `<hr><div class="notif-menu" aria-label="${esc(t("Pemberitahuan"))}">${NOTIF.daftar.slice(0, 8).map(x =>
         `<a href="/app/?p=${encodeURIComponent(x.alamat)}" data-notif="${esc(x.alamat)}" class="${x.dibaca ? "" : "baru"}">${esc(x.teks)}<br><small>${esc(new Date(x.dibuat + "Z").toLocaleString("id-ID"))}</small></a>`).join("")}</div>` : ""}
       <hr><a href="/app/?p=${encodeURIComponent("/user_info/")}" data-buka="/user_info/">${ik("pengguna", 18)}${esc(t("Info pengguna"))}</a>
-      <a href="/app/?p=${encodeURIComponent("/saya/?tab=login")}" data-cepat="1">${ik("kunci", 18)}${esc(t("Login cepat"))}</a>
+      ${p.cepat ? `<a href="/app/?p=${encodeURIComponent("/saya/?tab=login")}" data-cepat="1">${ik("kunci", 18)}${esc(t("Login cepat"))}</a>` : ""}
       <button type="button" data-aksi="pintasan">${ik("pintasan", 18)}${esc(t("Pintasan keyboard"))}</button>
       <hr><a href="/logout/">${ik("keluar", 18)}${esc(t("Keluar"))}</a>`);
     const m = $("#menuMengambang");
@@ -365,7 +365,7 @@
     }
     m.querySelectorAll("[data-tema]").forEach(b => b.onclick = () => { simpanLokal("sps_tema", b.dataset.tema); terapkanTema(true); tutupSemua(); });
     m.querySelector("[data-buka]").onclick = e => { e.preventDefault(); tutupSemua(); buka("/user_info/"); };
-    m.querySelector("[data-cepat]").onclick = e => { e.preventDefault(); tutupSemua(); buka("/saya/?tab=login"); };
+    if (p.cepat) m.querySelector("[data-cepat]").onclick = e => { e.preventDefault(); tutupSemua(); buka("/saya/?tab=login"); };
     m.querySelector('[data-aksi="pintasan"]').onclick = () => { tutupSemua(); bukaBantuan("pintasan"); };
   }
 

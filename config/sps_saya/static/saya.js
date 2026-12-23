@@ -3,7 +3,7 @@
   "use strict";
   const $ = s => document.querySelector(s), CSRF = window.SAYA.csrf;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const TAB = [["dashboard", "Dashboard"], ["chart", "Chart"], ["dataset", "Data (dataset)"], ["story", "Story"], ["login", "Login cepat"]];
+  const TAB = [["dashboard", "Dashboard"], ["chart", "Chart"], ["dataset", "Data (dataset)"], ["story", "Story"], ...(window.SAYA.cepat ? [["login", "Login cepat"]] : [])];
   let tab = new URLSearchParams(location.search).get("tab") || "dashboard", saring = "milik", isi = null, passkey = null;
   if (!TAB.some(x => x[0] === tab)) tab = "dashboard";
 

@@ -1545,7 +1545,10 @@ def jalankan_semua() -> None:
         c = current_app.test_client()
         assert c.get("/saya/api/isi").status_code == 401 and c.get("/bagikan/api/dashboard/1").status_code == 401
         assert c.get("/passkey/api/daftar").status_code == 401
-        return "suka & saklar; passkey menolak situs, asal, tantangan, dan tanda palsu; API wajib login"
+        halaman = c.get("/login/").get_data(as_text=True)
+        assert ".tombol[hidden]{display:none}" in halaman, "tombol Masuk cepat tidak bisa disembunyikan"
+        assert f"if ({'true' if passkey.tersedia() else 'false'} && window.PublicKeyCredential" in halaman
+        return"suka & saklar; passkey menolak situs, asal, tantangan, dan tanda palsu; API wajib login"
 
     @uji("Tahap 3", "Lab ML: lima model numpy, masukan salah ditolak, skrip bawaan mati")
     def _():
