@@ -4,7 +4,7 @@
 > `/analis`, `/panduan`, `/data-engineer`, `/ahli-ui-ux`, `/hw-engineer` untuk setiap pertanyaan; Asisten juga bisa **mengubah**
 > dashboard, chart, dataset & story lewat pratinjau → Simpan → Urungkan (ALDx Rencana). Lihat [23-asisten-ai-peran-ahli.md](23-asisten-ai-peran-ahli.md).
 >
-> Panel **melayang** di atas isi dan memuat baris **Konteks**: objek yang sedang dibuka (Dashboard, Chart, Studio…) dan **filter global** yang aktif.
+> Panel **melayang** di atas isi dan memuat baris **Konteks**: objek yang sedang dibuka (Dashboard, Chart, Studio…) dan **filter dashboard** yang aktif.
 > Keduanya ikut dikirim ke asisten (filter dibatasi 300 huruf), jadi "jelaskan ini" langsung merujuk ke objek yang benar. Untuk model yang tidak
 > boleh menerima data (`kirim_data: false`), hanya **nama kolom** filter yang dikirim, tanpa nilainya. Dashboard yang dikecualikan dari filter
 > global tidak menampilkan atau mengirim filter itu. Kartu rencana menandai

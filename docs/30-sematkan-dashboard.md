@@ -61,7 +61,7 @@ Token habis? Kirim token baru tanpa memuat ulang halaman:
 | `judul=1` | tampilkan judul dashboard | |
 
 Filter berlaku bila dashboard punya filter di kolom bernama sama (pencocok yang sama dengan
-[filter global](25-berkas-filter-global-ulasan.md)), dan hanya mempersempit data; tidak bisa melebihi RLS token.
+[filter dashboard](25-berkas-filter-global-ulasan.md)), dan hanya mempersempit data; tidak bisa melebihi RLS token.
 
 ## 3. Keamanan
 

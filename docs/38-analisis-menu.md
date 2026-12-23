@@ -26,7 +26,7 @@ Kesehatan kueri (hanya saat ada keluhan).
 | Tingkat | Yang ingin dilakukan | Yang membingungkan | Yang sudah membantu | Yang masih perlu |
 |---|---|---|---|---|
 | **0 · Baru sekali** | "lihat penjualan" | banyak menu, istilah *dataset*, *metrik* | Beranda, petunjuk `?`, ald memahami bahasa santai | halaman pertama cukup tiga tombol: *Lihat · Buat · Tanya* |
-| **1 · Pembaca** | menyaring, mencetak | tombol corong, telusur, dan ekspor hanya ikon | ald *"ringkas"*, *"cetak"* | label teks pada ikon bilah atas |
+| **1 · Pembaca** | menyaring, mencetak | tombol telusur dan ekspor hanya ikon | ald *"ringkas"*, *"cetak"* | label teks pada ikon bilah atas |
 | **2 · Pembuat laporan** | chart dan dashboard | beda Susun dashboard vs Studio Bebas | rekomendasi jenis chart, dashboard dari kalimat | layar pilihan saat membuat dashboard baru |
 | **3 · Pengolah data** | gabung dan bersihkan | empat alat untuk hal mirip | kanvas graf kini menyisipkan node otomatis | satu pintu "Siapkan data" |
 | **4 · IT / Superadmin** | pasang, amankan, tuning | pengaturan tersebar di tab dan menu | installer, Pusat Kendali, rekomendasi batas | daftar periksa setelah pasang dengan status hijau/merah |

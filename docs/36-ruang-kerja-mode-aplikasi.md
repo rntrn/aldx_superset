@@ -31,7 +31,7 @@ ke Studio/editor sama sekali.
    Pilihan dropdown diambil otomatis dari nilai kolom (dibatasi 200 nilai).
 3. Atur siapa yang boleh menjalankan (§3), simpan. Tautan viewer: `/ruang-kerja/aplikasi/<id_dashboard>`.
 4. Viewer mengisi formulir → **Jalankan** → dashboard dirender dengan `native_filters` terkunci ke pilihan itu
-   (mekanisme yang sama dengan [filter global](25-berkas-filter-global-ulasan.md)); viewer tidak melihat
+   (mekanisme yang sama dengan [filter dashboard](25-berkas-filter-global-ulasan.md)); viewer tidak melihat
    panel filter lain atau kontrol edit.
 
 ## 3. Izin
@@ -73,5 +73,5 @@ tidak melihat isi dashboard tersebut di dalam ruang kerja.
 | `config/sps_ruang_kerja/tampilan.py` | Blueprint `/ruang-kerja/` (halaman + API JSON) |
 | `config/sps_app/static/bingkai.js` | dua aksi baru di menu ⋯ dashboard (pemilik/Admin) |
 
-Mode Aplikasi memakai mekanisme filter native yang sama dengan [filter global](25-berkas-filter-global-ulasan.md)
+Mode Aplikasi memakai mekanisme filter native yang sama dengan [filter dashboard](25-berkas-filter-global-ulasan.md)
 (`sps_filter_global.native_filters`) — tidak ada mesin filter baru.

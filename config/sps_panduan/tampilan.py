@@ -27,7 +27,7 @@ NAVIGASI = [
                            ("28-sambungkan-asisten-ai", "Menyambungkan Asisten AI"),
                            ("23-asisten-ai-peran-ahli", "Asisten AI di setiap halaman"),
                            ("10-asisten-ai", "Auto chart, dashboard & Story"),
-                           ("25-berkas-filter-global-ulasan", "Berkas .aldx, filter global, ulasan"),
+                           ("25-berkas-filter-global-ulasan", "Berkas .aldx, filter dashboard, ulasan"),
                            ("26-langganan-versi-ponsel-lihat-sebagai", "Langganan, versi, ponsel")]),
     ("Admin data", [("06-sumber-data", "Hubungkan sumber data"), ("08-hak-akses-data", "Hak akses data (RLS)"),
                     ("13-sps-engine-ekstrak", "ALDx Engine & ekstrak"), ("07-dashboard-sebagai-kode", "Dashboard sebagai kode"),

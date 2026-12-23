@@ -162,16 +162,11 @@ Di halaman ALDx (Kueri Visual, Studio Visual, Asisten AI, ...) arahkan kursor ke
 **Ekspor** di pojok kanan atas: **Gambar** (PNG), **PDF / cetak**, **Excel**, **CSV**, **Teks**, atau **Salin tabel**.
 Isi berkas = data yang tampil di layar Anda (hak akses tetap berlaku).
 
-## 6b. Filter global: satu filter untuk semua dashboard
+## 6b. Menyaring dashboard
 
-![Filter global](../gambar/app/c4-filter-global.png)
-
-1. Klik tombol **corong** di bilah atas → **Tambah**.
-2. Pilih kolom, mis. **Cabang (nm_cabang)**, ketik nilainya: `Cabang Bandung`.
-3. **Terapkan**. Dashboard yang terbuka langsung tersaring; dashboard & Story lain yang punya filter Cabang ikut tersaring.
-4. Angka di tombol corong = jumlah filter global aktif. **Hapus semua** untuk kembali normal.
-5. Kolom angka (mis. Tahun) diisi **dari – sampai**; **Rentang waktu** dipilih dari daftar (mis. 30 hari terakhir).
-   Filter global tersimpan di akun Anda, jadi ikut saat Anda membuka ALDx dari ponsel.
+1. Buka dashboard, pilih nilai di panel filter (mis. **Cabang** = `Cabang Bandung`), lalu **Apply filters**.
+2. Atau klik batang/irisan pada chart untuk menyaring chart lain.
+3. Belum ada filternya? Pemilik dashboard menambahkannya lewat menu **⋯** › **Tambah filter**.
 
 ## 6c. Komentar & rating
 

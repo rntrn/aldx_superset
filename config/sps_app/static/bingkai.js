@@ -5,33 +5,10 @@
 //   - teruskan pintasan cangkang (Ctrl+K, Ctrl+I, ?, g lalu huruf, Esc, Ctrl+\) agar tetap jalan saat fokus di halaman
 //   - tab yang punya item menu sendiri (MANDIRI) tampil sebagai halaman tersendiri; ?tab=<nama> membuka tab
 //   - terjemahan: halaman ALDx memakai kamus ALDx; halaman Superset memakai kamus "superset" (Indonesia)
-//   - filter global: dashboard dibuka dengan filter global pengguna (tombol corong di cangkang)
 //   - petunjuk singkat di halaman Superset yang membingungkan (buat dataset, buat chart, Explore) + jalan pintas
 //     ke Studio Visual yang menyarankan dimensi & ukuran otomatis
 (function () {
   "use strict";
-  // ---- Filter global (sps_filter_global.py): juga di luar cangkang, mis. dashboard di halaman Story ----
-  const KUNCI_FG = "sps_filter_global";
-  window.__spsFilterGlobal = function () {
-    const m = location.pathname.match(/^\/superset\/dashboard\/([^/]+)\/?$/);
-    if (!m || window.__spsFgTerakhir === location.pathname) return;
-    window.__spsFgTerakhir = location.pathname;
-    const p = new URLSearchParams(location.search);
-    if (p.has("native_filters") || p.has("native_filters_key") || p.has("sps_fg")) return;   // sudah / diatur pengguna
-    let fg = null;
-    try { fg = JSON.parse(localStorage.getItem(KUNCI_FG) || "null"); } catch (e) { return; }
-    if (!fg || !fg.aktif || !Object.keys(fg.filter || {}).length) return;
-    const q = new URLSearchParams({dashboard: decodeURIComponent(m[1]), filter: JSON.stringify(fg.filter),
-                                   kecuali: JSON.stringify(fg.kecuali || [])});
-    fetch("/filter-global/api/terapkan?" + q, {credentials: "same-origin"}).then(r => (r.ok ? r.json() : null)).then(j => {
-      if (!j || !j.native_filters) return;
-      p.set("native_filters", j.native_filters);
-      p.set("sps_fg", "1");
-      location.replace(location.pathname + "?" + p + location.hash);
-    }).catch(() => {});
-  };
-  window.__spsFilterGlobal();
-
   // ---- Telusuri ke dashboard lain (telusur.js): filter yang sedang aktif di dashboard ini ----
   // Dibaca dari state halaman (dataMask Superset): filter di bilah filter + klik-filter pada chart.
   // Hasil: {kolom: [nilai] | {min, max}, "__waktu__": "Last month"}; {} bila tidak ada / struktur Superset berubah.
@@ -206,7 +183,7 @@
   const lapor = () => {
     induk.postMessage({sps: "rute", alamat: location.pathname + location.search + location.hash, judul: document.title}, location.origin);
     if (!halamanSps && location.pathname !== ruteTerakhir) {
-      ruteTerakhir = location.pathname; setTimeout(petunjuk, 600); window.__spsFilterGlobal(); lipatFilterPonsel(); tabSqlOtomatis();
+      ruteTerakhir = location.pathname; setTimeout(petunjuk, 600); lipatFilterPonsel(); tabSqlOtomatis();
       tombolVersi(); tataPonsel(); notifFilterBaru();
     }
   };

@@ -1,25 +1,14 @@
-"""Filter global: satu pilihan filter (mis. Cabang = Cabang Bandung, Tahun = 2025) berlaku di SEMUA dashboard
-dan di setiap halaman Story.
+"""Layanan filter dashboard (dulu "filter global"; tombol filter global di bilah atas sudah dihapus).
 
-Cara kerja:
-    1. Pengguna mengisi filter global di bilah atas aplikasi (tombol corong). Disimpan PER AKUN di server
-       (tabel sps_filter_global), jadi ikut ke komputer/ponsel lain; browser menyimpan salinan untuk kecepatan.
-    2. Saat dashboard dibuka, bingkai.js meminta /filter-global/api/terapkan untuk dashboard itu.
-    3. Server mencocokkan NAMA KOLOM filter global dengan filter native dashboard (Filter pilihan / select),
-       lalu membuat parameter URL `native_filters` resmi Superset. Dashboard dimuat ulang dengan filter itu.
-    4. Kolom yang tidak punya filter native di dashboard itu dilewati (ditampilkan "tidak berlaku").
-    5. Dashboard di daftar `kecuali` pengguna tidak diberi filter global sama sekali.
+Dipakai oleh: telusuri ke dashboard lain, tampilan tersimpan, tombol "Tambah filter" di dashboard, sematan, dan formulir
+ruang kerja. Nama modul dan alamat /filter-global/ dipertahankan agar pemanggil lama tidak berubah.
 
 Aman: ini hanya mengisi nilai filter. Hak akses & RLS tetap berlaku; pengguna tidak bisa melihat lebih banyak data.
 
-    GET  /filter-global/api/kolom      kolom yang bisa dipakai (dari filter native dashboard yang boleh dilihat)
-    GET  /filter-global/api/nilai      ?kolom=x&cari=teks -> {nilai: [...]} daftar nilai untuk dipilih (RLS berlaku)
-    GET  /filter-global/api/terapkan   ?dashboard=id|slug&filter={"kolom": [nilai, ...]}&kecuali=["id|slug", ...]
-                                       -> {native_filters, berlaku, tidak_berlaku, dikecualikan, dashboard_id}
     GET  /filter-global/api/sasaran    ?asal=id|slug&filter={...} -> dashboard LAIN yang bisa menerima filter itu
-                                       (Telusuri ke dashboard lain / drill-through, sps_app/static/telusur.js)
-    GET  /filter-global/api/milik      filter global tersimpan milik pengguna ini
-    POST /filter-global/api/milik      {aktif, filter, kecuali} simpan untuk akun ini
+    GET|POST /filter-global/api/tampilan       tampilan tersimpan (bookmark) per akun per dashboard
+    GET  /filter-global/api/kolom-dashboard    kolom yang bisa dijadikan filter baru
+    POST /filter-global/api/tambah             pratinjau tambah filter dashboard (lalu simpan / urungkan / batal)
 """
 
 from __future__ import annotations
@@ -34,9 +23,7 @@ bp = Blueprint("sps_filter_global", __name__, url_prefix="/filter-global")
 JENIS_DIDUKUNG = {"filter_select", "filter_range", "filter_time"}
 WAKTU = "__waktu__"            # kunci khusus: rentang waktu (filter_time), mis. "Last month" atau "2025-01-01 : 2025-12-31"
 MAKS_NILAI = 200
-MAKS_KECUALI = 100
 MAKS_SASARAN = 30
-MAKS_SUMBER = 5               # dataset yang dibaca untuk daftar nilai satu kolom
 
 
 def _filter_native(dashboard) -> list[dict]:
@@ -150,38 +137,6 @@ def _wajib_login():
     return None
 
 
-@bp.route("/api/kolom")
-def api_kolom():
-    from superset import db, security_manager as sm
-    from superset.models.dashboard import Dashboard
-    kolom: dict[str, dict] = {}
-    for d in db.session.query(Dashboard):
-        if not (sm.is_admin() or sm.can_access_dashboard(d)):
-            continue
-        for f in _filter_native(d):
-            jenis = {"filter_select": "pilihan", "filter_range": "rentang", "filter_time": "waktu"}[f["filterType"]]
-            label = "Rentang waktu" if jenis == "waktu" else (f.get("name") or _kolom(f))
-            k = kolom.setdefault(_kolom(f), {"kolom": _kolom(f), "label": label, "jenis": jenis, "dashboard": 0})
-            k["dashboard"] += 1
-    return jsonify(kolom=sorted(kolom.values(), key=lambda k: (-k["dashboard"], k["kolom"])))
-
-
-@bp.route("/api/terapkan")
-def api_terapkan():
-    """GET (hanya membaca): ?dashboard=<id|slug>&filter=<JSON {kolom: [nilai]}>."""
-    dash = _dashboard(request.args.get("dashboard", ""))
-    if dash is None:
-        return jsonify(error="Dashboard tidak ditemukan atau tidak boleh Anda akses"), 404
-    try:
-        pilihan = json.loads(request.args.get("filter") or "{}")
-    except ValueError:
-        return jsonify(error="Filter tidak valid"), 400
-    if _dikecualikan(dash, request.args.get("kecuali")):
-        return jsonify(native_filters=None, berlaku=[], tidak_berlaku=[], dikecualikan=True, dashboard_id=dash.id)
-    rison, berlaku, tidak = native_filters(dash, pilihan if isinstance(pilihan, dict) else {})
-    return jsonify(native_filters=rison, berlaku=berlaku, tidak_berlaku=tidak, dikecualikan=False, dashboard_id=dash.id)
-
-
 @bp.route("/api/sasaran")
 def api_sasaran():
     """Dashboard lain (yang boleh dibuka pengguna) dengan filter di kolom yang sama -> tujuan drill-through."""
@@ -206,52 +161,6 @@ def api_sasaran():
     return jsonify(sasaran=hasil[:MAKS_SASARAN])
 
 
-def _dikecualikan(dash, teks: str | None) -> bool:
-    """`kecuali` = JSON daftar id/slug dashboard yang tidak diberi filter global."""
-    try:
-        daftar = json.loads(teks or "[]")
-    except ValueError:
-        return False
-    kunci = {str(dash.id), str(dash.slug or "")} - {""}
-    return any(str(k) in kunci for k in (daftar if isinstance(daftar, list) else [])[:MAKS_KECUALI])
-
-
-def _sumber_kolom(kolom: str) -> list[tuple[int, str]]:
-    """(dataset_id, nama kolom asli) dari filter pilihan di dashboard yang boleh dilihat, untuk kolom ini."""
-    from superset import db, security_manager as sm
-    from superset.models.dashboard import Dashboard
-    hasil: list[tuple[int, str]] = []
-    for d in db.session.query(Dashboard):
-        if not (sm.is_admin() or sm.can_access_dashboard(d)):
-            continue
-        for f in _filter_native(d):
-            t = f["targets"][0]
-            pasangan = (t.get("datasetId"), (t.get("column") or {}).get("name"))
-            if f.get("filterType") == "filter_select" and _kolom(f) == kolom and all(pasangan) and pasangan not in hasil:
-                hasil.append(pasangan)
-    return hasil[:MAKS_SUMBER]
-
-
-@bp.route("/api/nilai")
-def api_nilai():
-    """Daftar nilai kolom pilihan untuk isian filter global. RLS dataset tetap berlaku (values_for_column)."""
-    from superset import db, security_manager as sm
-    from superset.connectors.sqla.models import SqlaTable
-    kolom = str(request.args.get("kolom", "")).lower()
-    cari = str(request.args.get("cari", "")).strip().lower()[:80]
-    nilai: set = set()
-    for dataset_id, asli in _sumber_kolom(kolom):
-        t = db.session.get(SqlaTable, dataset_id)
-        if t is None or not (sm.is_admin() or sm.can_access_datasource(t)):
-            continue
-        try:
-            nilai.update(v for v in t.values_for_column(asli, limit=5000) if v is not None)
-        except Exception:                                    # pylint: disable=broad-except
-            log.warning("Nilai filter global gagal dibaca: dataset %s kolom %s", dataset_id, asli, exc_info=True)
-    cocok = sorted((v for v in nilai if not cari or cari in str(v).lower()), key=lambda v: str(v).lower())
-    return jsonify(nilai=cocok[:MAKS_NILAI], lebih=len(cocok) > MAKS_NILAI)
-
-
 def _bersihkan_filter(filter_) -> dict:
     """Filter dari browser -> bentuk aman untuk disimpan: {kolom: [nilai] | {min, max} | "rentang waktu"}."""
     bersih = {}
@@ -265,46 +174,9 @@ def _bersihkan_filter(filter_) -> dict:
     return bersih
 
 
-# --- Simpanan per akun (U24) --------------------------------------------------------------------
-def _tabel():
-    from sqlalchemy import Column, DateTime, MetaData, String, Table, Text
-    meta = MetaData()
-    return Table("sps_filter_global", meta, Column("pengguna", String(128), primary_key=True),
-                 Column("isi", Text), Column("diubah", DateTime)), meta
-
-
 def _engine():
     from sps_server import penyimpanan
     return penyimpanan.engine()
-
-
-@bp.route("/api/milik")
-def api_milik():
-    from flask import g
-    from sqlalchemy import select
-    t, meta = _tabel()
-    meta.create_all(bind=_engine(), checkfirst=True)
-    with _engine().connect() as c:
-        r = c.execute(select(t.c.isi).where(t.c.pengguna == g.user.username)).first()
-    return jsonify(json.loads(r.isi) if r and r.isi else None)
-
-
-@bp.route("/api/milik", methods=["POST"])
-def api_simpan_milik():
-    from datetime import datetime
-
-    from flask import g
-    from sqlalchemy import delete, insert
-    d = request.get_json(silent=True) or {}
-    bersih = _bersihkan_filter(d.get("filter"))
-    kecuali = [str(k)[:120] for k in (d.get("kecuali") if isinstance(d.get("kecuali"), list) else [])][:MAKS_KECUALI]
-    isi = json.dumps({"aktif": bool(d.get("aktif", True)), "filter": bersih, "kecuali": kecuali}, ensure_ascii=False)
-    t, meta = _tabel()
-    meta.create_all(bind=_engine(), checkfirst=True)
-    with _engine().begin() as c:
-        c.execute(delete(t).where(t.c.pengguna == g.user.username))
-        c.execute(insert(t).values(pengguna=g.user.username, isi=isi, diubah=datetime.now()))
-    return jsonify(ok=True)
 
 
 # --- Tampilan tersimpan (bookmark) ------------------------------------------------
@@ -397,7 +269,7 @@ def api_hapus_tampilan():
 
 # --- Tambah filter dashboard langsung dari halaman dashboard (tombol "Tambah filter", bingkai.js) ----------
 # Memakai ALDx Rencana (sps_ai/rencana.py): pratinjau "berlaku di N dari M chart" -> Simpan -> Urungkan, hanya
-# pemilik/Admin. Tidak butuh akses Asisten AI. Filter baru langsung dipakai filter global (kolom yang sama).
+# pemilik/Admin. Tidak butuh akses Asisten AI.
 def _galat_rencana(fungsi):
     from sps_ai import alat, rencana
     from superset.exceptions import SupersetSecurityException

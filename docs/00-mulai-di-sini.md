@@ -54,7 +54,7 @@ Semua dokumen juga tersedia sebagai **PDF** di folder [`pdf/`](pdf/).
 | Rincian model AI lokal (RAM, jaringan kantor, masalah) | [20-model-ai-lokal.md](20-model-ai-lokal.md) |
 | Pusat Kendali, auto-tuning, multi-node | [11-pusat-kendali-server.md](11-pusat-kendali-server.md) |
 | **Superadmin & Batas data** (ukuran/baris maksimal, rekomendasi, tanpa batas) | [24-superadmin-dan-batas-data.md](24-superadmin-dan-batas-data.md) |
-| **Berkas .ald/.aldx** (simpan & bagikan laporan), **filter global**, **komentar & rating** | [25-berkas-filter-global-ulasan.md](25-berkas-filter-global-ulasan.md) |
+| **Berkas .ald/.aldx** (simpan & bagikan laporan), **filter dashboard**, **komentar & rating** | [25-berkas-filter-global-ulasan.md](25-berkas-filter-global-ulasan.md) |
 | Pekerjaan harian, log, cadangan | [03-operasional.md](03-operasional.md) |
 | **Cadangan terjadwal & uji pulih**, **uji beban** | [19-runbook-faq-admin.md §2.5](19-runbook-faq-admin.md), [15-sizing.md §4b](15-sizing.md) |
 | **Daftar periksa audit keamanan** (sebelum produksi) | [27-daftar-periksa-audit-keamanan.md](27-daftar-periksa-audit-keamanan.md) |

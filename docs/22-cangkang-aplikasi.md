@@ -14,7 +14,6 @@ tampil di dalamnya. Navigasi, judul, pencarian, bantuan, dan bahasa sama di semu
 | Tahu versi | bawah Beranda: versi terpasang & status **Versi terbaru / Pembaruan tersedia** (juga tertulis di halaman login). Rinci: [29](29-versi-pembaruan-hapus-total.md) |
 | Tunjukkan langkah berikutnya | Kartu **Bangun laporan** berisi jumlah & sorotan *Langkah berikutnya* |
 | Bantuan di tempat kerja | **Panel Asisten AI** (`Ctrl + I`) dengan peran ahli, lihat [23](23-asisten-ai-peran-ahli.md) |
-| Satu pilihan, semua laporan | Filter global dashboard & story ([25](25-berkas-filter-global-ulasan.md)) |
 | Nyaman di ponsel | Bilah tab bawah di ponsel, laci menu |
 | Semua bisa dari keyboard | **Palet perintah** `Ctrl + K` |
 
@@ -29,7 +28,7 @@ tersedia sebagai preset **navy** ([09 §3](09-identitas-tema.md#3-preset)).
 | Bagian | Isi |
 |---|---|
 | **Sidebar** (kiri) | Beranda · Data · Kueri · Visual · Dashboard & Story · Asisten · Kelola. Angka kecil 1–5 = urutan membuat laporan (tampil saat menu disorot/aktif agar tetap bersih). Grup *Kelola* bisa dilipat. *Kelola › Pengguna/Role* membuka halaman pengguna & role versi baru |
-| **Bilah atas** | jejak (grup › halaman), **Cari atau jalankan perintah** (`Ctrl + K`), **komentar & rating** (saat dashboard/chart dibuka), **corong** filter global, **✦** Asisten AI (`Ctrl + I`), **?** cara pakai, buka di tab baru ([25](25-berkas-filter-global-ulasan.md)) |
+| **Bilah atas** | jejak (grup › halaman), **Cari atau jalankan perintah** (`Ctrl + K`), **komentar & rating** (saat dashboard/chart dibuka), **✦** Asisten AI (`Ctrl + I`), **?** cara pakai, buka di tab baru ([25](25-berkas-filter-global-ulasan.md)) |
 | **Isi** | Beranda dibangun ALDx; halaman lain tampil di bingkai tanpa navbar ganda |
 | **Kepala sidebar** | logo + tombol ringkas/lebarkan menu (`Ctrl + \`) |
 | **Avatar** (kanan atas) | menu akun: nama & peran, **bahasa** (Indonesia · English · 日本語), **tampilan** (Terang · Gelap · Ikuti sistem), **pemberitahuan** (@sebut & balasan; titik di avatar = belum dibaca), info pengguna, pintasan, keluar |
@@ -103,7 +102,7 @@ di `config/superset_config.py`), format angka 1.234,5.
 ## 6. Ponsel & tablet
 
 Di layar ≤ 760 px, sidebar menjadi **laci** (tombol ☰), dan muncul **bilah tab bawah**: Beranda, Dataset, Studio,
-Dashboard, Lainnya. Tombol komentar, filter global, Asisten & bantuan dikumpulkan di tombol **…** bilah atas agar
+Dashboard, Lainnya. Tombol komentar, Asisten & bantuan dikumpulkan di tombol **…** bilah atas agar
 judul halaman tidak terpotong. Kartu Beranda bergeser ke samping. Studio Visual menumpuk panelnya ke bawah; di ponsel,
 **ketuk dua kali** kolom untuk menambahkannya ke rak. Dashboard di ponsel: panel filter otomatis dilipat
 (ketuk ikon filter di kiri untuk membuka) dan chart ditumpuk satu kolom. Kartu *Petunjuk* melipat diri menjadi tombol

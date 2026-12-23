@@ -479,10 +479,16 @@
 
   // Halaman yang sedang dibuka: alamat, judul, dan teks yang tampil (dari bingkai, satu origin; maks 4.000 huruf).
   // Server hanya meneruskan teks ke model yang boleh menerima data (kirim_data).
-  // Konteks bersama (PK A.1): objek aktif + filter global ikut terkirim, jadi "jelaskan ini" tidak perlu penjelasan ulang.
-  // [{kolom, nilai}]; server hanya meneruskan nilainya ke model yang boleh menerima data (kirim_data).
+  // Konteks bersama (PK A.1): objek aktif + filter dashboard yang sedang dipasang ikut terkirim, jadi "jelaskan ini"
+  // tidak perlu penjelasan ulang. [{kolom, nilai}]; server hanya meneruskan nilainya ke model yang boleh menerima data.
   function ringkasFilter() {
-    try { return SPS.filterGlobal && SPS.filterGlobal.ringkasan ? SPS.filterGlobal.ringkasan() : []; } catch (e) { return []; }
+    try {
+      const f = document.getElementById("bingkai").contentWindow.__spsFilterAktif;
+      return Object.entries(f ? f() : {}).slice(0, 6).map(([k, v]) => ({
+        kolom: k === "__waktu__" ? t("Waktu") : k,
+        nilai: Array.isArray(v) ? v.slice(0, 4).join(", ") + (v.length > 4 ? ` +${v.length - 4}` : "")
+          : typeof v === "string" ? v : `${v.min ?? "…"} – ${v.max ?? "…"}`}));
+    } catch (e) { return []; }
   }
   function labelKonteks() {
     const h = SPS.halaman ? SPS.halaman() : {};

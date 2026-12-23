@@ -61,7 +61,7 @@ dan menu mana yang tercakup di sesi mana. Isi tiap sesi ada di modul per level (
 |---|---|---|---|---|
 | Beranda, Cari `Ctrl + K`, Panduan, bahasa & mode gelap | ● | | | |
 | Daftar dashboard, filter, klik-filter, unduh | ● | | | |
-| Filter global, komentar & rating, ekspor tabel | ● | | | |
+| Filter dashboard, komentar & rating, ekspor tabel | ● | | | |
 | Telusuri, tampilan tersimpan, kesegaran data, PowerPoint | ● (modul tambahan) | | | |
 | Asisten AI (panel ✦) | ● tanya (Otomatis) | ● ubah lewat Rencana | ● pindai tabel, gabung, ukuran dataset | ● model, cadangan, batas |
 | Ringkasan AI di dashboard | ● baca & cocokkan angka | | | ● mode otomatis/klik/mati |
@@ -123,7 +123,7 @@ mengulang bagian yang kurang (bukan seluruh level).
 | Gejala | Penyebab | Solusi cepat |
 |---|---|---|
 | peserta tidak melihat menu tertentu | role belum diberi izin | cek Kelola › Pengguna / Role; menu tampil sesuai izin |
-| angka peserta beda dengan kunci | aturan RLS atau filter global aktif | hapus filter global (corong), cek **Lihat sebagai…** |
+| angka peserta beda dengan kunci | aturan RLS atau filter dashboard aktif | hapus filter di panel dashboard, cek **Lihat sebagai…** |
 | Asisten AI lambat / galat 503 | model lokal kecil atau penyedia gratis sibuk | pakai model cadangan; atau jalankan demo AI di akun pengajar |
 | Langganan laporan tidak terkirim | SMTP belum diisi | tunjukkan di log (mode uji); isi SMTP sebelum sesi |
 | layar tidak muat di proyektor | resolusi tinggi | `Ctrl` + `+`/`−`; sidebar dilipat (tombol panah) |
