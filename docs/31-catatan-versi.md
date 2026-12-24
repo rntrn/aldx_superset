@@ -10,6 +10,16 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.46 · Sambungan aplikasi desktop ALDs
+
+- **Baru:** halaman **Kelola › Sambungan ALDs** (`/desktop/`) untuk Admin: menyetujui, menolak, dan mencabut komputer
+  yang memakai aplikasi desktop, dengan saran akun yang mirip.
+- **Baru:** berkas `.aldx` dari aplikasi desktop menjadi **chart dan dashboard** di ALDx, bukan hanya data.
+- Cara pakai: [44 · Sambungan ALDs](44-sambungan-alds.md).
+
+**Perlu dilakukan setelah memperbarui:** nyalakan ulang. Bila selain Admin perlu mengunggah data, tambahkan perannya
+di Pusat Kendali › Pengaturan › Berkas (peran yang boleh memuat data).
+
 ## 2026.12.19.45 · Pemeriksaan menyeluruh: keamanan, tampilan, ketahanan
 
 - **Keamanan:** impor berkas database diperketat; unduhan CSV/Excel tidak lagi menjalankan teks data sebagai rumus;

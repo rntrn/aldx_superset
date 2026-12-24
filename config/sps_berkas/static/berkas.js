@@ -144,7 +144,7 @@
     const baris = (m.dataset || []).filter((d) => d.data).reduce((a, d) => a + (d.baris || 0), 0);
     $("#ringkas").innerHTML = `<b>${esc(m.judul)}</b> <span class="lencana ${periksa.terverifikasi ? "ok" : "awas"}">${
       periksa.terverifikasi ? "terverifikasi" : "dari server lain"}</span><br>` +
-      `.${esc(m.format)} · ${esc(jumlah)}${periksa.punya_data ? ` · data ${baris.toLocaleString("id-ID")} baris` : ""}<br>` +
+      `.${esc(m.format)} · ${esc(jumlah)}${periksa.lembar ? ` · ${periksa.lembar} lembar dari ALDs` : ""}${periksa.punya_data ? ` · data ${baris.toLocaleString("id-ID")} baris` : ""}<br>` +
       `Dibuat oleh <b>${esc(m.dibuat_oleh)}</b>, ${esc(new Date(m.dibuat).toLocaleString("id-ID"))}` +
       (m.catatan ? `<br><i>${esc(m.catatan)}</i>` : "") +
       (periksa.sudah_ada ? `<br>${periksa.sudah_ada} objek sudah ada di server ini.` : "");
@@ -210,9 +210,11 @@
     pesan(el, "Mengimpor...");
     try {
       const h = await kirim("/berkas/api/impor", fd);
-      pesan(el, `Selesai: ${h.objek.length} ${h.jenis} diimpor${h.tabel_data ? `, ${h.tabel_data} tabel data dimuat` : ""}${
+      pesan(el, `Selesai: ${h.objek.length - (h.chart_studio || 0) - (h.dashboard_studio || 0)} ${h.jenis} diimpor${h.tabel_data ? `, ${h.tabel_data} tabel data dimuat` : ""}${
         h.dataset_dipakai ? `, ${h.dataset_dipakai} dataset sudah ada & dipakai apa adanya` : ""}.${
-        h.dikunci_pengimpor ? " Data hanya terlihat oleh Anda & Admin sampai Admin membagikannya." : ""}`, "sukses");
+        h.dikunci_pengimpor ? " Data hanya terlihat oleh Anda & Admin sampai Admin membagikannya." : ""}${
+        h.chart_studio ? ` Dari ALDs: ${h.chart_studio} chart, ${h.dashboard_studio} dashboard.` : ""}${
+        (h.dilewati || []).length ? ` Dilewati: ${h.dilewati.join("; ")}` : ""}`, "sukses");
       $("#hasil-impor").innerHTML = h.objek.map((o) => `<div><a href="${esc(o.alamat)}" data-buka="${esc(o.alamat)}">${esc(o.nama)}</a>${o.baru ? "" : " (diperbarui)"}</div>`).join("");
       $("#hasil-periksa").hidden = true;
     } catch (e) {

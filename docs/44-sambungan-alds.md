@@ -1,0 +1,47 @@
+# 44 · Sambungan ALDs (aplikasi desktop)
+
+ALDs adalah aplikasi desktop untuk menyusun chart dan dashboard di laptop, lalu mengirimnya ke ALDx.
+
+## 1. Dua akun, satu orang
+
+| | Akun ALDs | Akun ALDx |
+|---|---|---|
+| Dibuat di | laptop, saat ALDs pertama dibuka | server, oleh Admin |
+| Gunanya | mengunci aplikasi di laptop itu | menentukan hak atas data, chart, dashboard |
+| Sandi | hanya di laptop, tidak pernah dikirim | hanya di server |
+
+Keduanya **dipautkan** saat Admin menyetujui permintaan sambungan. Sandi tidak perlu sama.
+
+## 2. Menyambungkan
+
+1. Di ALDs: menu pengguna › **Server ALDx**, isi alamat server, lalu ajukan. Alamat wajib `https://`
+   (`http://` hanya untuk `localhost`).
+2. Di ALDx, Admin membuka **Kelola › Sambungan ALDs**.
+3. Halaman itu menampilkan akun ALDx yang mirip (surel, nama pengguna, nama lengkap) beserta perannya, apakah sudah
+   punya komputer tersambung, dan apakah perannya boleh mengunggah data.
+4. Admin memilih akun lalu **Setujui**. Akun Admin tidak pernah terpilih otomatis.
+5. Di ALDs: periksa persetujuan. Setelah disetujui, tujuan **Unggah** tersedia.
+
+> Nama, surel, dan peran dari ALDs diisi sendiri oleh pemohon dan **tidak diverifikasi**. Setujui hanya permintaan
+> yang Anda kenal. Bila tidak ada akun yang cocok, buat dulu di **Kelola › Pengguna**.
+
+## 3. Mengunggah dan menyunting
+
+- Di ALDs: **Terbitkan** › Tujuan **Unggah**. Yang dikirim: data dari lembar terpilih, chartnya, dan dashboard.
+- Unggahan berjalan sebagai akun ALDx yang dipautkan, sehingga izin dan RLS akun itu berlaku.
+- Data hanya terlihat oleh pengunggah dan Admin sampai Admin membagikannya.
+- Chart bisa dibuka dan disunting di **Studio Visual**; dashboard di **Studio** atau editor dashboard. Dashboard dibuat
+  sebagai draf sampai diterbitkan.
+- Unggah ulang membuat salinan baru; yang lama tidak ditimpa.
+
+Tanpa sambungan, berkas `.aldx` tetap bisa diimpor lewat menu **Berkas .ald / .aldx**.
+
+## 4. Mencabut
+
+**Sambungan ALDs › Cabut** langsung mematikan token komputer itu. Menonaktifkan akun ALDx juga menghentikan unggahan.
+Token berlaku 30 hari dan diperbarui saat ALDs memeriksa persetujuan.
+
+## 5. Yang belum ada
+
+- Mengambil data, chart, dashboard, atau story **dari** ALDx ke ALDs.
+- Mengirim story.
