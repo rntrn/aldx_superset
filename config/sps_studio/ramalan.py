@@ -215,13 +215,25 @@ def siapkan(asal, lembar, chart_id: int | None) -> tuple[int, str]:
 
 
 def params_chart(lembar, ds) -> dict:
-    """Params chart Superset (garis per seri) untuk dataset ramalan."""
+    """Params chart Superset untuk dataset ramalan: garis per seri; lembar Batang tetap batang + garis analitik."""
     from sps_studio.lembar import SKEMA_WARNA
-    return {"viz_type": "echarts_timeseries_line", "datasource": f"{ds.id}__table", "x_axis": "periode",
+    p = {"viz_type": "echarts_timeseries_line", "datasource": f"{ds.id}__table", "x_axis": "periode",
             "xAxisForceCategorical": True, "x_axis_sort_asc": True, "groupby": ["seri"], "metrics": ["nilai"],
             "row_limit": 10000, "color_scheme": SKEMA_WARNA, "show_legend": True, "rich_tooltip": True,
             "y_axis_format": "SMART_NUMBER", "markerEnabled": True, "markerSize": 4, "truncateXAxis": True,
             "adhoc_filters": [], "sps_studio": lembar.ke_dict()}
+    if lembar.tanda != "batang":
+        return p
+    utama = [u.label for u in lembar.ukuran_semua]
+
+    def seri(operator):
+        return [{"expressionType": "SIMPLE", "clause": "WHERE", "subject": "seri", "operator": operator,
+                 "operatorId": operator.replace(" ", "_"), "comparator": utama}]
+
+    p.update(viz_type="mixed_timeseries", seriesType="bar", adhoc_filters=seri("IN"),
+             seriesTypeB="line", metrics_b=["nilai"], groupby_b=["seri"], adhoc_filters_b=seri("NOT IN"),
+             row_limit_b=10000, markerEnabled=False, markerEnabledB=False, yAxisIndex=0, yAxisIndexB=0)
+    return p
 
 
 def catat(chart_id: int, asal_id: int, ds_id: int, tabel: str, lembar, oleh: str) -> None:

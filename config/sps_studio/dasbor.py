@@ -273,6 +273,8 @@ def simpan(data: dict, dashboard_id: int | None = None) -> dict:
         charts += db.session.query(Slice).filter(Slice.id.in_(tambah or [0])).all()
     filter_studio = filter_native(data.get("filter") or [], [c.id for c in charts])
     huruf = {o["huruf"] for o in objek_.values() if o["jenis"] == "teks"}
+    # Skema warna dashboard menimpa gradasi nilai pada peta wilayah (jadi warna acak per daerah).
+    skema = "" if any(c.viz_type == "country_map" for c in charts) else lembar.SKEMA_WARNA
 
     if dash is not None:
         lama = json.loads(dash.json_metadata or "{}")
@@ -281,12 +283,14 @@ def simpan(data: dict, dashboard_id: int | None = None) -> dict:
         # Pengaturan dari editor Superset (skema warna, klik-filter) TIDAK ditimpa; hanya diisi bila belum ada.
         meta = {**lama, "sps_studio": True, "sps_objek": objek_, "native_filter_configuration": filter_studio + lain}
         meta.setdefault("cross_filters_enabled", True)
-        meta.setdefault("color_scheme", lembar.SKEMA_WARNA)
+        meta.setdefault("color_scheme", skema)
+        if not skema and meta.get("color_scheme") == lembar.SKEMA_WARNA:
+            meta["color_scheme"] = ""
         dash.dashboard_title, dash.position_json = judul, json.dumps(pos)
         dash.css = objek.gabung_css(dash.css, huruf, bool(objek_))
     else:
         meta = {"sps_studio": True, "cross_filters_enabled": True, "filter_bar_orientation": "HORIZONTAL",
-                "color_scheme": lembar.SKEMA_WARNA,
+                "color_scheme": skema,
                 "sps_objek": objek_, "native_filter_configuration": filter_studio}
         dash = CreateDashboardCommand({"dashboard_title": judul, "position_json": json.dumps(pos),
                                        "css": objek.gabung_css("", huruf, bool(objek_)),

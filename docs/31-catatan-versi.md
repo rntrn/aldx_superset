@@ -10,6 +10,17 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.56 · Chart tersimpan sama dengan pratinjau
+
+**Diperbaiki** (ditemukan saat skenario ALDs dijalankan ulang)
+- Chart **batang** yang disimpan atau diunggah dari ALDs kini urut *terbesar dulu* seperti pratinjaunya, bukan menurut abjad.
+- Batang dengan **Analitik** tersimpan sebagai batang bergaris analitik, bukan berubah menjadi garis. Urutannya tetap
+  menurut nama, seperti di Studio.
+- **Peta provinsi** pada dashboard kembali bergradasi menurut nilai, bukan warna acak per daerah.
+- **Dari ALDx** di ALDs tidak lagi menawarkan dataset bantu `ramalan__…`.
+
+**Perlu dilakukan setelah memperbarui:** chart dan dashboard lama berubah setelah **disimpan ulang** (atau diunggah ulang).
+
 ## 2026.12.19.55 · Audit peran dan sambungan ALDs
 
 **Diperbaiki**

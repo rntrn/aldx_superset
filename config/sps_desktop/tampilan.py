@@ -115,7 +115,9 @@ def api_data():
     with override_user(s[1]):
         g._login_user = s[1]
         boleh = [{"id": t.id, "nama": t.table_name, "sumber": t.database.database_name}
-                 for t in db.session.query(SqlaTable).order_by(SqlaTable.table_name) if sm.can_access_datasource(t)]
+                 for t in db.session.query(SqlaTable).order_by(SqlaTable.table_name)
+                 # ramalan__* = tabel bantu chart analitik, bukan data untuk dianalisis
+                 if not t.table_name.startswith("ramalan__") and sm.can_access_datasource(t)]
     return jsonify(data=boleh[:MAKS_DAFTAR], terpotong=len(boleh) > MAKS_DAFTAR)
 
 
