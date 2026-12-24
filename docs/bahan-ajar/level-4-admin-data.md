@@ -61,6 +61,10 @@
 
 ## Latihan
 
+> **Akun:** latihan 1, 3, 6, dan *merawat koneksi* memakai menu khusus **Admin** (Hubungkan data, Hak akses data, Lihat
+> sebagai). Kerjakan dengan akun **Admin** di server latihan, jangan di server produksi. `latih_data` (Penyusun Data +
+> Analis) cukup untuk latihan 2, 4 (dataset), dan SQL Lab.
+
 1. Impor `contoh-target-toko.xlsx` lewat **Hubungkan data → Berkas**. Berapa dataset terbentuk, apa namanya, dan berapa total target 2025?
 2. Persiapan data: `latihan_elektronik` hanya kategori Elektronik, kolom periode, kd_cabang, nm_cabang, saluran, total. Berapa baris & totalnya?
 3. Buat role `Cabang Bandung` + RLS Regular untuk `latihan_elektronik` (`nm_cabang = 'Cabang Bandung'`). Berapa total yang dilihat akun uji?

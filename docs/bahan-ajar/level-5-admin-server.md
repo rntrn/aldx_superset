@@ -75,7 +75,7 @@
 | 2 | Pusat Kendali → **Riwayat**: waktu, oleh siapa, sebelum **5.000** (bawaan) → sesudah **10.000**. Berlaku ±10 detik tanpa restart |
 | 3 | **Topologi** (kolom backgrounder ekstrak = 2) dan Status → antrean |
 | 4 | Ya, chart kembali. Chart/dashboard yang dibuat setelah cadangan **hilang** (dicatat & dibuat ulang) |
-| 5 | *ALDx Engine terhubung*, *Isi penuh (tukar atomik)…*, semua *chart Studio* dan *Ramalan* (data latihan berada di engine). *metadb*, *Redis*, *halaman* tetap LULUS. Setelah `docker compose start engine`: semua LULUS lagi |
+| 5 | Yang GAGAL hanya uji yang memakai mesin data (7 uji pada versi 2026.12.19.53): *ALDx Engine terhubung*, *Isi penuh (tukar atomik)…*, *Jejak data*, *Gabung dataset otomatis*, *Semua jenis model*, *simpan jadi dataset*, *ALDs ambil data*. *metadb*, *Redis*, dan *halaman* tetap LULUS. Setelah `docker compose start engine`: semua LULUS lagi |
 | 6 | Engine ± **6,8 GB** (25% dari RAM tersedia), web **15 proses × 4 thread** |
 | 7 | Rumus: RAM web ÷ (proses web + 1) ÷ 6 (server uji: 220 MB). Pesan: *"Tabel '...' melebihi batas 3 baris..."*; tidak ada dataset terbuat, data lama utuh |
 | 8 | Tidak ada. Usulan AI tidak mengubah apa pun sampai **Terapkan** ditekan; yang diterapkan tercatat atas nama Anda |

@@ -35,8 +35,12 @@ Setelah sesi, peserta mampu:
 | 75–80 | Panel Asisten AI (`Ctrl + I`) mode Otomatis (peran dipilih sendiri), `/panduan`, tombol Ekspor | demo | ![](../gambar/app/a10-panel-ai.png) |
 | 80–90 | Latihan & kuis | individu | – |
 
-> **Persiapan izin unduh:** latihan yang mengunduh berkas memerlukan izin. Sebelum kelas, Pengatur Data membuka
+> **Persiapan izin unduh:** latihan yang mengunduh berkas memerlukan izin. Sebelum kelas, **Admin** membuka
 > **Kelola › Izin unduh › Beri izin langsung** dan memberi role peserta izin **Data** dan **Tampilan** selama 1 hari.
+> (Pengatur Data tidak bisa memberi izin ke role yang ia sendiri anggotanya, misalnya *Pengguna*.)
+
+> **Komentar** tampil ke orang lain setelah disetujui **Superadmin** (Kelola › Moderasi ulasan); siapkan akun itu
+> untuk latihan 8, atau matikan moderasi di Pusat Kendali selama kelas.
 
 ## Poin penyampaian
 
@@ -53,9 +57,9 @@ Setelah sesi, peserta mampu:
 1. "Saya login dengan akun saya." (tunjukkan tombol **Masuk** dan latar login yang bergerak)
 2. "Menu **Dashboards**, ketik *latihan*, klik judulnya."
 3. "Angka **667B** artinya 667 miliar. Arahkan kursor ke batang Cabang Jakarta: nilainya lengkap."
-4. "Saya saring **Kategori = Kesehatan & Kecantikan** di kiri, lalu **Apply filters**. Semua chart berubah."
+4. "Saya saring **Kategori = Kesehatan & Kecantikan** di bilah filter atas, lalu **Terapkan**. Semua chart berubah."
 5. "Klik potongan **Elektronik** di pie: chart lain ikut tersaring. Klik lagi untuk membatalkan."
-6. "Titik tiga **⋮** → **Download → Export to .CSV**."
+6. "Titik tiga **⋮** → **Unduh → Ekspor ke .CSV**."
 7. "`Ctrl + I` → *penjualan per cabang* → tabel jawaban → **Ekspor → Excel**."
 
 ## Latihan
@@ -67,7 +71,8 @@ Di dashboard **Latihan: Dashboard Penjualan (fiktif)**:
 3. Kategori apa yang porsinya paling besar?
 4. Saring **Kategori = Kesehatan & Kecantikan**. Berapa total penjualannya?
 5. Unduh data chart *Penjualan per cabang* sebagai CSV (perlu izin Data) dan buka di Excel. Ada berapa baris data?
-6. Di peta *Belanja per provinsi*, provinsi mana yang warnanya paling gelap?
+6. Pada peta *Belanja per provinsi*, buka **⋮ → Lihat sebagai tabel**: provinsi mana yang belanjanya paling besar?
+   (Di peta, warna hanya membedakan provinsi, bukan besar kecilnya nilai.)
 7. Di panel filter dashboard, pilih Cabang = `Cabang Bandung`. Berapa total penjualan di dashboard latihan sekarang?
 8. Ganti **Tampilan** ke *Gelap*, lalu tulis komentar yang menyebut rekan dengan `@`. Di mana rekan melihat pemberitahuannya?
 
@@ -94,9 +99,9 @@ Kunci: (1) tidak ada; (2) *menunggu*, sampai Pengatur Data menyetujui.
 ## Kuis (pilihan ganda)
 
 1. Angka `25B` di dashboard berarti… a) 25 juta **b) 25 miliar** c) 25 triliun
-2. Agar semua chart hanya menampilkan cabang tertentu, Anda… **a) memilih di panel filter lalu Apply filters** b) mengedit chart c) mengunduh CSV
+2. Agar semua chart hanya menampilkan cabang tertentu, Anda… **a) memilih di panel filter lalu Terapkan** b) mengedit chart c) mengunduh CSV
 3. Rekan di cabang lain melihat angka berbeda di dashboard yang sama karena… a) dashboard rusak **b) hak akses data per cabang** c) cache
-4. Menu untuk mengunduh data chart ada di… a) Settings **b) titik tiga ⋮ → Download** c) Dashboards
+4. Menu untuk mengunduh data chart ada di… a) Settings **b) titik tiga ⋮ → Unduh** c) Dashboards
 5. Klik satu potongan pie akan… **a) menyaring chart lain (cross filter)** b) menghapus data c) membuka SQL Lab
 6. Jawaban Asisten AI sebaiknya… a) langsung dipakai sebagai angka resmi **b) dicocokkan dengan dashboard resmi untuk angka penting** c) diabaikan
 

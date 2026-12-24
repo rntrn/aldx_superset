@@ -57,6 +57,13 @@ def _tolak_terkunci(username: str) -> bool:
 class SpsSecurityManager(SupersetSecurityManager):
     """SupersetSecurityManager + login LDAP berbasis ldap3 + penguncian akun + hak minimum."""
 
+    def can_access_dashboard(self, dashboard) -> bool:
+        """Draf hanya untuk pemilik dan Admin, sama seperti daftar & API dashboard. Bawaan Superset hanya melihat
+        akses dataset, sehingga komentar, versi, dan story di draf orang lain ikut terbaca."""
+        if not dashboard.published and not (self.is_guest_user() or self.is_admin() or self.is_owner(dashboard)):
+            return False
+        return super().can_access_dashboard(dashboard)
+
     # Menu & izin yang hanya untuk Admin (tidak diberikan ke Gamma/Alpha oleh `superset init`).
     ADMIN_ONLY_VIEW_MENUS = SupersetSecurityManager.ADMIN_ONLY_VIEW_MENUS | {
         "Pusat Kendali Server", "Action Log", "Plugins", "DynamicPlugin", "Themes", "RowLevelSecurity",
@@ -193,11 +200,17 @@ class SpsSecurityManager(SupersetSecurityManager):
         """Pengunggah data (.aldx / ALDs) melihat dataset & chart miliknya sebelum dibagikan. Superset hanya
         mengenal izin per role, jadi izin ini diturunkan dari aturan "ALDx berkas: ... (khusus <nama>)"."""
         nama = super().user_view_menu_names(permission_name)
-        user = getattr(g, "user", None)
-        if permission_name != "datasource_access" or user is None or user.is_anonymous:
+        if permission_name != "datasource_access":
             return nama
+        return nama | self._data_milik(getattr(g, "user", None))
+
+    @staticmethod
+    def _data_milik(user) -> set[str]:
+        # Nama pengguna pada token tamu sematan diisi aplikasi penyemat, jadi tidak membuktikan siapa pemilik data.
+        if user is None or user.is_anonymous or getattr(user, "is_guest_user", False):
+            return set()
         from sps_izin.data import data_sendiri
-        return nama | data_sendiri(user.username)
+        return data_sendiri(user.username)
 
     def get_rls_cache_key(self, datasource) -> list[str]:
         """Tambahkan sidik lingkup akses user ke kunci cache (cegah bocor antar-pegawai).

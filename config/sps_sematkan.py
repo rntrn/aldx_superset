@@ -75,7 +75,21 @@ class IzinBingkai:
         self.wsgi = wsgi
 
     def __call__(self, environ, start_response):
-        if not (environ.get("PATH_INFO") or "").startswith(JALUR_BINGKAI):
+        jalur = environ.get("PATH_INFO") or ""
+        # Rute sematan lama bawaan (tidak dipakai ALDx) mengeluarkan siapa pun yang membukanya.
+        if jalur.startswith("/dashboard/") and jalur.rstrip("/").endswith("/embedded"):
+            start_response("404 NOT FOUND", [("Content-Type", "text/plain; charset=utf-8")])
+            return [b"Tidak ada."]
+        # Halaman sematan dan permintaan bertoken tamu berjalan tanpa cookie: Superset memaksa "login anonim" di
+        # /embedded/, sehingga pengguna yang sedang masuk ikut keluar, dan sesinya tidak boleh mengalahkan token tamu.
+        if jalur.startswith("/embedded/") or environ.get("HTTP_X_GUESTTOKEN"):
+            environ.pop("HTTP_COOKIE", None)
+            asal = start_response
+
+            def start_response(status, headers, exc_info=None):
+                return asal(status, [(n, v) for n, v in headers if n.lower() != "set-cookie"], exc_info)
+
+        if not jalur.startswith(JALUR_BINGKAI):
             return self.wsgi(environ, start_response)
         leluhur = "frame-ancestors " + " ".join(["'self'", *domain_boleh()])
 

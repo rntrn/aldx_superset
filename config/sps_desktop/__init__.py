@@ -14,5 +14,5 @@ def daftarkan(app) -> None:
     from sps_desktop import tampilan
     app.register_blueprint(tampilan.bp)
     # Dipanggil aplikasi desktop (bukan browser): pengamannya token, bukan cookie, jadi tanpa CSRF.
-    for nama in ("api_daftar", "api_terbit"):
+    for nama in ("api_daftar", "api_putus", "api_terbit"):
         csrf.exempt(app.view_functions[f"sps_desktop.{nama}"])

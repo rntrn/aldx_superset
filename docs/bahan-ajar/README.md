@@ -29,7 +29,7 @@ Semua modul juga tersedia sebagai PDF siap cetak di [`../pdf/`](../pdf/).
 | 1 Pengguna | `latih_pengguna` | Pengguna | dashboard *Latihan*, `latihan_penjualan` |
 | 2 Analis | `latih_analis` | + Analis | `latihan_penjualan_harian`, [`contoh-target-cabang.csv`](berkas/contoh-target-cabang.csv) |
 | 3 Pengatur Data | `latih_pengatur` | + Pengatur Data | [`contoh-gaji-fiktif.csv`](berkas/contoh-gaji-fiktif.csv) (data "sensitif" fiktif) |
-| 4 Admin data | `latih_data` | + Penyusun Data | koneksi *Contoh sumber*, [`contoh-target-toko.xlsx`](berkas/contoh-target-toko.xlsx), set penerbangan |
+| 4 Admin data | `latih_data` (+ akun Admin di server latihan) | + Penyusun Data, Analis | koneksi *Contoh sumber*, [`contoh-target-toko.xlsx`](berkas/contoh-target-toko.xlsx), set penerbangan |
 | 5 Admin server | dibuat manual di server uji | Admin | set penerbangan besar (uji beban, cadangan) |
 | RLS | `latihan.bandung`, `latihan.jakarta` | Pengguna + Latihan Cabang | tiga dataset latihan ber-RLS |
 
@@ -38,7 +38,7 @@ Semua modul juga tersedia sebagai PDF siap cetak di [`../pdf/`](../pdf/).
 | Siapa | Apa |
 |---|---|
 | Admin server | jalankan `scripts\data-latihan.ps1` dan `scripts\uji.ps1` (semua LULUS) |
-| Admin server | buat akun/role peserta (tanpa LDAP: Settings → List Users → +): Level 1 → Pengguna; Level 2 → + Analis; Level 3 → + Pengatur Data (ditunjuk Admin); Level 4 → + Penyusun Data (kelas latihan saja); Level 5 → server uji terpisah |
+| Admin server | buat akun/role peserta (tanpa LDAP: Settings → List Users → +): Level 1 → Pengguna; Level 2 → + Analis; Level 3 → + Pengatur Data (ditunjuk Admin); Level 4 → Admin di server latihan; Level 5 → server uji terpisah |
 | Pengajar | coba seluruh latihan di modul dengan akun peserta |
 | Pengajar | siapkan proyektor; buka dashboard latihan & Studio di tab terpisah |
 | Panitia | pastikan semua komputer peserta bisa membuka alamat aplikasi (jaringan kantor/VPN) |

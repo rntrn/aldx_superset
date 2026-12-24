@@ -199,6 +199,7 @@ def _native_filter(dash: Dashboard, flt: SelectFilter) -> dict[str, Any]:
             "inverseSelection": False,
             "searchAllOptions": False,
             "sortAscending": flt.sort_ascending,
+            "creatable": False,
         },
         "defaultDataMask": {"extraFormData": {}, "filterState": {}, "ownState": {}},
         "cascadeParentIds": [],

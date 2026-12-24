@@ -224,7 +224,7 @@ def buat_akun_uji() -> list[str]:
 
 # Akun latihan satu per level akses (tanpa Admin: akun itu dibuat manual oleh pengajar).
 AKUN_LEVEL = {"latih_pengguna": [], "latih_analis": ["Analis"], "latih_pengatur": ["Pengatur Data"],
-              "latih_data": ["Penyusun Data"]}
+              "latih_data": ["Penyusun Data", "Analis"]}
 
 
 def buat_akun_level() -> list[str]:

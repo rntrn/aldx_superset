@@ -21,8 +21,9 @@
 9. mengekspor hasil (Excel, CSV, gambar, PDF) dan meminta SQL ke peran AI `/data-engineer`;
 10. menyimpan & membagikan dashboard sebagai berkas **.ald / .aldx** terenkripsi dan mengimpornya kembali.
 
-> **Persiapan izin unduh:** latihan yang mengunduh berkas memerlukan izin. Sebelum kelas, Pengatur Data membuka
+> **Persiapan izin unduh:** latihan yang mengunduh berkas memerlukan izin. Sebelum kelas, **Admin** membuka
 > **Kelola › Izin unduh › Beri izin langsung** dan memberi role peserta izin **Data** dan **Tampilan** selama 1 hari.
+> (Pengatur Data tidak bisa memberi izin ke role yang ia sendiri anggotanya, misalnya *Pengguna*.)
 > Latihan 7 memerlukan izin Data; latihan 8 memerlukan keduanya.
 
 ## Rencana sesi
@@ -76,8 +77,10 @@
    `id_pelanggan` (Hitung) per **pulau**. Pulau mana terbesar? Lalu filter `saluran` = Online, kelompokkan per
    `kepala_cabang`: siapa yang pelanggan Online-nya paling sedikit?
 7. Ekspor hasil no. 6 (per pulau) ke **Excel**. Di Excel, jumlahkan kolom belanja. Berapa totalnya?
-8. Ekspor dashboard no. 5 sebagai **.aldx** + salinan data + **kata sandi**. Impor kembali sebagai **Salinan baru**
-   dengan **Pakai data di berkas**. Apa yang terjadi bila sandinya salah?
+8. Ekspor dashboard no. 5 sebagai **.aldx** + salinan data + **kata sandi** (perlu izin Data dan Tampilan). Buka
+   **Berkas .ald / .aldx**, pilih berkas itu, dan **periksa** dengan sandi salah lalu sandi benar. Apa yang terjadi?
+   *(Demo pengajar dengan role **Penyusun Data** atau Admin: **Impor** sebagai **Salinan baru**; akun Analis tidak boleh
+   membuat dataset atau menulis ke ALDx Engine, jadi impornya ditolak dengan pesan.)*
 9. Ubah judul dashboard no. 5, simpan, lalu pulihkan judul lama lewat **Riwayat versi**. Simpan juga susunan Kueri
    Visual no. 6 dengan **Simpan kueri**, muat ulang halaman, dan buka lagi dari *Kueri tersimpan…*.
 10. **Hierarki seret-tumpuk** (`latihan_penjualan_harian`): seret `kecamatan` ke atas `kab_kota`, beri nama
@@ -101,7 +104,7 @@
 | 9 | Minimal 1 versi (judul lama). **Pulihkan** mengembalikan judul; keadaan sebelum pemulihan juga tercatat. Kueri tersimpan muncul lengkap (tabel, gabung, kolom) |
 | 10 | Pulau **Jawa** (12,77 T) → provinsi **DKI Jakarta** (4,49 T) → kab/kota **Jakarta Selatan** (1,99 T) |
 | 11 | Tertinggi **Maret 2025** (Rp579,6 miliar). Puncak mengikuti **Lebaran** yang maju ± 11 hari tiap tahun (Mei 2021, Mei 2022, April 2023, April 2024, Maret 2025); juga naik tiap Desember |
-| 8 | Sandi salah: *"Kata sandi salah, atau berkas telah diubah."* Sandi benar: ringkasan tampil, dashboard hasil berjudul **"... (salinan)"**, datanya dari ALDx Engine |
+| 8 | Sandi salah: *"Kata sandi salah, atau berkas telah diubah."* Sandi benar: ringkasan isi berkas tampil. Impor oleh Penyusun Data/Admin: dashboard hasil berjudul **"... (salinan)"** |
 
 ## Kuis
 
@@ -246,7 +249,7 @@ Buka **Buat › Lab ML › Kanvas alur**. Biarkan jumlah baris 10.000.
 4. **Kelompok.** Dataset `kepatuhan_wp`, *Kelompokkan data* (4 kelompok), fitur `peredaran_usaha`, `pph_terutang`,
    `selisih_dpp`, `total_setoran`. Kelompok mana yang perlu diperiksa?
 5. Simpan alur nomor 1 sebagai `.ald`, kosongkan kanvas, lalu buka lagi.
-6. Tekan **Simpan jadi dataset** pada alur nomor 1. Buat chart jumlah baris per `anomali`, lalu atur jadwal mingguan.
+6. *(Demo pengajar: perlu role **Penyusun Data**; akun Analis akan ditolak dengan pesan yang menjelaskannya.)* Tekan **Simpan jadi dataset** pada alur nomor 1. Buat chart jumlah baris per `anomali`, lalu atur jadwal mingguan.
 
 ### Kunci latihan kanvas ML
 

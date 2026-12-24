@@ -185,7 +185,7 @@ def buat_dashboard(ip: int, il: int, pemilik: str = "admin") -> str:
         lama = (db.session.query(Dashboard).filter_by(slug=SLUG).first()
                 or db.session.query(Dashboard).filter_by(dashboard_title=JUDUL_DASHBOARD).first())
         hasil = dasbor.simpan({"judul": JUDUL_DASHBOARD, "baris": baris,
-                               "keterangan": "Data FIKTIF untuk pelatihan. Coba filter Cabang & Kategori di kiri.",
+                               "keterangan": "Data FIKTIF untuk pelatihan. Coba filter Cabang & Kategori di atas.",
                                "filter": [{"nama": "Cabang", "dataset_id": ip, "kolom": "nm_cabang", "jenis": "pilihan"},
                                           {"nama": "Kategori", "dataset_id": ip, "kolom": "kategori",
                                            "jenis": "pilihan"}]},

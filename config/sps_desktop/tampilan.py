@@ -15,6 +15,10 @@ log = logging.getLogger(__name__)
 bp = Blueprint("sps_desktop", __name__, url_prefix="/desktop")
 
 
+DITOLAK = ("Sambungan belum disetujui, sudah dicabut, atau token habis (30 hari). "
+           "Buka menu pengguna › Server ALDx › Periksa persetujuan.")
+
+
 def _bearer() -> str:
     jenis, _, nilai = request.headers.get("Authorization", "").partition(" ")
     return nilai.strip() if jenis == "Bearer" else ""
@@ -22,8 +26,10 @@ def _bearer() -> str:
 
 @bp.route("/api/daftar", methods=["POST"])
 def api_daftar():
+    if (request.content_length or 0) > 4096 or len(request.get_data()) > 4096:
+        return jsonify(error="Permintaan tidak sah."), 400
     d = request.get_json(silent=True)
-    if not isinstance(d, dict) or (request.content_length or 0) > 4096:
+    if not isinstance(d, dict):
         return jsonify(error="Permintaan tidak sah."), 400
     try:
         pid, kunci = data.daftar_baru(d, request.remote_addr or "")
@@ -44,6 +50,17 @@ def api_status(pid: str):
     return jsonify(hasil)
 
 
+@bp.route("/api/daftar/<pid>", methods=["DELETE"])
+def api_putus(pid: str):
+    """ALDs memutus sambungannya sendiri: token mati dan peran ALDs dilepas, tanpa menunggu Admin."""
+    r = data.satu(pid[:32])
+    if r is None or data.status(pid[:32], _bearer()) is None:
+        return jsonify(error="Permintaan tidak dikenal."), 401
+    data.putuskan(r.id, "dicabut", r.username)
+    sps_audit.catat("desktop", "Putus sambungan dari ALDs", r.username, {"perangkat": r.perangkat}, oleh=r.username)
+    return jsonify(status="dicabut")
+
+
 @bp.route("/api/terbit", methods=["POST"])
 def api_terbit():
     """Impor .aldx sebagai pengguna ALDx yang dipautkan Admin."""
@@ -56,11 +73,13 @@ def api_terbit():
     r = data.pemilik_token(_bearer()) if _bearer() else None
     user = sm.get_user_by_id(r.user_id) if r else None
     if user is None or not user.is_active:
-        return jsonify(error="Sambungan belum disetujui atau sudah dicabut."), 403
+        return jsonify(error=DITOLAK), 403
     maks = (_maks_mb() or 200) * 1024 * 1024
     if (request.content_length or 0) > maks:
         return jsonify(error="Berkas terlalu besar."), 413
     isi = request.get_data(cache=False)
+    if len(isi) > maks:                      # kiriman tanpa Content-Length
+        return jsonify(error="Berkas terlalu besar."), 413
     with override_user(user):
         g._login_user = user  # sebagian modul ALDx membaca current_user (flask_login)
         try:
@@ -92,7 +111,7 @@ def api_data():
 
     s = _penyambung()
     if s is None:
-        return jsonify(error="Sambungan belum disetujui atau sudah dicabut."), 403
+        return jsonify(error=DITOLAK), 403
     with override_user(s[1]):
         g._login_user = s[1]
         boleh = [{"id": t.id, "nama": t.table_name, "sumber": t.database.database_name}
@@ -113,7 +132,7 @@ def api_ambil(dataset_id: int):
 
     s = _penyambung()
     if s is None:
-        return jsonify(error="Sambungan belum disetujui atau sudah dicabut."), 403
+        return jsonify(error=DITOLAK), 403
     r, user = s
     with override_user(user):
         g._login_user = user

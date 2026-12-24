@@ -34,6 +34,8 @@ Keduanya **dipautkan** saat Admin menyetujui permintaan sambungan. Sandi tidak p
 - **Mengambil data:** di ALDs, tombol **Dari ALDx**. Yang tampil hanya data yang boleh dibaca akun itu; barisnya
   mengikuti RLS. Menyalinnya perlu [izin unduh data](45-izin-unduh-dan-peran.md). Proyek ALDs tidak menyimpan salinannya:
   setiap dibuka, data diambil lagi dan izin diperiksa lagi.
+  Salinan dibatasi **100.000 baris** (Pusat Kendali › Pengaturan › *Berkas .aldx: baris maksimal per dataset*). Bila
+  data lebih besar, ALDs memperingatkan bahwa totalnya tidak lengkap.
   Proyek yang memakai data itu tidak bisa diekspor ke berkas di laptop, dan isinya tidak dikirim ke AI di luar laptop.
 - Membagikan data unggahan: [45](45-izin-unduh-dan-peran.md).
 - Data hanya terlihat oleh pengunggah dan Admin sampai Admin membagikannya. Chart ramalan dan tren dari data itu ikut
@@ -47,7 +49,8 @@ Tanpa sambungan, berkas `.aldx` tetap bisa diimpor lewat menu **Berkas .ald / .a
 
 ## 4. Mencabut
 
-**Sambungan ALDs › Cabut** langsung mematikan token komputer itu. Menonaktifkan akun ALDx juga menghentikan unggahan.
+**Sambungan ALDs › Cabut** langsung mematikan token komputer itu. **Putuskan** di ALDs melakukan hal yang sama dari
+sisi pengguna (bila server tidak terjangkau, hanya laptop yang lupa tokennya). Menonaktifkan akun ALDx juga menghentikan unggahan.
 Token berlaku 30 hari dan diperbarui saat ALDs memeriksa persetujuan.
 
 ## 5. Yang belum ada

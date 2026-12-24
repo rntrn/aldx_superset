@@ -47,7 +47,7 @@ Sandi akun latihan dibuat saat persiapan, **dihapus atau dinonaktifkan** setelah
 
 | Langkah | Siapa | Yang dilakukan | Hasil yang diharapkan |
 |---|---|---|---|
-| 3.1 | Budi | cari menu unduh CSV / gambar di dashboard | tidak tersedia; ada **Minta izin unduh** |
+| 3.1 | Budi | cari menu unduh CSV / gambar di dashboard | menu **Unduh** tidak ada; minta lewat **Kelola › Izin unduh** |
 | 3.2 | Budi | Kelola › Izin unduh › **Minta izin**: jenis Data, alasan "rapat cabang" | status *menunggu* |
 | 3.3 | Dewi | Izin unduh › **Setujui** selama 1 hari | status *disetujui* |
 | 3.4 | Budi | muat ulang, unduh CSV | berhasil, **isinya hanya Cabang Bandung** |
