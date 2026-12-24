@@ -10,6 +10,11 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.51 · Ubah dan hapus koneksi di satu tempat
+
+- **Hubungkan data › Koneksi tersimpan** punya tombol **Ubah** dan **Hapus**; formulir ubah sama dengan formulir tambah.
+- Panduan pasang tanpa Docker diperbaiki sesudah diuji di Ubuntu kosong.
+
 ## 2026.12.19.50 · Bahan pelatihan baru dan pasang tanpa Docker
 
 - Skenario pelatihan lintas peran (RLS, izin unduh, ALDs) dan presentasi yang bisa disunting.

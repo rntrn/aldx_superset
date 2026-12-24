@@ -62,7 +62,7 @@ centang skema yang berisi data Anda (mis. `genapp`), lalu **Simpan**. Skema lain
 | Membuat dataset | menu **Datasets → + Dataset** pilih koneksi, schema, tabel |
 | Membuat chart | Studio Visual → pilih dataset |
 | Mempercepat sumber lambat | **Ekstrak** ke ALDx Engine ([13](13-sps-engine-ekstrak.md)) |
-| Mengubah alamat/password / menghapus koneksi | Hubungkan data → Koneksi tersimpan → *pengaturan koneksi lanjutan* |
+| Mengubah alamat/password / menghapus koneksi | Hubungkan data → Koneksi tersimpan → **Ubah** / **Hapus** (formulir yang sama dengan saat menambah) |
 | Memilih skema yang tampil | Hubungkan data → Koneksi tersimpan → **Atur skema** |
 
 ## 4. Menambah jenis database baru (pengembang)

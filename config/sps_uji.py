@@ -1731,6 +1731,42 @@ def jalankan_semua() -> None:
             db.session.delete(akun)
             db.session.commit()
 
+    @uji("Hubungkan data", "Koneksi tersimpan bisa diubah & dihapus dengan formulir yang sama; ALDx Engine dilindungi")
+    def _():
+        from sqlalchemy.engine import make_url
+        from superset.models.core import Database
+        from superset.utils.core import override_user
+        from sps_koneksi import koneksi as K
+        contoh = db.session.query(Database).filter(Database.database_name.like("Contoh sumber%")).first()
+        assert contoh is not None, "koneksi contoh belum ada"
+        jenis, isian = K.isian_tersimpan(contoh)
+        assert jenis == "postgresql" and isian["host"] and "password" not in isian, (jenis, isian)
+        sandi = str(make_url(contoh.sqlalchemy_uri_decrypted).password)
+        with override_user(admin):
+            baru = K.simpan(jenis, {**isian, "password": sandi}, "uji-ubah-koneksi")
+            d = db.session.get(Database, baru["id"])
+            try:
+                K.ubah(d, jenis, {**isian, "password": ""}, "uji-ubah-koneksi-2")
+                db.session.refresh(d)
+                assert d.database_name == "uji-ubah-koneksi-2"
+                assert str(make_url(d.sqlalchemy_uri_decrypted).password) == sandi, "password hilang"
+                try:
+                    K.ubah(d, jenis, {**isian, "host": "server-lain", "password": ""}, "uji-ubah-koneksi-2")
+                    raise AssertionError("password lama ikut terkirim ke alamat baru")
+                except ValueError as exc:
+                    assert "password" in str(exc)
+                engine = next(x for x in db.session.query(Database) if K.adalah_sistem(x))
+                for aksi in (lambda: K.hapus(engine), lambda: K.ubah(engine, None, {}, "x")):
+                    try:
+                        aksi()
+                        raise AssertionError("ALDx Engine bisa diubah/dihapus")
+                    except ValueError:
+                        pass
+            finally:
+                K.hapus(db.session.get(Database, baru["id"]))
+        assert db.session.get(Database, baru["id"]) is None
+        return "tambah, ubah, hapus"
+
     @uji("Keamanan", "izin unduh: ditolak tanpa izin, diberikan Pengatur, berakhir saat dicabut")
     def _():
         import secrets

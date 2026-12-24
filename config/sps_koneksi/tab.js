@@ -3,7 +3,7 @@
 // Alur: 1 Pilih sumber -> 2 Isi detail (atau unggah berkas) -> 3 Uji -> 4 Simpan / impor.
 (function () {
   "use strict";
-  let KATALOG = null, JENIS = null, BERKAS = null, LULUS = false, ambilSkema = () => [];
+  let KATALOG = null, JENIS = null, BERKAS = null, LULUS = false, ambilSkema = () => [], UBAH = null;
   const el = () => $("#hubungkan");
 
   const langkah = n => `<div class="hbLangkah">${["Pilih sumber", "Isi detail", "Uji koneksi", "Simpan"]
@@ -40,14 +40,32 @@
   async function daftarKoneksi() {
     try {
       const d = await api("/hubungkan/api/koneksi");
-      $("#hbDaftar").innerHTML = d.length ? `<table><tr><th>Nama</th><th>Jenis</th><th>Akses</th><th>Skema yang ditampilkan</th><th></th></tr>${d.map(k =>
+      $("#hbDaftar").innerHTML = d.length ? `<table><tr><th>Nama</th><th>Jenis</th><th>Akses</th><th>Skema yang ditampilkan</th><th>Aksi</th></tr>${d.map(k =>
         `<tr><td>${esc(k.nama)}</td><td>${esc(k.dialek)}</td><td>${k.dml ? "baca-tulis" : "hanya-baca"}</td>
          <td>${k.skema.length ? k.skema.map(esc).join(", ") : '<span class="ket">semua</span>'}</td>
-         <td><button class="kecil" data-skema="${k.id}" data-nama="${esc(k.nama)}">Atur skema</button></td></tr>`).join("")}</table>
+         <td style="white-space:nowrap">${k.sistem ? "" : `<button class="kecil" data-ubah="${k.id}">Ubah</button> `}<button class="kecil" data-skema="${k.id}" data-nama="${esc(k.nama)}">Atur skema</button>
+         ${k.sistem ? '<span class="ket">bawaan aplikasi</span>' : `<button class="kecil" data-hapus="${k.id}" data-nama="${esc(k.nama)}">Hapus</button>`}</td></tr>`).join("")}</table>
         <div id="hbAturSkema"></div>
-        <p class="ket">Ganti alamat/password atau hapus koneksi: <a href="/databaseview/list/">pengaturan koneksi lanjutan</a>.</p>` : "Belum ada koneksi.";
+        <div id="hbPesanDaftar"></div>` : "Belum ada koneksi.";
+      $("#hbDaftar").querySelectorAll("[data-ubah]").forEach(b => b.onclick = () => ubahKoneksi(+b.dataset.ubah));
+      $("#hbDaftar").querySelectorAll("[data-hapus]").forEach(b => b.onclick = () => hapusKoneksi(b));
       $("#hbDaftar").querySelectorAll("[data-skema]").forEach(b => b.onclick = () => aturSkema(+b.dataset.skema, b.dataset.nama));
     } catch (e) { $("#hbDaftar").innerHTML = `<span class="galat">${esc(e.message)}</span>`; }
+  }
+
+  async function ubahKoneksi(id) {
+    try {
+      const k = await api(`/hubungkan/api/koneksi/${id}`);
+      formDatabase(KATALOG.jenis.find(j => j.id === k.jenis) || {id: null, nama: k.nama, keterangan: "", isian: []}, k);
+      el().scrollIntoView();
+    } catch (e) { $("#hbPesanDaftar").innerHTML = hasil(false, esc(e.message)); }
+  }
+
+  // Klik pertama meminta konfirmasi, klik kedua menghapus.
+  async function hapusKoneksi(b) {
+    if (!b.dataset.yakin) { b.dataset.yakin = "1"; b.textContent = "Yakin hapus?"; setTimeout(() => { delete b.dataset.yakin; b.textContent = "Hapus"; }, 4000); return; }
+    try { await api(`/hubungkan/api/koneksi/${b.dataset.hapus}/hapus`, {}); daftarKoneksi(); }
+    catch (e) { $("#hbPesanDaftar").innerHTML = hasil(false, esc(e.message)); }
   }
 
   // --- Pilihan skema: hanya skema ini yang tampil di Dataset, SQL Lab, Kueri Visual, Studio ------------
@@ -105,30 +123,40 @@
     return n;
   }
 
-  function formDatabase(j) {
-    JENIS = j; LULUS = false;
-    el().innerHTML = `${langkah(2)}
+  // lama = koneksi tersimpan yang sedang diubah (formulirnya sama dengan saat menambah).
+  function formDatabase(j, lama) {
+    JENIS = j; LULUS = false; UBAH = lama ? lama.id : null;
+    el().innerHTML = `${lama ? "<h2>Ubah koneksi</h2>" : langkah(2)}
       <div class="kartu"><b>${esc(j.nama)}</b> <span class="ket">${esc(j.keterangan)}</span>
         <div class="hbForm" style="margin-top:12px">${j.isian.map(kontrol).join("")}
-          <label class="lebar">Nama koneksi (tampil di Superset) *<input type="text" id="hbNama" value="${esc(j.nama)}" maxlength="120"></label></div>
+          <label class="lebar">Nama koneksi (tampil di Superset) *<input type="text" id="hbNama" value="${esc(lama ? lama.nama : j.nama)}" maxlength="120"></label></div>
+        ${!lama ? "" : j.id ? '<p class="ket">Kosongkan password bila tidak diganti.</p>' : '<p class="ket">Koneksi ini dibuat di luar formulir: hanya namanya yang bisa diubah.</p>'}
         <div id="hbHasil"></div>
         <div class="aksi" style="margin-top:12px"><button class="kedua" id="hbKembali">← Kembali</button>
           <button class="utama" id="hbUji">Uji koneksi</button><button class="utama" id="hbSimpan" disabled>Simpan</button></div></div>`;
-    el().querySelectorAll("[data-kunci]").forEach(x => x.oninput = () => { LULUS = false; $("#hbSimpan").disabled = true; });
+    el().querySelectorAll("[data-kunci]").forEach(x => x.oninput = () => { if (j.id) { LULUS = false; $("#hbSimpan").disabled = true; } });
+    if (lama) {
+      el().querySelectorAll("[data-kunci]").forEach(x => {
+        const v = lama.isian[x.dataset.kunci];
+        if (x.type === "checkbox") x.checked = !!v; else if (v !== undefined) x.value = v;
+        if (x.type === "password") x.removeAttribute("required");
+      });
+      if (!j.id) { $("#hbUji").remove(); LULUS = true; $("#hbSimpan").disabled = false; }
+    }
     $("#hbKembali").onclick = pilihSumber;
-    $("#hbUji").onclick = uji;
+    if ($("#hbUji")) $("#hbUji").onclick = uji;
     $("#hbSimpan").onclick = simpan;
   }
 
   async function uji() {
     const b = $("#hbUji"); b.disabled = true; b.textContent = "Menguji…";
-    el().querySelector(".hbLangkah").outerHTML = langkah(3);
+    if (!UBAH) el().querySelector(".hbLangkah").outerHTML = langkah(3);
     try {
-      const r = await api("/hubungkan/api/uji", {jenis: JENIS.id, isian: isian()});
+      const r = await api("/hubungkan/api/uji", {jenis: JENIS.id, isian: isian(), id: UBAH});
       LULUS = true; $("#hbSimpan").disabled = false;
       $("#hbHasil").innerHTML = hasil(true, `<b>Berhasil tersambung</b> dalam ${r.ms} ms · versi server ${esc(r.versi)}` +
-        `<br>Pilih skema yang berisi data Anda, lalu klik <b>Simpan</b>.`) + '<div id="hbPilihSkema"></div>';
-      ambilSkema = r.skema.length ? pemilihSkema($("#hbPilihSkema"), r.skema, [], r.skema_login) : () => [];
+        (UBAH ? "<br>Klik <b>Simpan</b>." : `<br>Pilih skema yang berisi data Anda, lalu klik <b>Simpan</b>.`)) + '<div id="hbPilihSkema"></div>';
+      ambilSkema = !UBAH && r.skema.length ? pemilihSkema($("#hbPilihSkema"), r.skema, [], r.skema_login) : () => [];
     } catch (e) {
       $("#hbHasil").innerHTML = hasil(false, `<b>Belum tersambung.</b> ${esc(e.message)}
         <br><span class="ket">Periksa alamat, port, nama pengguna &amp; password, serta firewall antara server ini dan database.</span>`);
@@ -139,7 +167,8 @@
     if (!LULUS) return;
     const b = $("#hbSimpan"); b.disabled = true;
     try {
-      const r = await api("/hubungkan/api/simpan", {jenis: JENIS.id, isian: isian(), nama: $("#hbNama").value, skema: ambilSkema()});
+      const r = await api("/hubungkan/api/simpan", {jenis: JENIS.id, isian: isian(), nama: $("#hbNama").value, skema: ambilSkema(), id: UBAH});
+      if (UBAH) return pilihSumber();
       el().innerHTML = `${langkah(4)}<div class="kartu">${hasil(true, `<b>Koneksi "${esc(r.nama)}" tersimpan.</b>`)}
         <p>Langkah berikutnya:</p><ul>
           <li><a href="/sqllab/?dbid=${r.id}">Coba query di SQL Lab</a></li>

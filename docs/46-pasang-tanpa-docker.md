@@ -1,8 +1,9 @@
 # 46 · Pasang manual tanpa Docker (Ubuntu Server)
 
-> **Status: belum diuji pada server kosong.** Panduan ini disusun dari isi image dan `docker-compose.yml` yang
-> dipakai sehari-hari. Kerjakan dulu di server percobaan, centang daftar periksa di bagian 13, baru pakai di produksi.
-> Bila bisa memakai Docker, pakailah [cara biasa](02-instalasi.md): jauh lebih sedikit langkah dan itulah yang diuji.
+> **Status: diuji 24 Desember 2026** di Ubuntu 22.04 kosong (wadah dengan systemd): pemasangan, 139/139 uji aplikasi,
+> HTTPS dengan sertifikat buatan sendiri, cadangan lalu pulihkan, pembaruan, dan penghapusan. **Belum diuji** di server
+> fisik atau mesin virtual, dan aturan `ufw` belum diuji. Bila bisa memakai Docker, pakailah [cara biasa](02-instalasi.md):
+> jauh lebih sedikit langkah.
 
 **Windows tanpa Docker tidak didukung** (Apache Superset dan Gunicorn tidak berjalan di Windows). Di komputer Windows,
 pasang Ubuntu 22.04 sebagai mesin virtual (Hyper-V, VirtualBox) atau WSL2, lalu ikuti panduan ini di dalamnya.
@@ -35,10 +36,10 @@ pemasangan (tanpa internet: lihat bagian 16). Ukuran lebih besar: [15 · Sizing]
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-sudo timedatectl set-timezone Asia/Jakarta
-sudo apt install -y git curl ca-certificates gnupg lsb-release openssl \
+sudo DEBIAN_FRONTEND=noninteractive apt install -y git curl ca-certificates gnupg lsb-release openssl \
   python3.10 python3.10-venv python3.10-dev build-essential pkg-config \
-  libpq-dev libssl-dev libffi-dev libsasl2-dev libldap2-dev default-libmysqlclient-dev
+  libpq-dev libssl-dev libffi-dev libsasl2-dev libldap2-dev default-libmysqlclient-dev tzdata
+sudo timedatectl set-timezone Asia/Jakarta
 python3.10 -V          # harus 3.10.x
 ```
 
@@ -315,7 +316,7 @@ server {
 EOF
 sudo ln -sfn /etc/nginx/sites-available/aldx /etc/nginx/sites-enabled/aldx
 sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t && sudo systemctl reload nginx
+sudo nginx -t && sudo systemctl enable nginx && sudo systemctl restart nginx
 ```
 
 Tutup semua port selain web dan SSH (Gunicorn mendengarkan di semua antarmuka, jadi **langkah ini wajib**):
@@ -385,7 +386,13 @@ sudo systemctl daemon-reload && sudo systemctl enable --now aldx-ml
 | 8 | Panduan (`/panduan/`) | dokumen dan gambar tampil |
 | 9 | `sudo journalctl -u aldx-web -n 50` | tidak ada `Traceback` |
 
-Data latihan (server percobaan saja): `aldx-jalankan python /app/pythonpath/sps_latihan.py`.
+Data latihan (**server percobaan saja**). Database contoh untuk latihan "Hubungkan data" butuh izin membuat database:
+
+```bash
+sudo -u postgres psql -c "ALTER ROLE superset CREATEDB CREATEROLE;"
+aldx-jalankan python /app/pythonpath/sps_latihan.py
+sudo -u postgres psql -c "ALTER ROLE superset NOCREATEDB NOCREATEROLE;"
+```
 
 ## 14. Cadangan dan pemulihan
 
@@ -448,6 +455,9 @@ Python (`pip download -r kunci-versi.txt -d paket/`), dan `git bundle` kode. Pin
 - Isolasi Lab ML lebih lemah (bagian 12).
 
 ## 19. Menghapus
+
+Perintah ini menghapus ALDx. PostgreSQL, Redis, ClickHouse, dan nginx tetap terpasang (hapus dengan `apt purge` bila
+server tidak memakainya untuk hal lain).
 
 ```bash
 sudo systemctl disable --now aldx-web aldx-worker aldx-beat aldx-ml 2>/dev/null
