@@ -6,7 +6,7 @@ dan menu mana yang tercakup di sesi mana. Isi tiap sesi ada di modul per level (
 ## 1. Gambaran alur
 
 ```text
- Persiapan (H-3)  →  Level 1  →  Level 2  →  Level 3  →  Level 4  →  Tindak lanjut (30 / 60 / 90 hari)
+ Persiapan (H-3)  →  Level 1  →  Level 2  →  Level 3  →  Level 4  →  Level 5  →  Tindak lanjut (30 / 60 / 90 hari)
   data latihan,       semua       pembuat      pengelola    tim TI        klinik tanya-jawab,
   akun, uji           pengguna    laporan      data                       laporan penggunaan
 ```
@@ -15,9 +15,10 @@ dan menu mana yang tercakup di sesi mana. Isi tiap sesi ada di modul per level (
 |---|---|---|---|---|---|
 | 1 · Pengguna | semua pengguna | 90 menit (+15 modul tambahan) | 30 | akun login | kuis ≥ 70% + daftar periksa L1 |
 | 2 · Analis | pembuat laporan | 2 × 120 menit | 20 | lulus L1 | dashboard *Latihan – [nama]* + kuis ≥ 70% |
-| 3 · Admin data | pengelola data | 2 × 120 menit | 12 | lulus L2 | dataset gabungan + aturan RLS teruji |
-| 4 · Admin server | tim TI | 2 × 150 menit | 8 | lulus L1, paham L3 (RLS) | cadangan-pulih berhasil + uji 100% lulus |
-| Runbook | petugas jaga | 150 menit | 8 | L4 | simulasi gangguan selesai tepat waktu |
+| 3 · Pengatur Data | petugas hak akses data | 90 menit | 10 | lulus L2 | permintaan izin diputuskan dan data dibagikan dengan benar |
+| 4 · Admin data | pengelola data | 2 × 120 menit | 12 | lulus L2 | dataset gabungan + aturan RLS teruji |
+| 5 · Admin server | tim TI | 2 × 150 menit | 8 | lulus L1, paham L4 (RLS) | cadangan-pulih berhasil + uji 100% lulus |
+| Runbook | petugas jaga | 150 menit | 8 | L5 | simulasi gangguan selesai tepat waktu |
 
 ## 2. Kalender contoh
 
@@ -29,10 +30,11 @@ dan menu mana yang tercakup di sesi mana. Isi tiap sesi ada di modul per level (
 | Minggu 1 · Sen | **Level 1** + modul tambahan | semua |
 | Minggu 1 · Rab | **Level 2** sesi 1 (Studio, chart, peta) | analis |
 | Minggu 1 · Kam | **Level 2** sesi 2 (ramalan, dashboard, Kueri Visual, laporan terjadwal) | analis |
-| Minggu 2 · Sen | **Level 3** sesi 1 (hubungkan data, dataset, persiapan data) | admin data |
-| Minggu 2 · Rab | **Level 3** sesi 2 (RLS, ekstrak, Asisten AI untuk data) | admin data |
-| Minggu 2 · Kam | **Level 4** sesi 1 (pasang, pantau, pengaturan, keamanan) | tim TI |
-| Minggu 2 · Jum | **Level 4** sesi 2 (cadangan, upgrade, gangguan) + runbook | tim TI |
+| Minggu 1 · Jum | **Level 3** (izin unduh, berbagi data) + [skenario lintas peran](skenario-pelatihan.md) | Pengatur Data, Admin |
+| Minggu 2 · Sen | **Level 4** sesi 1 (hubungkan data, dataset, persiapan data) | admin data |
+| Minggu 2 · Rab | **Level 4** sesi 2 (RLS, ekstrak, Asisten AI untuk data) | admin data |
+| Minggu 2 · Kam | **Level 5** sesi 1 (pasang, pantau, pengaturan, keamanan) | tim TI |
+| Minggu 2 · Jum | **Level 5** sesi 2 (cadangan, upgrade, gangguan) + runbook | tim TI |
 | H+30 | klinik tanya-jawab 60 menit | semua |
 
 **Intensif 1 hari per peran** (bila waktu terbatas)
@@ -41,15 +43,15 @@ dan menu mana yang tercakup di sesi mana. Isi tiap sesi ada di modul per level (
 |---|---|
 | Pengguna | L1 (90 menit) + modul tambahan (15 menit) |
 | Analis | L1 ringkas (30 menit, hanya §6e) → L2 sesi 1 dan 2 berurutan dengan istirahat 30 menit |
-| Admin data | L2 §12 (Kueri Visual) + L3 sesi 1 dan 2 |
-| Tim TI | L4 sesi 1 dan 2 + runbook |
+| Admin data | L2 §12 (Kueri Visual) + L4 sesi 1 dan 2 |
+| Tim TI | L5 sesi 1 dan 2 + runbook |
 
 ## 3. Persiapan lingkungan
 
 | Siapa | Apa | Bukti siap |
 |---|---|---|
 | Admin server | `scripts\data-latihan.ps1` (data latihan lengkap), `scripts\uji.ps1` | semua uji LULUS |
-| Admin server | akun peserta per peran (Pengguna / Analis / Admin) + akun uji cabang `-AkunUji` untuk latihan RLS | tiap peserta bisa login |
+| Admin server | `-AkunUji` membuat akun per level dan akun cabang ([daftar](README.md#akun-dan-contoh-data-per-level)) | tiap peserta bisa login |
 | Admin server | **Email (SMTP)** bila Langganan laporan & Peringatan data akan dipraktikkan; tanpa SMTP hanya tercatat di log | email uji diterima |
 | Admin server | model AI aktif (lokal atau cloud gratis) agar sesi Asisten AI berjalan; siapkan **dua model** untuk demo model cadangan | panel ✦ menjawab |
 | Pengajar | coba semua latihan dengan akun peserta; cetak [peta menu](../33-peta-menu-per-level.md) | kunci jawaban cocok |
@@ -57,7 +59,7 @@ dan menu mana yang tercakup di sesi mana. Isi tiap sesi ada di modul per level (
 
 ## 4. Menu × sesi: memastikan tidak ada yang terlewat
 
-| Menu / alat | L1 | L2 | L3 | L4 |
+| Menu / alat | L1 | L2 | L4 | L5 |
 |---|---|---|---|---|
 | Beranda, Cari `Ctrl + K`, Panduan, bahasa & mode gelap | ● | | | |
 | Daftar dashboard, filter, klik-filter, unduh | ● | | | |
@@ -84,6 +86,9 @@ dan menu mana yang tercakup di sesi mana. Isi tiap sesi ada di modul per level (
 | Versi & rilis GitHub (`v<VERSI>`, `ALDx-SHA256.txt`) | | | | ● |
 | Uji otomatis & uji tampilan (CI, `scripts/uji-ci.sh`) | | | | ● |
 
+Level 3 (Pengatur Data) memakai satu menu, **Kelola › Izin unduh**: memutuskan dan mencabut izin, memberi izin
+langsung, dan menentukan siapa melihat data unggahan.
+
 ## 5. Penilaian
 
 | Tahap | Alat | Kapan |
@@ -101,6 +106,7 @@ rekan melihat angka berbeda? (5) Pernah memakai Excel pivot? (jawaban jujur mene
 |---|---|---|
 | 1 | di dashboard latihan: saring Kategori = Elektronik, telusuri ke dashboard lain, simpan sebagai tampilan | angka benar + tampilan tersimpan |
 | 2 | dashboard 4 chart (satu ramalan) + filter + satu tab tambahan + judul | semua chart tampil, filter bekerja |
+| 3 | putuskan 2 permintaan izin, cabut 1, bagikan data fiktif ke role yang benar | pemohon yang tidak berhak tetap ditolak |
 | 3 | dataset gabungan (≥ 2 sumber) dengan RLS per role, diuji di *Lihat sebagai…* | akun cabang A tidak melihat cabang B |
 | 4 | cadangan → hapus objek → pulihkan; ubah satu pengaturan dan telusuri di Riwayat/jejak audit | objek kembali, jejak ditemukan |
 

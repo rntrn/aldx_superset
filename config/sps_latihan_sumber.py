@@ -194,7 +194,7 @@ def siapkan_rls() -> list[str]:
         nama = f"Latihan: hanya {nama_role.replace('Latihan ', '')}"
         rls = db.session.query(RowLevelSecurityFilter).filter_by(name=nama).one_or_none() or RowLevelSecurityFilter(name=nama)
         rls.filter_type, rls.clause = RowLevelSecurityFilterType.REGULAR, f"kd_cabang = '{kode}'"
-        rls.description = "Contoh untuk latihan RLS (bahan ajar Level 3). Aman dihapus."
+        rls.description = "Contoh untuk latihan RLS (bahan ajar Level 4). Aman dihapus."
         rls.tables, rls.roles = tabel, [role]
         db.session.add(rls)
     db.session.commit()
@@ -204,7 +204,7 @@ def siapkan_rls() -> list[str]:
 def buat_akun_uji() -> list[str]:
     """Akun uji per cabang dengan sandi ACAK (dicetak sekali). Hanya atas permintaan (-AkunUji)."""
     from superset import db, security_manager as sm
-    dasar = [r for r in (sm.find_role(os.environ.get("SPS_ROLE_PENGGUNA") or "Pengguna")) if r]
+    dasar = [r for r in [sm.find_role(os.environ.get("SPS_ROLE_PENGGUNA") or "Pengguna")] if r]
     hasil = []
     for username, nama_role in AKUN_UJI.items():
         sandi = secrets.token_urlsafe(9)
@@ -219,6 +219,35 @@ def buat_akun_uji() -> list[str]:
         db.session.commit()
         hasil.append(f"akun uji {username}  sandi: {sandi}  (role {nama_role})")
     hasil.append("CATAT sandi di atas: tidak disimpan di mana pun. Hapus akun ini setelah latihan (Kelola > Pengguna).")
+    return hasil
+
+
+# Akun latihan satu per level akses (tanpa Admin: akun itu dibuat manual oleh pengajar).
+AKUN_LEVEL = {"latih_pengguna": [], "latih_analis": ["Analis"], "latih_pengatur": ["Pengatur Data"],
+              "latih_data": ["Penyusun Data"]}
+
+
+def buat_akun_level() -> list[str]:
+    """Satu akun per level dengan sandi ACAK (dicetak sekali). Hanya atas permintaan (-AkunUji)."""
+    from superset import db, security_manager as sm
+    dasar = os.environ.get("SPS_ROLE_PENGGUNA") or "Pengguna"
+    hasil = []
+    for username, tambahan in AKUN_LEVEL.items():
+        if "Pengatur Data" in tambahan:            # di pasang baru belum ada sampai Admin membuka Izin unduh
+            sm.add_role("Pengatur Data")
+        peran = [sm.find_role(n) for n in [dasar, *tambahan]]
+        if not all(peran):
+            hasil.append(f"{username} dilewati: peran {tambahan} belum ada (jalankan scripts\\build-dashboards.ps1)")
+            continue
+        sandi = secrets.token_urlsafe(9)
+        u = sm.find_user(username=username)
+        if u is None:
+            sm.add_user(username, "Latihan", username.split("_")[1].title(), f"{username}@latihan.invalid", peran, password=sandi)
+        else:
+            u.roles, u.active = peran, True
+            sm.reset_password(u.id, sandi)
+        db.session.commit()
+        hasil.append(f"akun uji {username}  sandi: {sandi}  (peran {', '.join(r.name for r in peran)})")
     return hasil
 
 

@@ -25,7 +25,7 @@ Setelah sesi, peserta mampu:
 
 | Menit | Kegiatan | Metode | Gambar |
 |---|---|---|---|
-| 0–10 | Pembukaan: apa itu ALDx, manfaatnya | paparan (deck slide 1–4) | – |
+| 0–10 | Pembukaan: apa itu ALDx, manfaatnya | paparan (presentasi: pembuka dan Level 1) | – |
 | 10–20 | Login, Beranda, sidebar, Cari `Ctrl + K`, tombol `?`, ganti bahasa | demo → peserta ikut | ![](../gambar/tutorial/l1-01-login.png) |
 | 20–30 | Mencari dashboard, favorit | demo → peserta ikut | ![](../gambar/tutorial/l1-02-daftar-dashboard.png) |
 | 30–45 | Membaca dashboard, singkatan angka, tooltip | demo + tanya jawab | ![](../gambar/tutorial/l1-03-dashboard.png) |
@@ -34,6 +34,9 @@ Setelah sesi, peserta mampu:
 | 70–75 | Hak akses data: "angka saya beda dengan teman" | diskusi | – |
 | 75–80 | Panel Asisten AI (`Ctrl + I`) mode Otomatis (peran dipilih sendiri), `/panduan`, tombol Ekspor | demo | ![](../gambar/app/a10-panel-ai.png) |
 | 80–90 | Latihan & kuis | individu | – |
+
+> **Persiapan izin unduh:** latihan yang mengunduh berkas memerlukan izin. Sebelum kelas, Pengatur Data membuka
+> **Kelola › Izin unduh › Beri izin langsung** dan memberi role peserta izin **Data** dan **Tampilan** selama 1 hari.
 
 ## Poin penyampaian
 
@@ -63,7 +66,7 @@ Di dashboard **Latihan: Dashboard Penjualan (fiktif)**:
 2. Cabang mana yang penjualannya paling besar, dan berapa?
 3. Kategori apa yang porsinya paling besar?
 4. Saring **Kategori = Kesehatan & Kecantikan**. Berapa total penjualannya?
-5. Unduh data chart *Penjualan per cabang* sebagai CSV dan buka di Excel. Ada berapa baris data?
+5. Unduh data chart *Penjualan per cabang* sebagai CSV (perlu izin Data) dan buka di Excel. Ada berapa baris data?
 6. Di peta *Belanja per provinsi*, provinsi mana yang warnanya paling gelap?
 7. Di panel filter dashboard, pilih Cabang = `Cabang Bandung`. Berapa total penjualan di dashboard latihan sekarang?
 8. Ganti **Tampilan** ke *Gelap*, lalu tulis komentar yang menyebut rekan dengan `@`. Di mana rekan melihat pemberitahuannya?
@@ -80,6 +83,13 @@ Di dashboard **Latihan: Dashboard Penjualan (fiktif)**:
 | 6 | DKI Jakarta (ID-JK) |
 | 7 | ± Rp121 miliar (`121B`) |
 | 8 | Dashboard ikut gelap. Setelah komentar tampil, rekan melihat **titik biru di avatar**; isinya di menu akun bagian pemberitahuan |
+
+### Latihan tambahan: izin unduh (10 menit, sebelum pengajar memberi izin ke role)
+
+1. Buka menu **⋮** sebuah chart. Apakah ada pilihan unduh?
+2. Buka **Kelola › Izin unduh › Minta izin**, minta jenis **Data** dengan alasan. Apa statusnya?
+
+Kunci: (1) tidak ada; (2) *menunggu*, sampai Pengatur Data menyetujui.
 
 ## Kuis (pilihan ganda)
 

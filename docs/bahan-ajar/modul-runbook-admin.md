@@ -4,7 +4,7 @@
 |---|---|
 | Peserta | admin server & petugas jaga (on-call), termasuk cadangan admin |
 | Durasi | 1 sesi × 150 menit (praktik ±70%) |
-| Prasyarat | Level 4 (atau terbiasa PowerShell & Docker Desktop) |
+| Prasyarat | Level 5 (atau terbiasa PowerShell & Docker Desktop) |
 | Bahan peserta | [19-runbook-faq-admin.md](../19-runbook-faq-admin.md) (cetak §7 *Kartu perintah ringkas*), [04-troubleshooting.md](../04-troubleshooting.md) |
 | Lingkungan | **server/VM uji** per 2 peserta, ALDx terpasang, data latihan dimuat, `uji.ps1` LULUS |
 | Hasil | peserta bisa menyalakan & mematikan dengan benar, menemukan penyebab gangguan dengan urutan lapis, dan memulihkan dari cadangan |

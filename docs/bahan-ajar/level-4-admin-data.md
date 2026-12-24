@@ -1,11 +1,11 @@
-# Modul Level 3 · Admin Data: Sumber Data, Dataset, Hak Akses, Ekstrak
+# Modul Level 4 · Admin Data: Sumber Data, Dataset, Hak Akses, Ekstrak
 
 | Identitas | |
 |---|---|
 | Peserta | pengelola data unit/divisi |
 | Durasi | 2 sesi × 120 menit |
 | Prasyarat | Level 1–2, paham dasar tabel & SQL `SELECT` |
-| Bahan peserta | [tutorial Level 3](../tutorial/level-3-admin-data.md), [08-hak-akses-data](../08-hak-akses-data.md), [13-sps-engine-ekstrak](../13-sps-engine-ekstrak.md) |
+| Bahan peserta | [tutorial Level 4](../tutorial/level-4-admin-data.md), [08-hak-akses-data](../08-hak-akses-data.md), [13-sps-engine-ekstrak](../13-sps-engine-ekstrak.md) |
 | Akun | role Admin di **server uji**, plus satu akun uji di role `Cabang Bandung` |
 | Berkas | [`berkas/contoh-target-toko.xlsx`](berkas/contoh-target-toko.xlsx) dibagikan ke peserta; satu database uji (mis. PostgreSQL) dengan akun hanya-baca |
 
@@ -83,6 +83,14 @@
 | 7 | **6 dataset** `terbang_maskapai`, `terbang_bandara`, `terbang_penerbangan`, `terbang_jadwal`, `terbang_penumpang`, `terbang_tiket`; **Nusa Air, Rp151,25 miliar** (total semua maskapai Rp323,94 miliar); **56 jadwal** (insiden abu vulkanik). Rincian: [berkas/README.md](berkas/README.md#angka-kunci-untuk-memeriksa-hasil) |
 | 5 | Penuh: data bisa dikoreksi mundur / tabel referensi (mis. master produk, target). Inkremental: data hanya bertambah dengan kolom naik (mis. transaksi penjualan per tanggal) |
 
+## Latihan: merawat koneksi
+
+1. Di **Koneksi tersimpan**, tekan **Ubah** pada *Contoh sumber*, kosongkan password, **Uji** lalu **Simpan**. Berhasil?
+2. Tekan **Hapus** (dua kali) pada koneksi yang masih punya dataset.
+3. Dapatkah *ALDx Engine* diubah?
+
+Kunci: (1) ya, password lama dipakai karena alamat tidak berubah; (2) ditolak, disebutkan jumlah datasetnya; (3) tidak, bawaan aplikasi.
+
 ## Kuis
 
 1. Dataset baru tanpa aturan RLS akan… a) kosong **b) terlihat utuh oleh semua yang punya akses** c) ditolak sistem
@@ -98,9 +106,9 @@
 
 | Menit | Kegiatan | Tutorial |
 |---|---|---|
-| 0–10 | Jejak data: baca dampak sebelum mengubah | [§6a](../tutorial/level-3-admin-data.md) |
-| 10–30 | Asisten AI: pindai tabel, daftarkan, gabung; diskusikan banyak-ke-banyak | [§6b](../tutorial/level-3-admin-data.md) |
-| 30–40 | kesegaran data & jadwal ekstrak; Riwayat kueri | [§6c–d](../tutorial/level-3-admin-data.md) |
+| 0–10 | Jejak data: baca dampak sebelum mengubah | [§6a](../tutorial/level-4-admin-data.md) |
+| 10–30 | Asisten AI: pindai tabel, daftarkan, gabung; diskusikan banyak-ke-banyak | [§6b](../tutorial/level-4-admin-data.md) |
+| 30–40 | kesegaran data & jadwal ekstrak; Riwayat kueri | [§6c–d](../tutorial/level-4-admin-data.md) |
 | 40–45 | tanya jawab | |
 
 ### Latihan tambahan

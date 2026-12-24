@@ -289,7 +289,7 @@ if __name__ == "__main__":
         if pilihan.tambah_transaksi:
             print("OK ", f"toko.transaksi kini {sps_latihan_sumber.tambah_transaksi(pilihan.tambah_transaksi):,} baris".replace(",", "."))
         elif pilihan.akun_uji:
-            for h in sps_latihan_sumber.siapkan_rls() + sps_latihan_sumber.buat_akun_uji():
+            for h in sps_latihan_sumber.siapkan_rls() + sps_latihan_sumber.buat_akun_level() + sps_latihan_sumber.buat_akun_uji():
                 print("OK ", h)
         else:
             for h in siapkan():

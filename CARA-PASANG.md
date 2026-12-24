@@ -147,6 +147,6 @@ Bila hanya punya folder proyek atau ZIP dari GitHub (**Code › Download ZIP**):
 
 ## Setelah terpasang (untuk admin)
 
-- Belajar memakai: [docs/tutorial/](docs/tutorial/README.md) (Level 1 pengguna sampai Level 4 admin server).
+- Belajar memakai: [docs/tutorial/](docs/tutorial/README.md) (Level 1 pengguna sampai Level 5 admin server).
 - Cadangan otomatis harian: [docs/19-runbook-faq-admin.md §2.5](docs/19-runbook-faq-admin.md).
 - Semua dokumen versi PDF: folder [`docs/pdf/`](docs/pdf/).

@@ -310,8 +310,9 @@ atau `/app/?nav=klasik` (`?nav=rel` untuk rel lagi); ponsel memakai laci menu. R
 | **Analitik** | % dari total · kumulatif · YoY · **ambang hijau/merah** · rata bergerak · target · simulasi what-if (bisa disimpan sebagai skenario) · mini-chart tren di tooltip · kelompokkan nilai · ukuran & dimensi buatan sendiri (rumus) · hierarki telusur bertingkat |
 | **Dashboard** | **menu ⋯ di kepala dashboard** (PowerPoint, ekspor `.aldx`, langganan, peringatan, sematkan, riwayat versi, tata ponsel, tambah filter) · **Studio Bebas** (`/studio-bebas/`): kanvas tanpa grid, objek teks/angka/chart/peta/filter/gambar bisa digeser & diubah ukurannya, 4 template, 6 suasana warna × 3 varian, **variabel hidup** (klik kartu/peta/batang mengubah judul, angka, grafik garis & narasi lewat token `{nama} {porsi} {total} {tumbuh} {tempo}`), **AI Direktur Kreatif** (tulis suasana/cerita → AI mengusulkan palet, huruf, judul & varian Gelap/Terang/Kontras), disimpan di metadb · **ringkasan AI otomatis** · **tambah filter langsung di dashboard** (berlaku di semua chart yang punya kolomnya, bisa diurungkan) · tab · tinggi kotak · objek desain (teks, gambar) · klik-filter antar-chart · telusuri antar-dashboard · label kesegaran data · riwayat versi · tata letak ponsel |
 | **Berbagi** | ekspor PNG/PDF/Excel/CSV · **PowerPoint** · berkas `.ald/.aldx` terenkripsi · Story · langganan laporan & peringatan data via email · sematkan ke web lain dengan RLS per penonton |
-| **Data** | 14+ jenis database + Access/Excel/CSV · jejak data (lineage) · **katalog data** (cari & jelajahi semua dataset lintas proyek, lewat RLS) · persiapan data tanpa SQL (alur klasik atau **kanvas graf**: node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, **profil kolom** & **saran AI pembersihan** per node, ekspor/impor `.ald` antar instalasi) · gabung otomatis · ekstrak ke ALDx Engine |
-| **Admin** | Pusat Kendali (pengaturan, batas, topologi) · kesehatan kueri · jejak audit · cadangan & pulihkan · multi-node · HTTPS |
+| **Data** | 14+ jenis database + Access/Excel/CSV · jejak data (lineage) · **katalog data** (cari & jelajahi semua dataset lintas proyek, lewat RLS) · persiapan data tanpa SQL (alur klasik atau **kanvas graf**: node sumber/bersihkan/gabung/union/pivot/unpivot/hasil, **profil kolom** & **saran AI pembersihan** per node, ekspor/impor `.ald` antar instalasi) · gabung otomatis · ekstrak ke ALDx Engine · **ubah & hapus koneksi** di formulir yang sama dengan saat menambah |
+| **Tata kelola** | peran Pengguna · Analis · Penyusun Data · Pengatur Data · Admin; **izin unduh** data & tampilan dengan masa berlaku; aplikasi laptop **ALDs** (unggah dan **Dari ALDx** dengan izin & RLS) |
+| **Admin** | Pusat Kendali (pengaturan, batas, topologi) · kesehatan kueri · jejak audit · cadangan & pulihkan · multi-node · HTTPS · [pasang tanpa Docker](docs/46-pasang-tanpa-docker.md) |
 | **Tampilan** | white-label (preset **Tinta & Sakura** bawaan, **Lumen** [kanvas abu terang, aksen pink, huruf Inter lokal], Neon malam, warna manual) · mode gelap · Indonesia / English / 日本語 · ponsel |
 
 ## Berbagi, login cepat, dan machine learning
@@ -395,8 +396,12 @@ dan **PDF** siap cetak. Data latihan fiktif dimuat otomatis oleh installer, jadi
 |---|---|---|---|---|
 | **1 · Pengguna** | semua pengguna | membaca & menyaring dashboard, telusuri, PowerPoint, bertanya ke AI | 1 jam | [tutorial](docs/tutorial/level-1-pengguna.md) · [bahan ajar](docs/bahan-ajar/level-1-pengguna.md) |
 | **2 · Analis** | pembuat laporan | chart, peta, ramalan, dashboard, Kueri Visual, laporan terjadwal | 3 jam | [tutorial](docs/tutorial/level-2-analis.md) · [bahan ajar](docs/bahan-ajar/level-2-analis.md) |
-| **3 · Admin data** | pengelola data | sumber data, dataset, persiapan data, hak akses (RLS), ekstrak, AI untuk data | 3 jam | [tutorial](docs/tutorial/level-3-admin-data.md) · [bahan ajar](docs/bahan-ajar/level-3-admin-data.md) |
-| **4 · Admin server** | tim TI | memasang, memantau, keamanan, SSO, sematan, cadangan, pembaruan | 4 jam | [tutorial](docs/tutorial/level-4-admin-server.md) · [bahan ajar](docs/bahan-ajar/level-4-admin-server.md) |
+| **3 · Pengatur Data** | petugas hak akses | memutuskan izin unduh, membagikan data unggahan | 1 jam | [tutorial](docs/tutorial/level-3-pengatur-data.md) · [bahan ajar](docs/bahan-ajar/level-3-pengatur-data.md) |
+| **4 · Admin data** | Penyusun Data, Admin | sumber data, dataset, persiapan data, hak akses (RLS), ekstrak, AI untuk data | 3 jam | [tutorial](docs/tutorial/level-4-admin-data.md) · [bahan ajar](docs/bahan-ajar/level-4-admin-data.md) |
+| **5 · Admin server** | tim TI | memasang, memantau, keamanan, SSO, sematan, cadangan, pembaruan | 4 jam | [tutorial](docs/tutorial/level-5-admin-server.md) · [bahan ajar](docs/bahan-ajar/level-5-admin-server.md) |
+
+Akun latihan per level: `scripts\data-latihan.ps1 -AkunUji`; contoh data per level ada di
+[bahan-ajar](docs/bahan-ajar/README.md#akun-dan-contoh-data-per-level).
 
 Untuk penyelenggara pelatihan: **[Alur pelatihan](docs/bahan-ajar/alur-pelatihan.md)** (kalender, penilaian, tindak lanjut) dan
 **[Peta menu per level](docs/33-peta-menu-per-level.md)** (semua menu × level × tempat belajarnya). PDF: [`docs/pdf/`](docs/pdf/README.md)

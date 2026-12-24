@@ -1767,6 +1767,28 @@ def jalankan_semua() -> None:
         assert db.session.get(Database, baru["id"]) is None
         return "tambah, ubah, hapus"
 
+    @uji("Data latihan", "Akun latihan per level & per cabang (-AkunUji) bisa dibuat dengan peran yang benar")
+    def _():
+        import sps_latihan_sumber as S
+        nama = [*S.AKUN_LEVEL, *S.AKUN_UJI]
+        ada = [n for n in nama if sm.find_user(username=n)]
+        if ada:                                        # sedang dipakai kelas: jangan setel ulang sandinya
+            return f"dilewati, akun sudah ada: {', '.join(ada)}"
+        try:
+            S.buat_akun_level()
+            S.buat_akun_uji()
+            for n, tambahan in S.AKUN_LEVEL.items():
+                peran = {r.name for r in sm.find_user(username=n).roles}
+                assert peran == {"Pengguna", *tambahan}, (n, peran)
+            assert all(sm.find_user(username=n) for n in S.AKUN_UJI)
+            return f"{len(nama)} akun"
+        finally:
+            for n in nama:
+                if u := sm.find_user(username=n):
+                    u.roles = []
+                    db.session.delete(u)
+            db.session.commit()
+
     @uji("Keamanan", "izin unduh: ditolak tanpa izin, diberikan Pengatur, berakhir saat dicabut")
     def _():
         import secrets

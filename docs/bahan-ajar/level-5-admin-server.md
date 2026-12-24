@@ -1,11 +1,11 @@
-# Modul Level 4 · Admin Server
+# Modul Level 5 · Admin Server
 
 | Identitas | |
 |---|---|
 | Peserta | tim TI pengelola server |
 | Durasi | 2 sesi × 150 menit |
 | Prasyarat | Level 1–3; Windows, PowerShell, konsep Docker dasar |
-| Bahan peserta | [tutorial Level 4](../tutorial/level-4-admin-server.md), dokumen 09, 11, 14, 15, 16, 18, **19 (runbook)** |
+| Bahan peserta | [tutorial Level 5](../tutorial/level-5-admin-server.md), dokumen 09, 11, 14, 15, 16, 18, **19 (runbook)** |
 | Lingkungan | **server/VM uji** per kelompok (4 CPU / 8 GB, Docker Desktop terpasang) |
 
 ## Tujuan pembelajaran
@@ -36,7 +36,7 @@
 | Menit | Kegiatan | Rujukan |
 |---|---|---|
 | 0–30 | Sizing & auto-tuning: membaca tabel, kapan menambah node | [15](../15-sizing.md) |
-| 30–60 | Cadangan, pemulihan, Task Scheduler | [tutorial §8](../tutorial/level-4-admin-server.md#8-cadangan--pemulihan) |
+| 30–60 | Cadangan, pemulihan, Task Scheduler | [tutorial §8](../tutorial/level-5-admin-server.md#8-cadangan--pemulihan) |
 | 60–90 | Upgrade/downgrade: simulasi naik patch Redis & ClickHouse | [16](../16-upgrade-downgrade.md) |
 | 90–120 | Simulasi gangguan: engine mati, disk penuh, password sumber berubah; Identitas & Tema | [19 §4](../19-runbook-faq-admin.md#4-mencari-penyebab-gangguan-pohon-keputusan) |
 | 120–140 | Latihan 4–6 | – |
@@ -71,15 +71,22 @@
 
 | No | Jawaban |
 |---|---|
-| 1 | **86 uji**, semua LULUS pada instalasi sehat (4 komponen, 1 data, 23 chart Studio, 2 analitik, 2 engine, 8 halaman termasuk Kueri Visual & cangkang, 3 keamanan termasuk Superadmin, 5 Tahap 2: batas data, ekspor Excel, peran AI, Oracle ROWNUM, skema terpilih, 2 Tahap 3: berkas .ald/.aldx & filter dashboard/ulasan, 1 Hubungkan data (driver opsional seperti SAP HANA yang belum dipasang tetap LULUS, dengan catatan), 1 HTTPS gateway, 2 keamanan: penguncian & audit, hak minimum, 1 ketahanan: ekspor latar & cadangan, 1 hierarki dimensi Studio, 1 objek dashboard, 1 tipe angka ClickHouse & tanggal ISO (syarat ramalan), 5 tambahan: Tampilkan saya banyak kolom, analitik lengkap, data latihan harian, kolom ID, preset tema, impor banyak tabel, versi aplikasi, ukuran & dimensi terdefinisi, data pendukung latihan, kalkulasi cepat & skala warna, template dashboard, YoY & urutan batang, jejak data, jelaskan perubahan & analitik per warna, dashboard bertab, kesehatan kueri/PowerPoint/SSO, gabung dataset Asisten AI, keandalan semua jenis model AI, adaptasi model & keamanan AI, tautan dokumentasi, ambang format bersyarat, catatan versi & bebas merek) |
+| 1 | Semua **LULUS** pada instalasi sehat; jumlahnya tertulis di baris terakhir keluaran (141 pada versi 2026.12.19.52) |
 | 2 | Pusat Kendali → **Riwayat**: waktu, oleh siapa, sebelum **5.000** (bawaan) → sesudah **10.000**. Berlaku ±10 detik tanpa restart |
 | 3 | **Topologi** (kolom backgrounder ekstrak = 2) dan Status → antrean |
 | 4 | Ya, chart kembali. Chart/dashboard yang dibuat setelah cadangan **hilang** (dicatat & dibuat ulang) |
-| 5 | *ALDx Engine terhubung*, *Isi penuh (tukar atomik)…*, ke-23 *chart Studio* dan *Ramalan* (data latihan berada di engine). *metadb*, *Redis*, *halaman* tetap LULUS. Setelah `docker compose start engine`: semua LULUS lagi |
+| 5 | *ALDx Engine terhubung*, *Isi penuh (tukar atomik)…*, semua *chart Studio* dan *Ramalan* (data latihan berada di engine). *metadb*, *Redis*, *halaman* tetap LULUS. Setelah `docker compose start engine`: semua LULUS lagi |
 | 6 | Engine ± **6,8 GB** (25% dari RAM tersedia), web **15 proses × 4 thread** |
 | 7 | Rumus: RAM web ÷ (proses web + 1) ÷ 6 (server uji: 220 MB). Pesan: *"Tabel '...' melebihi batas 3 baris..."*; tidak ada dataset terbuat, data lama utuh |
 | 8 | Tidak ada. Usulan AI tidak mengubah apa pun sampai **Terapkan** ditekan; yang diterapkan tercatat atas nama Anda |
 | 9 | Pesan *"Akun dikunci sementara… Coba lagi pukul HH:MM"*. Pusat Kendali › Riwayat › Akun terkunci › **Buka kunci**. Jejak audit (kelompok Login): 5× *Login gagal*, *Akun dikunci*, *Kunci akun dibuka* oleh Anda |
+
+## Latihan: sambungan dan hak akses
+
+1. **Kelola › Sambungan ALDs**: setujui satu permintaan untuk akun yang benar, lalu cabut.
+2. **Kelola › Izin unduh**: tunjuk satu Pengatur Data, lalu lepas. Cari keduanya di jejak audit.
+
+Kunci: (1) sesudah dicabut ALDs tidak bisa mengunggah lagi; (2) penunjukan dan pelepasan tercatat atas nama Admin.
 
 ## Kuis
 
@@ -98,10 +105,10 @@
 
 | Menit | Kegiatan | Tutorial |
 |---|---|---|
-| 0–15 | Asisten AI: model, cadangan otomatis, batas pemakaian, keamanan | [§4c](../tutorial/level-4-admin-server.md) |
-| 15–25 | Kesehatan kueri: p95, chart lambat, saran | [§6a](../tutorial/level-4-admin-server.md) |
-| 25–35 | Memperbarui ALDx (installer di atas instalasi lama), rilis tetap `v<VERSI>` & sidik SHA-256; SSO | [§9a–b](../tutorial/level-4-admin-server.md) |
-| 35–55 | Sematkan dashboard; email Langganan & Peringatan | [§10a–b](../tutorial/level-4-admin-server.md) |
+| 0–15 | Asisten AI: model, cadangan otomatis, batas pemakaian, keamanan | [§4c](../tutorial/level-5-admin-server.md) |
+| 15–25 | Kesehatan kueri: p95, chart lambat, saran | [§6a](../tutorial/level-5-admin-server.md) |
+| 25–35 | Memperbarui ALDx (installer di atas instalasi lama), rilis tetap `v<VERSI>` & sidik SHA-256; SSO | [§9a–b](../tutorial/level-5-admin-server.md) |
+| 35–55 | Sematkan dashboard; email Langganan & Peringatan | [§10a–b](../tutorial/level-5-admin-server.md) |
 | 55–60 | tanya jawab | |
 
 ### Latihan tambahan

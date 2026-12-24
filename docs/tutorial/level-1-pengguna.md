@@ -209,7 +209,7 @@ Kerjakan di dashboard **Latihan: Dashboard Penjualan (fiktif)**. Jawaban di
 2. Cabang mana penjualannya paling besar?
 3. Kategori apa yang paling besar porsinya?
 4. Saring **Kategori = Kesehatan & Kecantikan**. Berapa kira-kira total penjualannya?
-5. Unduh data chart "Penjualan per cabang" sebagai CSV, lalu buka di Excel.
+5. Unduh data chart "Penjualan per cabang" sebagai CSV (perlu [izin unduh](#mengunduh-perlu-izin)), lalu buka di Excel.
 6. Buka panel Asisten AI (`Ctrl + I`), tanyakan *"penjualan per cabang"*, lalu ekspor tabel jawabannya ke Excel.
 7. Tulis komentar di dashboard latihan yang menyebut rekan Anda dengan `@`. Apa yang terlihat di avatar rekan itu
    setelah komentar disetujui?
@@ -252,3 +252,9 @@ Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
 
 Tekan **Ctrl+K**, ketik `perintah`, lalu pilih yang dibutuhkan. Daftarnya ada di
 [43 · Perintah siap pakai](../43-perintah.md#4-untuk-pengguna-ctrlk).
+
+## Mengunduh perlu izin
+
+Melihat, menyaring, dan berbagi tautan boleh. **Mengunduh** (CSV, Excel, gambar, PDF, PowerPoint) perlu izin:
+menu **Kelola › Izin unduh › Minta izin**, pilih jenisnya, tulis alasan, kirim. Sesudah disetujui, muat ulang halaman.
+Izin ada masa berlakunya. Data yang Anda lihat bisa berbeda dengan rekan: itu aturan hak akses, bukan galat.
