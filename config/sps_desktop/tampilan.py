@@ -71,6 +71,72 @@ def api_terbit():
     return jsonify(hasil)
 
 
+# --- Ambil data ke ALDs -------------------------------------------------------
+MAKS_DAFTAR = 500
+
+
+def _penyambung():
+    """(baris perangkat, akun ALDx) untuk token yang sah, atau None."""
+    from superset import security_manager as sm
+    r = data.pemilik_token(_bearer()) if _bearer() else None
+    user = sm.get_user_by_id(r.user_id) if r else None
+    return (r, user) if user is not None and user.is_active else None
+
+
+@bp.route("/api/data")
+def api_data():
+    """Dataset yang boleh dibaca akun yang dipautkan (nama saja; baris disaring saat diambil)."""
+    from superset import db, security_manager as sm
+    from superset.connectors.sqla.models import SqlaTable
+    from superset.utils.core import override_user
+
+    s = _penyambung()
+    if s is None:
+        return jsonify(error="Sambungan belum disetujui atau sudah dicabut."), 403
+    with override_user(s[1]):
+        g._login_user = s[1]
+        boleh = [{"id": t.id, "nama": t.table_name, "sumber": t.database.database_name}
+                 for t in db.session.query(SqlaTable).order_by(SqlaTable.table_name) if sm.can_access_datasource(t)]
+    return jsonify(data=boleh[:MAKS_DAFTAR], terpotong=len(boleh) > MAKS_DAFTAR)
+
+
+@bp.route("/api/data/<int:dataset_id>")
+def api_ambil(dataset_id: int):
+    """Isi dataset (Parquet) sebagai akun yang dipautkan. Menyalin ke laptop = mengunduh data: perlu izin."""
+    from flask import Response
+    from superset import db
+    from superset.connectors.sqla.models import SqlaTable
+    from superset.utils.core import override_user
+
+    from sps_berkas import paket
+    from sps_izin import data as izin
+
+    s = _penyambung()
+    if s is None:
+        return jsonify(error="Sambungan belum disetujui atau sudah dicabut."), 403
+    r, user = s
+    with override_user(user):
+        g._login_user = user
+        if pesan := izin.tolak("data"):
+            return jsonify(error=pesan), 403
+        t = db.session.get(SqlaTable, dataset_id)
+        if t is None:
+            return jsonify(error="Data tidak ditemukan."), 404
+        maks = int(paket._atur().get("berkas.baris_snapshot") or 0)
+        try:
+            isi, info = paket._salin_data({"uuid": str(t.uuid)}, maks)
+        except (ValueError, TypeError, OverflowError) as exc:          # kolom bertipe campuran dsb.
+            log.warning("ALDs ambil dataset %s: %s", dataset_id, exc)
+            return jsonify(error="Data ini tidak bisa disalin (tipe kolom tidak didukung)."), 400
+        if isi is None:
+            return jsonify(error=f"Data tidak bisa diambil: {info['lewati']}."), 403
+        sps_audit.catat("desktop", "Ambil data ke ALDs", t.table_name,
+                        {"perangkat": r.perangkat, "baris": info["baris"]}, oleh=user.username)
+    return Response(isi, mimetype="application/octet-stream",
+                    headers={"X-ALDs-Baris": str(info["baris"]), "X-ALDs-Terpotong": "1" if info["terpotong"] else "0",
+                             "Cache-Control": "no-store"})
+
+
 # --- Halaman Admin -----------------------------------------------------------
 HALAMAN = """<!doctype html><html lang="id"><meta charset="utf-8"><title>Sambungan ALDs</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">

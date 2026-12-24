@@ -1691,6 +1691,46 @@ def jalankan_semua() -> None:
             return "PERINGATAN: non-Admin bisa melihat semua data: " + ", ".join(x["username"] for x in semua[:5])
         return "Pengguna bersih; tidak ada non-Admin dengan akses semua data"
 
+    @uji("Keamanan", "ALDs ambil data: perlu token, akses dataset, dan izin unduh; RLS berlaku")
+    def _():
+        import io
+        import secrets
+        import pandas as pd
+        from flask import current_app
+        from sps_desktop import data as D
+        from sps_izin import data as I
+        t = ds.get("latihan_penjualan")
+        assert t is not None, "dataset latihan belum ada"
+        nama = "uji-ambil-" + secrets.token_hex(4)
+        akun = sm.add_user(nama, "Uji", "Ambil", f"{nama}@uji.lokal", [sm.find_role("Pengguna")], password=secrets.token_urlsafe(16))
+        pid, kunci = D.daftar_baru({"username": nama, "perangkat": "uji"}, "uji-otomatis")
+        klien = current_app.test_client()
+        try:
+            D.putuskan(pid, "disetujui", "uji", akun.id)
+            kepala = {"Authorization": "Bearer " + D.status(pid, kunci)["token"]}
+            assert klien.get("/desktop/api/data").status_code == 403, "tanpa token diterima"
+            daftar = klien.get("/desktop/api/data", headers=kepala).get_json()["data"]
+            assert any(x["id"] == t.id for x in daftar), "dataset yang boleh dibaca tidak terdaftar"
+            r = klien.get(f"/desktop/api/data/{t.id}", headers=kepala)
+            assert r.status_code == 403 and "izin" in r.get_json()["error"].lower(), f"tanpa izin unduh: {r.status_code}"
+            I.minta(akun.id, "data", "uji otomatis")
+            I.putuskan(I.daftar(akun.id)[0].id, "disetujui", admin, 1)
+            r = klien.get(f"/desktop/api/data/{t.id}", headers=kepala)
+            assert r.status_code == 200, f"{r.status_code} {r.data[:200]}"
+            df = pd.read_parquet(io.BytesIO(r.data))
+            assert len(df) == int(r.headers["X-ALDs-Baris"]) > 0 and "nm_cabang" in df.columns
+            D.putuskan(pid, "dicabut", "uji")
+            assert klien.get(f"/desktop/api/data/{t.id}", headers=kepala).status_code == 403, "token dicabut masih jalan"
+            return f"{len(df)} baris"
+        finally:
+            from flask import g
+            g.pop("_login_user", None)                 # klien uji memakai g yang sama: jangan terbawa ke uji lain
+            db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
+            db.session.execute(I.IZIN.delete().where(I.IZIN.c.user_id == akun.id))
+            akun.roles = []
+            db.session.delete(akun)
+            db.session.commit()
+
     @uji("Keamanan", "izin unduh: ditolak tanpa izin, diberikan Pengatur, berakhir saat dicabut")
     def _():
         import secrets
