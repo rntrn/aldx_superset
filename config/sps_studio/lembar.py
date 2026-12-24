@@ -562,7 +562,7 @@ def ke_superset(t, lembar: Lembar) -> tuple[str, dict]:
             p["orientation"] = "horizontal" if lembar.horizontal else "vertical"
         if len(D) > 1 and tanda in ("batang", "area"):        # warna = dimensi -> bertumpuk
             p["stack"] = "Stack"
-        if lembar.urut and tanda == "batang":
+        if tanda == "batang" and (lembar.urut or kategori):    # bawaan kategori: terbesar dulu, sama dengan pratinjau
             if len(D) > 1:      # ada seri warna: Superset mengurutkan lewat total seri, bukan x_axis_sort
                 p.update(x_axis_sort_series="sum", x_axis_sort_series_ascending=lembar.urut == "naik")
             else:
@@ -687,7 +687,8 @@ def simpan(t, lembar: Lembar, chart_id: int | None = None) -> dict:
         # Superset tidak punya ramalan Holt-Winters: hasil disimpan sebagai dataset di ALDx Engine
         sumber_id, tabel_ramalan = ramalan.siapkan(t, lembar, chart_id)
         from superset.connectors.sqla.models import SqlaTable
-        viz, params = "echarts_timeseries_line", ramalan.params_chart(lembar, db.session.query(SqlaTable).get(sumber_id))
+        params = ramalan.params_chart(lembar, db.session.query(SqlaTable).get(sumber_id))
+        viz = params["viz_type"]
         params["sps_studio_sidik"] = sidik(params)
         catatan = "Ramalan disimpan di ALDx Engine dan diperbarui otomatis tiap hari."
     elif lembar.analitik.get("anomali"):

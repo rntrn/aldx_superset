@@ -329,6 +329,25 @@ def jalankan_semua() -> None:
                     raise RuntimeError(f"urutan batang salah: {arah}")
                 return f"YoY bulan ke-13 = {yoy[12]:.1f}%; batang mendatar: terbesar di atas"
 
+            @uji("Studio", "Chart tersimpan: batang urut terbesar, batang ber-analitik tetap batang")
+            def _():
+                from types import SimpleNamespace
+                from sps_studio import ramalan
+                t, lb = lembar.dari_dict({"dataset_id": P, "tanda": "batang", "kolom": [D("nm_cabang")], "baris": [U("total")]})
+                p = lembar.ke_superset(t, lb)[1]
+                if p.get("x_axis_sort") != "SUM(total)" or p.get("x_axis_sort_asc") is not False:
+                    raise RuntimeError(f"urutan bawaan hilang: {p.get('x_axis_sort')}, {p.get('x_axis_sort_asc')}")
+                lb.analitik = {"rata_rata": True}
+                p = ramalan.params_chart(lb, SimpleNamespace(id=1))
+                if (p["viz_type"], p["seriesType"], p["seriesTypeB"]) != ("mixed_timeseries", "bar", "line"):
+                    raise RuntimeError(f"batang ber-analitik menjadi {p['viz_type']}")
+                if p["adhoc_filters"][0]["comparator"] != ["SUM(total)"] or p["adhoc_filters_b"][0]["operator"] != "NOT IN":
+                    raise RuntimeError("seri batang/garis tidak terpisah")
+                lb.tanda = "garis"
+                if ramalan.params_chart(lb, SimpleNamespace(id=1))["viz_type"] != "echarts_timeseries_line":
+                    raise RuntimeError("lembar garis berubah jenis")
+                return "batang terurut; batang + garis analitik"
+
             @uji("Studio", "Jelaskan perubahan & analitik per Warna")
             def _():
                 from sps_ai import alat
@@ -1710,6 +1729,7 @@ def jalankan_semua() -> None:
             kepala = {"Authorization": "Bearer " + D.status(pid, kunci)["token"]}
             assert klien.get("/desktop/api/data").status_code == 403, "tanpa token diterima"
             daftar = klien.get("/desktop/api/data", headers=kepala).get_json()["data"]
+            assert not [x for x in daftar if x["nama"].startswith("ramalan__")], "dataset bantu ramalan ikut ditawarkan"
             assert any(x["id"] == t.id for x in daftar), "dataset yang boleh dibaca tidak terdaftar"
             r = klien.get(f"/desktop/api/data/{t.id}", headers=kepala)
             assert r.status_code == 403 and "izin" in r.get_json()["error"].lower(), f"tanpa izin unduh: {r.status_code}"
