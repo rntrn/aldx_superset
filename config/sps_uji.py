@@ -338,15 +338,19 @@ def jalankan_semua() -> None:
                 if p.get("x_axis_sort") != "SUM(total)" or p.get("x_axis_sort_asc") is not False:
                     raise RuntimeError(f"urutan bawaan hilang: {p.get('x_axis_sort')}, {p.get('x_axis_sort_asc')}")
                 lb.analitik = {"rata_rata": True}
-                p = ramalan.params_chart(lb, SimpleNamespace(id=1))
+                p = ramalan.params_chart(lb, SimpleNamespace(id=1), ["SUM(total)", "Rata-rata SUM(total)"])
                 if (p["viz_type"], p["seriesType"], p["seriesTypeB"]) != ("mixed_timeseries", "bar", "line"):
                     raise RuntimeError(f"batang ber-analitik menjadi {p['viz_type']}")
-                if p["adhoc_filters"][0]["comparator"] != ["SUM(total)"] or p["adhoc_filters_b"][0]["operator"] != "NOT IN":
+                if ([m["label"] for m in p["metrics"]], [m["label"] for m in p["metrics_b"]], p["groupby"]) != (
+                        ["SUM(total)"], ["Rata-rata SUM(total)"], []):
                     raise RuntimeError("seri batang/garis tidak terpisah")
                 lb.tanda = "garis"
                 if ramalan.params_chart(lb, SimpleNamespace(id=1))["viz_type"] != "echarts_timeseries_line":
                     raise RuntimeError("lembar garis berubah jenis")
-                return "batang terurut; batang + garis analitik"
+                import glob
+                if not any('G:" M"' in open(f, encoding="utf-8").read() for f in glob.glob("/app/superset/static/assets/*.entry.js")):
+                    raise RuntimeError("formatter angka Indonesia belum terpasang (docker compose build superset)")
+                return "batang terurut; batang + garis analitik; angka 1,5 M"
 
             @uji("Studio", "Jelaskan perubahan & analitik per Warna")
             def _():

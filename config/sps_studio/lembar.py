@@ -685,9 +685,9 @@ def simpan(t, lembar: Lembar, chart_id: int | None = None) -> dict:
         catatan = "Analitik per Warna hanya tampil di Studio; chart tersimpan berisi data aslinya."
     elif lembar.pakai_analitik and any(lembar.analitik.get(k) not in (0, False, None) for k in ANALITIK_SERI):
         # Superset tidak punya ramalan Holt-Winters: hasil disimpan sebagai dataset di ALDx Engine
-        sumber_id, tabel_ramalan = ramalan.siapkan(t, lembar, chart_id)
+        sumber_id, tabel_ramalan, seri = ramalan.siapkan(t, lembar, chart_id)
         from superset.connectors.sqla.models import SqlaTable
-        params = ramalan.params_chart(lembar, db.session.query(SqlaTable).get(sumber_id))
+        params = ramalan.params_chart(lembar, db.session.query(SqlaTable).get(sumber_id), seri)
         viz = params["viz_type"]
         params["sps_studio_sidik"] = sidik(params)
         catatan = "Ramalan disimpan di ALDx Engine dan diperbarui otomatis tiap hari."
