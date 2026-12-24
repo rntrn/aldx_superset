@@ -117,7 +117,7 @@ Setelah instalasi/upgrade, jalankan `scripts\uji.ps1` lalu skenario bertanda **a
 | E07 | 2 Analis | Tinggi | Ramalan mengikuti lingkup akses | Akun uji cabang: scripts\data-latihan.ps1 -AkunUji (latihan.bandung, latihan.jakarta) | Akun A menyimpan ramalan; akun B membuka chart yang sama | Akun B tidak melihat angka milik lingkup akun A |
 | E10 | 2 Analis | Sedang | Analitik per Warna | latihan_penjualan | Garis periode × total, saluran ke Warna → centang Garis tren & Ramalan → Simpan baru | Tiap saluran punya garis tren & ramalan; seri tidak bertumpuk; simpan memberi catatan 'hanya tampil di Studio' |
 
-## F. Data, hak akses & ekstrak (Level 3)
+## F. Data, hak akses & ekstrak (Level 4)
 
 | ID | Level | Prioritas | Skenario | Prasyarat | Langkah | Hasil diharapkan |
 |---|---|---|---|---|---|---|
@@ -143,7 +143,7 @@ Setelah instalasi/upgrade, jalankan `scripts\uji.ps1` lalu skenario bertanda **a
 | F19 | 3 Admin data | Sedang | SAP HANA opsional | Image tanpa hdbcli-*.whl di docker\wheels | Hubungkan data → lihat kartu SAP HANA, arahkan kursor; jalankan scripts\uji.ps1 | Kartu SAP HANA nonaktif dengan petunjuk unduh driver SAP; uji 'driver database & berkas terpasang' LULUS dengan catatan 'opsional belum dipasang: SAP HANA'. Setelah hdbcli ditaruh & init.ps1: kartu aktif |
 | F25 | 3 Admin data | Sedang | Jejak data (lineage) | A10; akun Analis dengan akses terbatas | Data → Jejak data → pilih latihan_penjualan → arahkan kursor ke sebuah dashboard → klik sebuah chart; ulangi sebagai Analis | Empat kolom Sumber/Dataset/Chart/Dashboard terisi; chart pemakai tersorot; klik membuka chart; Analis hanya melihat dataset & chart yang boleh ia akses |
 
-## G. Pusat Kendali (Level 4)
+## G. Pusat Kendali (Level 5)
 
 | ID | Level | Prioritas | Skenario | Prasyarat | Langkah | Hasil diharapkan |
 |---|---|---|---|---|---|---|

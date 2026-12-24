@@ -341,7 +341,7 @@ tercatat di log (mode uji). Data diambil **sebagai pemilik laporan**: jangan kir
 
 Kunci jawaban: [bahan ajar Level 2](../bahan-ajar/level-2-analis.md#kunci-jawaban); latihan **T1–T11**: [kunci tambahan](../bahan-ajar/level-2-analis.md#kunci-jawaban-tambahan).
 
-Lanjut ke [Level 3 · Admin data](level-3-admin-data.md).
+Lanjut ke [Level 4 · Admin data](level-4-admin-data.md).
 
 ## Fitur baru: Bagikan dan Lab ML
 
@@ -384,3 +384,13 @@ Buka **Buat › Lab ML › Kanvas alur**. Biarkan jumlah baris 10.000.
 4. Kelompok kecil beranggota beberapa baris dengan `selisih_dpp` puluhan miliar.
 5. Susunan kotak dan pengaturannya kembali sama.
 6. Jumlah baris hasil sama dengan jumlah baris `rekon_ppn` (±1,4 juta); sekitar 2% bertanda `ya`.
+
+## Menyusun di laptop dengan ALDs
+
+1. Di ALDs: menu pengguna › **Server ALDx…**, isi alamat server, **Ajukan sinkronisasi**; tunggu Admin menyetujui.
+2. **+ Data** untuk berkas di laptop (coba [`contoh-target-cabang.csv`](../bahan-ajar/berkas/contoh-target-cabang.csv)),
+   atau **Dari ALDx** untuk data server (perlu izin unduh Data).
+3. Susun chart dan dashboard, lalu **Terbitkan** › Tujuan **Unggah**.
+4. Minta Pengatur Data membagikan datanya agar rekan bisa melihat.
+
+Proyek yang memakai data dari ALDx tidak bisa diekspor ke berkas di laptop.

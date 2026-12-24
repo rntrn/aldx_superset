@@ -1,11 +1,11 @@
-# Modul Level 4 · Admin Server
+# Modul Level 5 · Admin Server
 
 | Identitas | |
 |---|---|
 | Peserta | tim TI pengelola server |
 | Durasi | 2 sesi × 150 menit |
 | Prasyarat | Level 1–3; Windows, PowerShell, konsep Docker dasar |
-| Bahan peserta | [tutorial Level 4](../tutorial/level-4-admin-server.md), dokumen 09, 11, 14, 15, 16, 18, **19 (runbook)** |
+| Bahan peserta | [tutorial Level 5](../tutorial/level-5-admin-server.md), dokumen 09, 11, 14, 15, 16, 18, **19 (runbook)** |
 | Lingkungan | **server/VM uji** per kelompok (4 CPU / 8 GB, Docker Desktop terpasang) |
 
 ## Tujuan pembelajaran
@@ -36,7 +36,7 @@
 | Menit | Kegiatan | Rujukan |
 |---|---|---|
 | 0–30 | Sizing & auto-tuning: membaca tabel, kapan menambah node | [15](../15-sizing.md) |
-| 30–60 | Cadangan, pemulihan, Task Scheduler | [tutorial §8](../tutorial/level-4-admin-server.md#8-cadangan--pemulihan) |
+| 30–60 | Cadangan, pemulihan, Task Scheduler | [tutorial §8](../tutorial/level-5-admin-server.md#8-cadangan--pemulihan) |
 | 60–90 | Upgrade/downgrade: simulasi naik patch Redis & ClickHouse | [16](../16-upgrade-downgrade.md) |
 | 90–120 | Simulasi gangguan: engine mati, disk penuh, password sumber berubah; Identitas & Tema | [19 §4](../19-runbook-faq-admin.md#4-mencari-penyebab-gangguan-pohon-keputusan) |
 | 120–140 | Latihan 4–6 | – |
@@ -98,10 +98,10 @@
 
 | Menit | Kegiatan | Tutorial |
 |---|---|---|
-| 0–15 | Asisten AI: model, cadangan otomatis, batas pemakaian, keamanan | [§4c](../tutorial/level-4-admin-server.md) |
-| 15–25 | Kesehatan kueri: p95, chart lambat, saran | [§6a](../tutorial/level-4-admin-server.md) |
-| 25–35 | Memperbarui ALDx (installer di atas instalasi lama), rilis tetap `v<VERSI>` & sidik SHA-256; SSO | [§9a–b](../tutorial/level-4-admin-server.md) |
-| 35–55 | Sematkan dashboard; email Langganan & Peringatan | [§10a–b](../tutorial/level-4-admin-server.md) |
+| 0–15 | Asisten AI: model, cadangan otomatis, batas pemakaian, keamanan | [§4c](../tutorial/level-5-admin-server.md) |
+| 15–25 | Kesehatan kueri: p95, chart lambat, saran | [§6a](../tutorial/level-5-admin-server.md) |
+| 25–35 | Memperbarui ALDx (installer di atas instalasi lama), rilis tetap `v<VERSI>` & sidik SHA-256; SSO | [§9a–b](../tutorial/level-5-admin-server.md) |
+| 35–55 | Sematkan dashboard; email Langganan & Peringatan | [§10a–b](../tutorial/level-5-admin-server.md) |
 | 55–60 | tanya jawab | |
 
 ### Latihan tambahan

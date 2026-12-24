@@ -55,9 +55,9 @@ def _dokumen_teknis() -> list[Path]:
 
 def daftar_berkas() -> list[Berkas]:
     tutorial = [DOCS / "tutorial" / f for f in ("README.md", "level-1-pengguna.md", "level-2-analis.md",
-                                                "level-3-admin-data.md", "level-4-admin-server.md")]
+                                                "level-3-pengatur-data.md", "level-4-admin-data.md", "level-5-admin-server.md")]
     ajar = [DOCS / "bahan-ajar" / f for f in ("README.md", "alur-pelatihan.md", "skenario-pelatihan.md", "level-1-pengguna.md", "level-2-analis.md",
-                                              "level-3-admin-data.md", "level-4-admin-server.md",
+                                              "level-3-pengatur-data.md", "level-4-admin-data.md", "level-5-admin-server.md",
                                               "modul-runbook-admin.md")]
     hasil = [Berkas(f"dokumen/{p.stem}.pdf", _judul(p), (p,), "dokumen") for p in _dokumen_teknis()]
     hasil += [
@@ -67,9 +67,9 @@ def daftar_berkas() -> list[Berkas]:
                "hak akses, identitas, Pusat Kendali, Studio, ALDx Engine, akun, sizing, upgrade, installer, runbook, "
                "Asisten AI, berkas & filter global, keamanan, versi."),
         Berkas("tutorial-semua-level.pdf", "Tutorial Semua Level", tuple(tutorial), "tutorial",
-               "Tutorial bergambar Level 1 Pengguna sampai Level 4 Admin server."),
+               "Tutorial bergambar Level 1 Pengguna sampai Level 5 Admin server."),
         Berkas("bahan-ajar-lengkap.pdf", "Bahan Ajar Lengkap", tuple(ajar), "bahan-ajar",
-               "Alur pelatihan, modul pengajar Level 1–4 dan modul runbook admin: rencana sesi, latihan, kunci jawaban, kuis."),
+               "Alur pelatihan, modul pengajar Level 1–5 dan modul runbook admin: rencana sesi, latihan, kunci jawaban, kuis."),
         Berkas("pengujian-uat.pdf", "Pengujian & UAT",
                (DOCS / "pengujian" / "README.md", DOCS / "pengujian" / "skenario-uji.md"), "uji",
                "Uji otomatis, uji asap, dan seluruh skenario UAT (isian di lembar-uji.xlsx)."),
@@ -82,7 +82,7 @@ def daftar_berkas() -> list[Berkas]:
         Berkas("sebar/1-rute-pemakaian.pdf", "Rute Pemakaian ALDx", (d["37"],), "sebar"),
         Berkas("sebar/2-panduan-pengguna.pdf", "Panduan Pengguna", (d["37"], tutorial[1], tutorial[2]), "sebar",
                "Rute pemakaian serta tutorial membaca dan membuat dashboard."),
-        Berkas("sebar/3-panduan-installer.pdf", "Panduan Pasang & Rawat", (AKAR / "CARA-PASANG.md", d["18"], d["29"], tutorial[4], d["04"]),
+        Berkas("sebar/3-panduan-installer.pdf", "Panduan Pasang & Rawat", (AKAR / "CARA-PASANG.md", d["18"], d["29"], tutorial[5], d["04"]),
                "sebar", "Memasang, memperbarui, menyetel, dan mengatasi masalah."),
         Berkas("sebar/4-panduan-programmer.pdf", "Panduan Programmer", (d["39"], d["01"], d["35"], d["38"]), "sebar",
                "Susunan sistem, siklus kerja, dan pekerjaan yang masih terbuka."),

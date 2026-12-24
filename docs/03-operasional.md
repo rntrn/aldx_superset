@@ -81,4 +81,4 @@ powershell -ExecutionPolicy Bypass -File scripts\cadangkan.ps1           # metad
 powershell -ExecutionPolicy Bypass -File scripts\cadangkan.ps1 -Engine   # + ALDx Engine
 ```
 Berkas di `backup\` (lihat `backup\README.md`). Simpan juga **`.env`**: tanpa `SUPERSET_SECRET_KEY`
-yang sama, password koneksi yang tersimpan tidak bisa dibuka. Jadwal otomatis: [tutorial Level 4 §8](tutorial/level-4-admin-server.md#8-cadangan--pemulihan).
+yang sama, password koneksi yang tersimpan tidak bisa dibuka. Jadwal otomatis: [tutorial Level 5 §8](tutorial/level-5-admin-server.md#8-cadangan--pemulihan).

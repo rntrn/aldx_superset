@@ -1,4 +1,4 @@
-# Level 4 · Admin Server: Memasang, Memantau, Merawat
+# Level 5 · Admin Server: Memasang, Memantau, Merawat
 
 **Untuk:** tim TI pengelola server · **Waktu:** ± 4 jam · **Prasyarat:** Level 1–3, terbiasa
 membuka PowerShell · **Izin:** role Admin + akses ke komputer server
@@ -136,7 +136,7 @@ API key disamarkan bila muncul di jawaban, maksimal 12 objek baru per pertanyaan
 Matriks **role × kemampuan** (lihat dashboard, unduh, buat chart, kelola dataset, SQL Lab, upload, Asisten AI).
 Centang/hapus centang langsung berlaku. Peran ALDx (lihat [45](../45-izin-unduh-dan-peran.md)) tidak diubah di sini.
 
-Hak akses **data** (baris mana yang terlihat) diatur terpisah lewat RLS (Level 3).
+Hak akses **data** (baris mana yang terlihat) diatur terpisah lewat RLS (Level 4).
 
 ### Pengguna & role
 
@@ -314,7 +314,7 @@ dengan syarat yang pasti terpenuhi dan jadwal tiap menit, pastikan email tiba, l
 - **T7.** Unduh `ALDx-Setup.exe` dan `ALDx-SHA256.txt` dari rilis `v2026.11.14`. Cocokkan sidiknya dengan `Get-FileHash`. Lalu klik
     nomor versi di bawah Beranda: rilis mana yang terbuka, dan commit apa yang tertulis di catatannya?
 
-Kunci jawaban: [bahan ajar Level 4](../bahan-ajar/level-4-admin-server.md#kunci-jawaban); latihan **T1–T7**: [kunci tambahan](../bahan-ajar/level-4-admin-server.md#kunci-jawaban-tambahan).
+Kunci jawaban: [bahan ajar Level 5](../bahan-ajar/level-5-admin-server.md#kunci-jawaban); latihan **T1–T7**: [kunci tambahan](../bahan-ajar/level-5-admin-server.md#kunci-jawaban-tambahan).
 
 ## Fitur baru: pengaturan server
 
@@ -332,3 +332,11 @@ Wadah baru `sps_ml` (tanpa jaringan) dibuat oleh `docker compose up -d`. Lengkap
 
 Status, cadangan, pengguna, dan pembaruan bisa dijalankan dengan satu perintah dari folder ALDx. Ikuti
 tutorialnya di [43 · Perintah siap pakai](../43-perintah.md).
+
+## Sambungan ALDs, Pengatur Data, dan gangguan gateway
+
+- **Kelola › Sambungan ALDs**: setujui hanya permintaan yang Anda kenal; pilih akun ALDx yang benar.
+- **Kelola › Izin unduh** (bagian bawah): tunjuk minimal dua Pengatur Data.
+- Halaman **502** padahal semua layanan sehat (biasanya sesudah mulai ulang): muat ulang gateway dengan
+  `docker exec sps_gateway nginx -s reload`.
+- Kantor tanpa Docker: [46 · Pasang tanpa Docker](../46-pasang-tanpa-docker.md).

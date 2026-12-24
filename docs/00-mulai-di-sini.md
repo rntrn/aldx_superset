@@ -3,6 +3,18 @@
 Peta dokumentasi **ALDx** (berbasis Apache Superset). Pilih sesuai peran Anda.
 Semua dokumen juga tersedia sebagai **PDF** di folder [`pdf/`](pdf/).
 
+## Urut menurut level akses
+
+| Level | Peran di ALDx | Tutorial | Modul ajar | Rujukan |
+|---|---|---|---|---|
+| 1 | Pengguna | [Level 1](tutorial/level-1-pengguna.md) | [ajar 1](bahan-ajar/level-1-pengguna.md) | [40](40-tutorial-bergambar.md), [37](37-rute-pemakaian.md) |
+| 2 | Analis | [Level 2](tutorial/level-2-analis.md) | [ajar 2](bahan-ajar/level-2-analis.md) | [12](12-studio-visual.md), [21](21-kueri-visual-dan-alur-menu.md), [44](44-sambungan-alds.md) |
+| 3 | Pengatur Data | [Level 3](tutorial/level-3-pengatur-data.md) | [ajar 3](bahan-ajar/level-3-pengatur-data.md) | [45](45-izin-unduh-dan-peran.md), [08](08-hak-akses-data.md) |
+| 4 | Penyusun Data, Admin | [Level 4](tutorial/level-4-admin-data.md) | [ajar 4](bahan-ajar/level-4-admin-data.md) | [06](06-sumber-data.md), [13](13-sps-engine-ekstrak.md) |
+| 5 | Admin server, Superadmin | [Level 5](tutorial/level-5-admin-server.md) | [ajar 5](bahan-ajar/level-5-admin-server.md) | [02](02-instalasi.md), [46](46-pasang-tanpa-docker.md), [03](03-operasional.md) |
+
+Lintas level: [skenario pelatihan](bahan-ajar/skenario-pelatihan.md) · [presentasi](bahan-ajar/presentasi/ALDx-presentasi.pptx).
+
 ## Saya pengguna
 
 | Ingin | Baca |
@@ -28,7 +40,7 @@ Semua dokumen juga tersedia sebagai **PDF** di folder [`pdf/`](pdf/).
 
 | Ingin | Baca |
 |---|---|
-| Tutorial dataset, hak akses, ekstrak, upload | [tutorial/level-3-admin-data.md](tutorial/level-3-admin-data.md) |
+| Tutorial dataset, hak akses, ekstrak, upload | [tutorial/level-4-admin-data.md](tutorial/level-4-admin-data.md) |
 | **Menghubungkan database, data warehouse, Access/Excel** | [06-sumber-data.md](06-sumber-data.md) |
 | Aturan hak akses data (RLS) | [08-hak-akses-data.md](08-hak-akses-data.md) |
 | ALDx Engine & ekstrak | [13-sps-engine-ekstrak.md](13-sps-engine-ekstrak.md) |
@@ -42,7 +54,7 @@ Semua dokumen juga tersedia sebagai **PDF** di folder [`pdf/`](pdf/).
 | **Memasang** — pengguna awam | [CARA-PASANG.md](../CARA-PASANG.md) (satu halaman) |
 | **Memasang** — rinci (PASANG.cmd; akun lokal atau LDAP) | [18-installer.md](18-installer.md), [02-instalasi.md](02-instalasi.md) |
 | Memahami susunan sistem | [01-arsitektur.md](01-arsitektur.md) |
-| Tutorial pengelolaan server | [tutorial/level-4-admin-server.md](tutorial/level-4-admin-server.md) |
+| Tutorial pengelolaan server | [tutorial/level-5-admin-server.md](tutorial/level-5-admin-server.md) |
 | Akun, password ada di mana, cara masuk tiap container | [14-akun-dan-akses.md](14-akun-dan-akses.md) |
 | Menentukan CPU/RAM/disk | [15-sizing.md](15-sizing.md) |
 | Upgrade / downgrade komponen | [16-upgrade-downgrade.md](16-upgrade-downgrade.md) |

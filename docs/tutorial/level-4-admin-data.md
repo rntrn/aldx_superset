@@ -1,4 +1,4 @@
-# Level 3 · Admin Data: Dataset, Hak Akses, Ekstrak & Upload
+# Level 4 · Admin Data: Dataset, Hak Akses, Ekstrak & Upload
 
 **Untuk:** pengelola data unit · **Waktu:** ± 3 jam · **Prasyarat:** Level 1–2 ·
 **Izin:** role Admin, atau role dengan kemampuan *Kelola dataset* + *SQL Lab*
@@ -263,7 +263,7 @@ berbingkai jingga. Dataset yang membaca sumber langsung berlabel *Data langsung*
 ### 6d. Riwayat kueri
 
 **Kelola › Riwayat kueri** menampilkan kueri SQL Lab (siapa, kapan, status, lama). Pakai untuk menemukan kueri yang gagal atau
-lambat dari analis. Untuk chart & dashboard (bukan SQL Lab) yang lambat, pakai **Kesehatan kueri** (Level 4).
+lambat dari analis. Untuk chart & dashboard (bukan SQL Lab) yang lambat, pakai **Kesehatan kueri** (Level 5).
 
 ## 7. Daftar periksa sebelum dataset dipakai pengguna
 
@@ -298,9 +298,9 @@ lambat dari analis. Untuk chart & dashboard (bukan SQL Lab) yang lambat, pakai *
     terjadi dengan tabel pelanggan? Login akun *Cabang Bandung*: apa yang terlihat di dataset hasil?
 - **T4.** Jalankan satu `SELECT` di SQL Lab, lalu cari kueri itu di **Riwayat kueri**.
 
-Kunci jawaban: [bahan ajar Level 3](../bahan-ajar/level-3-admin-data.md#kunci-jawaban); latihan **T1–T4**: [kunci tambahan](../bahan-ajar/level-3-admin-data.md#kunci-jawaban-tambahan).
+Kunci jawaban: [bahan ajar Level 4](../bahan-ajar/level-4-admin-data.md#kunci-jawaban); latihan **T1–T4**: [kunci tambahan](../bahan-ajar/level-4-admin-data.md#kunci-jawaban-tambahan).
 
-Lanjut ke [Level 4 · Admin server](level-4-admin-server.md).
+Lanjut ke [Level 5 · Admin server](level-5-admin-server.md).
 
 ## Fitur baru yang menyentuh data
 
@@ -309,3 +309,9 @@ Lanjut ke [Level 4 · Admin server](level-4-admin-server.md).
 - **Lab ML** membaca dataset sesuai hak pengguna (maksimal 20.000 baris).
 
 Lengkapnya: [modul 41](../41-berbagi-portal-login-ml.md).
+
+## Mengubah atau menghapus koneksi
+
+**Data › Hubungkan data › Koneksi tersimpan**: **Ubah** membuka formulir yang sama dengan saat menambah (password boleh
+dikosongkan bila alamat tidak berubah), **Hapus** perlu ditekan dua kali dan ditolak selama masih ada dataset.
+*ALDx Engine* bawaan aplikasi tidak bisa diubah.

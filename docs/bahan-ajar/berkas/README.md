@@ -4,9 +4,11 @@ Berkas contoh untuk latihan impor dan untuk mencoba ALDx setelah instalasi. Semu
 
 | Berkas | Isi | Ukuran | Dipakai di |
 |---|---|---|---|
-| `contoh-target-toko.xlsx` | target penjualan PT Contoh Sejahtera (2 lembar) | 7 KB | Level 3, latihan 1 |
+| `contoh-target-cabang.csv` | target bulanan per cabang 2025 (72 baris) | 2 KB | Level 2, skenario ALDs |
+| `contoh-gaji-fiktif.csv` | 60 pegawai rekaan dengan gaji rekaan, untuk latihan hak akses | 3 KB | Level 3 |
+| `contoh-target-toko.xlsx` | target penjualan PT Contoh Sejahtera (2 lembar) | 7 KB | Level 4, latihan 1 |
 | `contoh-penerbangan-kecil.xlsx` | data penerbangan, 6 lembar, 1.000 tiket | 0,1 MB | coba cepat, Level 1–2 |
-| `contoh-penerbangan-sedang.xlsx` | data penerbangan, 6 lembar, 150.000 tiket | 8,7 MB | Level 3, Kueri Visual, filter dashboard |
+| `contoh-penerbangan-sedang.xlsx` | data penerbangan, 6 lembar, 150.000 tiket | 8,7 MB | Level 4, Kueri Visual, filter dashboard |
 | `contoh-penerbangan-besar.xlsx` | data penerbangan, 6 lembar, 1.000.000 tiket | 58 MB | demo kemampuan, ekstrak, uji beban |
 
 Berkas **besar tidak disertakan** (terlalu besar untuk dibagikan). Buat sendiri dalam beberapa menit:
@@ -184,4 +186,4 @@ Resep:
 - **Ubah pola**: `LEBARAN`, `INSIDEN`, `_bobot_tanggal()`.
 
 Setiap perubahan generator mengubah angka kunci: buat ulang berkas kecil & sedang, lalu perbarui tabel di atas dan
-kunci jawaban di [level-3-admin-data.md](../level-3-admin-data.md).
+kunci jawaban di [level-4-admin-data.md](../level-4-admin-data.md).

@@ -8,23 +8,37 @@ Peserta belajar dari [tutorial](../tutorial/README.md); pengajar memakai modul d
 |---|---|---|---|
 | [Level 1 · Pengguna](level-1-pengguna.md) | semua pengguna | 1 × 90 menit (+15 modul tambahan) | 30 |
 | [Level 2 · Analis](level-2-analis.md) | pembuat laporan | 2 × 120 menit (+60 sesi tambahan) | 20 |
-| [Level 3 · Admin data](level-3-admin-data.md) | pengelola data | 2 × 120 menit (+45 sesi tambahan) | 12 |
-| [Level 4 · Admin server](level-4-admin-server.md) | tim TI | 2 × 150 menit (+60 sesi tambahan) | 8 |
+| [Level 3 · Pengatur Data](level-3-pengatur-data.md) | petugas hak akses data | 1 × 90 menit | 10 |
+| [Level 4 · Admin data](level-4-admin-data.md) | pengelola data | 2 × 120 menit (+45 sesi tambahan) | 12 |
+| [Level 5 · Admin server](level-5-admin-server.md) | tim TI | 2 × 150 menit (+60 sesi tambahan) | 8 |
 | [Skenario lintas peran & ALDs](skenario-pelatihan.md) | campuran: pengguna, analis, Pengatur Data, Admin | ±3 jam | 16 |
 | [Modul khusus · Runbook admin](modul-runbook-admin.md) | admin server & petugas jaga | 1 × 150 menit | 8 |
 
 Setiap modul berisi: tujuan pembelajaran, persiapan, rencana sesi per menit, poin penyampaian,
 demo, latihan dengan **kunci jawaban**, kuis dengan kunci, dan daftar periksa kompetensi.
-Presentasi terbaru (peran, izin unduh, ALDs; bisa disunting): [`presentasi/ALDx-presentasi.pptx`](presentasi/ALDx-presentasi.pptx).
+Presentasi terbaru (urut per level, bisa disunting): [`presentasi/ALDx-presentasi.pptx`](presentasi/ALDx-presentasi.pptx).
 Presentasi pendukung lama: deck **"ALDx: Sosialisasi"** (versi PDF: [`../pdf/presentasi-sosialisasi.pdf`](../pdf/presentasi-sosialisasi.pdf)).
 Semua modul juga tersedia sebagai PDF siap cetak di [`../pdf/`](../pdf/).
+
+## Akun dan contoh data per level
+
+`scripts\data-latihan.ps1 -AkunUji` membuat akun latihan (sandi acak, dicetak sekali; hapus sesudah kelas).
+
+| Level | Akun latihan | Peran | Contoh data |
+|---|---|---|---|
+| 1 Pengguna | `latih_pengguna` | Pengguna | dashboard *Latihan*, `latihan_penjualan` |
+| 2 Analis | `latih_analis` | + Analis | `latihan_penjualan_harian`, [`contoh-target-cabang.csv`](berkas/contoh-target-cabang.csv) |
+| 3 Pengatur Data | `latih_pengatur` | + Pengatur Data | [`contoh-gaji-fiktif.csv`](berkas/contoh-gaji-fiktif.csv) (data "sensitif" fiktif) |
+| 4 Admin data | `latih_data` | + Penyusun Data | koneksi *Contoh sumber*, [`contoh-target-toko.xlsx`](berkas/contoh-target-toko.xlsx), set penerbangan |
+| 5 Admin server | dibuat manual di server uji | Admin | set penerbangan besar (uji beban, cadangan) |
+| RLS | `latihan.bandung`, `latihan.jakarta` | Pengguna + Latihan Cabang | tiga dataset latihan ber-RLS |
 
 ## Persiapan umum (H-3)
 
 | Siapa | Apa |
 |---|---|
 | Admin server | jalankan `scripts\data-latihan.ps1` dan `scripts\uji.ps1` (semua LULUS) |
-| Admin server | buat akun/role peserta (tanpa LDAP: Settings → List Users → +): Level 1 → Pengguna; Level 2 → + Analis; Level 3 → + Penyusun Data (kelas latihan saja); Level 4 → server uji terpisah |
+| Admin server | buat akun/role peserta (tanpa LDAP: Settings → List Users → +): Level 1 → Pengguna; Level 2 → + Analis; Level 3 → + Pengatur Data (ditunjuk Admin); Level 4 → + Penyusun Data (kelas latihan saja); Level 5 → server uji terpisah |
 | Pengajar | coba seluruh latihan di modul dengan akun peserta |
 | Pengajar | siapkan proyektor; buka dashboard latihan & Studio di tab terpisah |
 | Panitia | pastikan semua komputer peserta bisa membuka alamat aplikasi (jaringan kantor/VPN) |

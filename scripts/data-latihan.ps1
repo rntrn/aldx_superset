@@ -19,7 +19,8 @@
     10 = +-23 juta baris (butuh RAM & disk engine lebih besar; untuk demo kecepatan).
 
 .PARAMETER AkunUji
-    Hanya membuat akun uji per cabang (latihan.bandung, latihan.jakarta) untuk latihan RLS.
+    Hanya membuat akun uji: per level (latih_pengguna, latih_analis, latih_pengatur, latih_data) dan per cabang
+    (latihan.bandung, latihan.jakarta) untuk latihan RLS.
     Sandi ACAK dicetak sekali; hapus akun setelah latihan.
 
 .PARAMETER TambahTransaksi

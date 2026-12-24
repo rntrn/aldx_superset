@@ -1,7 +1,7 @@
 # 06 · Sumber Data: Database, Data Warehouse & Berkas
 
 Cara termudah: **Data → Hubungkan data** (wizard 4 langkah, khusus Admin).
-Tutorial bergambar: [tutorial Level 3 §1](tutorial/level-3-admin-data.md#1-menghubungkan-sumber-data-wizard-hubungkan-data).
+Tutorial bergambar: [tutorial Level 4 §1](tutorial/level-4-admin-data.md#1-menghubungkan-sumber-data-wizard-hubungkan-data).
 
 ```
 1 Pilih sumber ─► 2 Isi detail ─► 3 Uji koneksi ─► 4 Simpan

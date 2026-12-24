@@ -252,3 +252,9 @@ Langkah lengkap: [modul 41](../41-berbagi-portal-login-ml.md).
 
 Tekan **Ctrl+K**, ketik `perintah`, lalu pilih yang dibutuhkan. Daftarnya ada di
 [43 · Perintah siap pakai](../43-perintah.md#4-untuk-pengguna-ctrlk).
+
+## Mengunduh perlu izin
+
+Melihat, menyaring, dan berbagi tautan boleh. **Mengunduh** (CSV, Excel, gambar, PDF, PowerPoint) perlu izin:
+menu **Kelola › Izin unduh › Minta izin**, pilih jenisnya, tulis alasan, kirim. Sesudah disetujui, muat ulang halaman.
+Izin ada masa berlakunya. Data yang Anda lihat bisa berbeda dengan rekan: itu aturan hak akses, bukan galat.
