@@ -78,14 +78,13 @@ HALAMAN = """<!doctype html><html lang="id"><meta charset="utf-8"><title>Sambung
 td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}form{display:inline}
 small{display:block;color:#555}.awas{color:#9a3412}.gulir{overflow-x:auto}</style>
 <h2>Sambungan ALDs</h2>
-<p>Setujui hanya permintaan yang Anda kenal. Unggahan berjalan dengan hak akses pengguna ALDx yang dipilih.</p>
+<p>Setujui hanya permintaan yang Anda kenal. Menyetujui berarti akun itu boleh mengunggah data, chart, dan dashboard dari ALDs (peran <b>ALDs</b>). Data unggahan hanya terlihat pengunggah dan Admin.</p>
 <div class="gulir"><table><tr><th>Diminta</th><th>Pengguna ALDs (isian sendiri)</th><th>Komputer</th><th>Status</th><th>Akun ALDx yang mirip</th><th>Tindakan</th></tr>
 {% for r in baris %}<tr><td>{{ r.dibuat.strftime("%d-%m-%Y %H:%M") }}<br>{{ r.alamat }}</td>
 <td><b>{{ r.username }}</b><br>{{ r.nama }} {{ r.surel }}</td><td>{{ r.perangkat }}</td>
 <td>{{ r.status }}{% if r.user_id %} → {{ nama_user.get(r.user_id, "?") }}{% endif %}</td>
 <td>{% if r.status != "disetujui" %}{% for skor, u, alasan in saran[r.id] %}<div><b>{{ u.username }}</b> ({{ peran[u.id] }})
-<small>{{ alasan }}{% if tersambung.get(u.id) %}; sudah punya {{ tersambung[u.id] }} komputer tersambung{% endif %}</small>
-{% if u.id not in bisa_unggah %}<small class="awas">peran ini belum boleh mengunggah data</small>{% endif %}</div>
+<small>{{ alasan }}{% if tersambung.get(u.id) %}; sudah punya {{ tersambung[u.id] }} komputer tersambung{% endif %}</small></div>
 {% else %}<span class="awas">Tidak ada yang mirip. Bila orangnya benar pegawai, buat akunnya dulu di Kelola › Pengguna.</span>
 {% endfor %}{% endif %}</td><td>
 <form method="post" action="/desktop/tindakan"><input type="hidden" name="csrf_token" value="{{ csrf }}">
@@ -120,8 +119,7 @@ def beranda():
     return render_template_string(
         HALAMAN, baris=baris, pengguna=pengguna, csrf=generate_csrf(), nama_user={u.id: u.username for u in pengguna},
         saran=saran, tersambung=tersambung, pilih={pid: _pilihan(s) for pid, s in saran.items()},
-        peran={u.id: ", ".join(p.name for p in u.roles) for u in pengguna},
-        bisa_unggah={u.id for u in pengguna if _bisa_unggah(u)})
+        peran={u.id: ", ".join(p.name for p in u.roles) for u in pengguna})
 
 
 def _pilihan(saran: list) -> int | None:
@@ -131,13 +129,6 @@ def _pilihan(saran: list) -> int | None:
         return None
     akun = saran[0][1]
     return None if any(p.name == "Admin" for p in akun.roles) else akun.id
-
-
-def _bisa_unggah(akun) -> bool:
-    """Peran akun termasuk yang boleh memuat data berkas (Pengaturan berkas.peran_muat_data)."""
-    from sps_server import penyimpanan
-    izinkan = set(penyimpanan.nilai_semua().get("berkas.peran_muat_data") or ["Admin"])
-    return any(p.name in izinkan for p in akun.roles)
 
 
 @bp.route("/tindakan", methods=["POST"])

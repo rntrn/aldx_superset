@@ -14,6 +14,10 @@ from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, func,
 MAKS_MENUNGGU = 30          # seluruh server
 MAKS_PER_ALAMAT = 5         # per alamat IP per jam
 UMUR_TOKEN = timedelta(days=30)
+# Disetujui = boleh mengunggah: akun yang dipautkan mendapat peran ini, dan kehilangannya saat tidak ada lagi
+# komputer yang disetujui. Izin lain tetap dari perannya sendiri; data unggahan dikunci ke pengunggah (RLS).
+PERAN_ALDS = "ALDs"
+IZIN_PERAN = (("can_write", "Dataset"), ("can_write", "Chart"), ("can_write", "Dashboard"))
 _NAMA = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
 
 _meta = MetaData()
@@ -133,10 +137,35 @@ def pemilik_token(token: str):
     return r
 
 
+def atur_peran(user_id: int) -> None:
+    """Samakan peran ALDs akun dengan keadaan sambungannya."""
+    from superset import security_manager as sm
+
+    akun = sm.get_user_by_id(user_id)
+    if akun is None:
+        return
+    tersambung = _db().session.execute(select(func.count()).select_from(PERANGKAT).where(
+        PERANGKAT.c.user_id == user_id, PERANGKAT.c.status == "disetujui")).scalar()
+    peran = sm.find_role(PERAN_ALDS)
+    if tersambung:
+        peran = peran or sm.add_role(PERAN_ALDS)
+        for izin, menu in IZIN_PERAN:
+            sm.add_permission_role(peran, sm.add_permission_view_menu(izin, menu))
+        if peran not in akun.roles:
+            akun.roles.append(peran)
+            sm.update_user(akun)
+    elif peran in akun.roles:
+        akun.roles.remove(peran)
+        sm.update_user(akun)
+
+
 def putuskan(pid: str, status_baru: str, oleh: str, user_id: int | None = None) -> None:
     if status_baru not in ("disetujui", "ditolak", "dicabut"):
         raise ValueError("Tindakan tidak dikenal.")
     if status_baru == "disetujui" and not user_id:
         raise ValueError("Pilih pengguna ALDx yang dipautkan.")
-    _ubah(pid, status=status_baru, diputus_oleh=oleh[:128], user_id=user_id if status_baru == "disetujui" else None,
-          token_hash=None, token_habis=None)
+    lama = satu(pid)
+    baru = user_id if status_baru == "disetujui" else None
+    _ubah(pid, status=status_baru, diputus_oleh=oleh[:128], user_id=baru, token_hash=None, token_habis=None)
+    for uid in {lama.user_id if lama else None, baru} - {None}:
+        atur_peran(uid)

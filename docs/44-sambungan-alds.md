@@ -18,8 +18,10 @@ Keduanya **dipautkan** saat Admin menyetujui permintaan sambungan. Sandi tidak p
    (`http://` hanya untuk `localhost`).
 2. Di ALDx, Admin membuka **Kelola › Sambungan ALDs**.
 3. Halaman itu menampilkan akun ALDx yang mirip (surel, nama pengguna, nama lengkap) beserta perannya, apakah sudah
-   punya komputer tersambung, dan apakah perannya boleh mengunggah data.
+   punya komputer tersambung.
 4. Admin memilih akun lalu **Setujui**. Akun Admin tidak pernah terpilih otomatis.
+   Akun itu mendapat peran **ALDs**: boleh mengunggah data, chart, dan dashboard, apa pun peran lainnya. Peran ini juga
+   berlaku di web, dan dicabut saat tidak ada lagi komputer yang disetujui.
 5. Di ALDs: periksa persetujuan. Setelah disetujui, tujuan **Unggah** tersedia.
 
 > Nama, surel, dan peran dari ALDs diisi sendiri oleh pemohon dan **tidak diverifikasi**. Setujui hanya permintaan

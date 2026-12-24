@@ -2688,12 +2688,14 @@ def jalankan_semua() -> None:
             assert D.status(pid, "kunci-salah") is None, "kunci salah diterima"
             assert D.status(pid, kunci) == {"status": "menunggu"}
             D.putuskan(pid, "disetujui", "uji", 1)
+            assert any(r.name == D.PERAN_ALDS for r in sm.get_user_by_id(1).roles), "peran ALDs tidak diberikan"
             token = D.status(pid, kunci)["token"]
             assert D.pemilik_token(token).user_id == 1
             baru = D.status(pid, kunci)["token"]
             assert D.pemilik_token(token) is None, "token lama masih berlaku"
             D.putuskan(pid, "dicabut", "uji")
             assert D.pemilik_token(baru) is None, "token masih berlaku setelah dicabut"
+            assert all(r.name != D.PERAN_ALDS for r in sm.get_user_by_id(1).roles), "peran ALDs tertinggal"
         finally:
             db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
             db.session.commit()
