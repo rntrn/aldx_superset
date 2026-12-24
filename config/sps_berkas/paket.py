@@ -40,6 +40,7 @@ import yaml
 import sps_audit
 from sps_berkas import sandi, studio
 from sps_berkas.sandi import GalatBerkas
+from sps_desktop.data import PERAN_ALDS
 
 log = logging.getLogger(__name__)
 
@@ -89,7 +90,7 @@ def boleh_muat_data() -> bool:
     from flask import g
     if sps_superadmin.adalah():
         return True
-    izinkan = set(_atur().get("berkas.peran_muat_data") or ["Admin"])
+    izinkan = set(_atur().get("berkas.peran_muat_data") or ["Admin"]) | {PERAN_ALDS}
     return any(r.name in izinkan for r in getattr(g.user, "roles", []) or [])
 
 

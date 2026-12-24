@@ -10,6 +10,15 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.47 · Pengguna ALDs yang disetujui langsung boleh mengunggah
+
+- Menyetujui sambungan memberi akun itu peran **ALDs** (menulis dataset, chart, dan dashboard); peran dicabut saat tidak
+  ada lagi komputer yang disetujui. Sebelumnya hanya Admin yang bisa mengunggah data.
+- Data unggahan tetap hanya terlihat pengunggah dan Admin.
+
+**Perlu dilakukan setelah memperbarui** — tidak ada. Sambungan yang sudah disetujui sebelumnya: setujui ulang
+(cabut, lalu daftar lagi dari ALDs).
+
 ## 2026.12.19.46 · Sambungan aplikasi desktop ALDs
 
 - **Baru:** halaman **Kelola › Sambungan ALDs** (`/desktop/`) untuk Admin: menyetujui, menolak, dan mencabut komputer
