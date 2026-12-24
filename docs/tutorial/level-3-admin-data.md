@@ -142,7 +142,7 @@ Contoh: role **Cabang Jakarta** hanya melihat baris `nm_cabang = 'Cabang Jakarta
 
 ### Cara 1 — aturan per role (cocok untuk semua perusahaan)
 1. Buat role per kelompok pengguna: **Settings → List Roles → +**, mis. `Cabang Jakarta`
-   (salin izin dari role `Gamma`). Masukkan pengguna ke role itu di **Settings → List Users**.
+   (salin izin dari role `Pengguna`). Masukkan pengguna ke role itu di **Settings → List Users**.
 2. **Settings → Row Level Security → + Rule**, isi:
 
 | Isian | Nilai |

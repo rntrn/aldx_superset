@@ -56,7 +56,7 @@ def _dokumen_teknis() -> list[Path]:
 def daftar_berkas() -> list[Berkas]:
     tutorial = [DOCS / "tutorial" / f for f in ("README.md", "level-1-pengguna.md", "level-2-analis.md",
                                                 "level-3-admin-data.md", "level-4-admin-server.md")]
-    ajar = [DOCS / "bahan-ajar" / f for f in ("README.md", "alur-pelatihan.md", "level-1-pengguna.md", "level-2-analis.md",
+    ajar = [DOCS / "bahan-ajar" / f for f in ("README.md", "alur-pelatihan.md", "skenario-pelatihan.md", "level-1-pengguna.md", "level-2-analis.md",
                                               "level-3-admin-data.md", "level-4-admin-server.md",
                                               "modul-runbook-admin.md")]
     hasil = [Berkas(f"dokumen/{p.stem}.pdf", _judul(p), (p,), "dokumen") for p in _dokumen_teknis()]

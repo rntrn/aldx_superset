@@ -50,4 +50,5 @@ Hanya Admin yang menunjuk Pengatur Data (di bagian bawah halaman yang sama).
   mencegah pengambilan mudah dan massal, bukan menggantikan aturan kantor.
 - Berkas yang sudah diunduh tidak ikut tercabut saat izin dicabut.
 - Langganan bergambar yang sudah dibuat tetap terkirim; hapus bila izinnya dicabut.
-- Aplikasi desktop ALDs menyimpan data buatannya sendiri di laptop; itu tidak diatur server.
+- Data yang dimuat sendiri di aplikasi desktop ALDs tidak diatur server. Data yang diambil dari ALDx mengikuti izin unduh
+  dan tidak bisa diekspor dari ALDs, lihat [44](44-sambungan-alds.md).

@@ -6,7 +6,7 @@
 | Durasi | 90 menit |
 | Prasyarat | bisa memakai browser |
 | Bahan peserta | [tutorial Level 1](../tutorial/level-1-pengguna.md) |
-| Akun | akun peserta (akun lokal atau LDAP; role Gamma) |
+| Akun | akun peserta (akun lokal atau LDAP; role Pengguna) |
 
 ## Tujuan pembelajaran
 

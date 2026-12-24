@@ -22,6 +22,8 @@ rinci & gambar: [18-installer.md](18-installer.md).
 di Docker. Instalasi lama (metadata di MySQL XAMPP atau MariaDB) dipindah otomatis oleh installer
 (atau `scripts\pindah-metadata.ps1`); XAMPP harus menyala selama pemindahan.
 
+Kantor tidak mengizinkan Docker? Lihat [46 · Pasang tanpa Docker](46-pasang-tanpa-docker.md).
+
 ## Cara manual (tanpa wizard)
 
 ```powershell
