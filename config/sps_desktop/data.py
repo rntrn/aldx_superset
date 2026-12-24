@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import re
 import secrets
+from difflib import SequenceMatcher
 from datetime import datetime, timedelta
 
 from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, func, select
@@ -61,6 +62,41 @@ def daftar_baru(d: dict, alamat: str) -> tuple[str, str]:
         surel=_teks(d.get("email"), 256), perangkat=_teks(d.get("perangkat"), 128), dibuat=datetime.now()))
     db.session.commit()
     return pid, kunci
+
+
+def _baku(teks) -> str:
+    return " ".join(str(teks or "").lower().split())
+
+
+def mirip(r, pengguna: list) -> list[tuple[int, object, str]]:
+    """Akun ALDx yang mirip dengan pemohon: [(skor, akun, alasan)], paling mirip dulu.
+
+    Isian pemohon tidak diverifikasi, jadi ini hanya bantuan memilih; keputusan tetap di Admin."""
+    surel, nama_akun, nama = _baku(r.surel), _baku(r.username), _baku(r.nama)
+    hasil = []
+    for u in pengguna:
+        lain = _baku(u.username)
+        lengkap = _baku(f"{u.first_name or ''} {u.last_name or ''}")
+        alasan = []
+        skor = 0
+        if surel and surel == _baku(u.email):
+            alasan.append("surel sama")
+            skor += 100
+        if nama_akun == lain:
+            alasan.append("nama pengguna sama")
+            skor += 80
+        elif SequenceMatcher(None, nama_akun, lain).ratio() >= 0.8:
+            alasan.append("nama pengguna mirip")
+            skor += 30
+        if nama and nama == lengkap:
+            alasan.append("nama lengkap sama")
+            skor += 50
+        elif nama and SequenceMatcher(None, nama, lengkap).ratio() >= 0.8:
+            alasan.append("nama lengkap mirip")
+            skor += 25
+        if skor:
+            hasil.append((skor, u, ", ".join(alasan)))
+    return sorted(hasil, key=lambda x: (-x[0], x[1].username.lower()))[:3]
 
 
 def satu(pid: str):

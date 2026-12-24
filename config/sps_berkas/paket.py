@@ -11,7 +11,7 @@ Isi ZIP di dalam berkas (sebelum dienkripsi, lihat sandi.py):
     superset/...yaml          definisi ekspor resmi Superset (dashboards/, charts/, datasets/, metadata.yaml)
                               databases/ DIBUANG: berkas tidak pernah membawa alamat server, user, atau password
     data/<uuid dataset>.parquet   hanya .aldx dengan data
-    studio/lembar-*.json      lembar kerja buatan ALDs; diimpor menjadi chart (studio.py)
+    studio/...json            lembar kerja & dashboard buatan ALDs; diimpor menjadi chart/dashboard (studio.py)
 
 Impor:
     1. periksa()  buka berkas, tampilkan isi, sarankan koneksi tujuan untuk tiap koneksi asal
@@ -412,6 +412,10 @@ def impor(data: bytes, kata_sandi: str | None, peta_koneksi: dict[str, int], mod
         if d is None:
             raise GalatBerkas(f"Pilih koneksi tujuan untuk '{k['nama']}' (koneksi yang boleh Anda akses).")
         tujuan[k["uuid"]] = d
+    if perlu - set(tujuan):
+        # Berkas dari ALDs tidak punya koneksi asal: datasetnya hanya bisa dibuat dari data di berkas.
+        raise GalatBerkas("Berkas ini tidak membawa koneksi asal, jadi harus diimpor bersama datanya "
+                          "(centang 'Pakai data di berkas').")
 
     ganti = _uuid_baru(berkas) if mode == "salinan" else {}
     dipakai = _dataset_yang_ada(berkas, ds_data, tujuan, ganti)
@@ -465,6 +469,7 @@ def impor(data: bytes, kata_sandi: str | None, peta_koneksi: dict[str, int], mod
                   (yaml.safe_load(t)["uuid"] for n, t in berkas.items() if n.startswith("superset/" + j["folder"]))]
     objek = db.session.query(j["model"]).filter(j["model"].uuid.in_([_uuid.UUID(u) for u in uuid_utama])).all()
     charts, dilewati = studio.buat_chart(berkas, ganti) if mode == "salinan" else ([], [])
+    dasbor, gagal_dasbor = studio.buat_dashboard(berkas, charts, manifest["judul"])
     pengimpor = getattr(g.user, "username", "?")
     dikunci = _kunci_untuk_pengimpor(dibuat, pengimpor) if dibuat else 0
     log.info("ALDx berkas: %s mengimpor '%s' (%s, data=%d tabel)", pengimpor, manifest["judul"], mode, len(dibuat))
@@ -472,6 +477,6 @@ def impor(data: bytes, kata_sandi: str | None, peta_koneksi: dict[str, int], mod
                     {"mode": mode, "tabel_data": len(dibuat), "dibuat_oleh": manifest.get("dibuat_oleh")})
     return {"jenis": manifest["jenis"], "judul": manifest["judul"], "tabel_data": len(dibuat), "dataset_dipakai": len(dipakai),
             "dikunci_pengimpor": dikunci,
-            "dilewati": dilewati,
+            "dilewati": dilewati + gagal_dasbor, "chart_studio": len(charts), "dashboard_studio": len(dasbor),
             "objek": [{"id": o.id, "nama": getattr(o, j["judul"]), "alamat": j["alamat"](o),
-                       "baru": o.id not in sebelum} for o in objek] + charts}
+                       "baru": o.id not in sebelum} for o in objek] + dasbor + charts}

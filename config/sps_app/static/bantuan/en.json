@@ -507,6 +507,19 @@
       "Save, then watch the status in the list."
     ]
   },
+  "desktop": {
+    "judul": "ALDs connections",
+    "ringkas": "Approve computers that use the ALDs desktop app. Admins only.",
+    "langkah": [
+      "Review the waiting requests.",
+      "Check the similar ALDx accounts and their roles.",
+      "Pick an account, then approve or reject.",
+      "Revoke if the computer is lost or the person moves."
+    ],
+    "tips": [
+      "The requester types their own name and email; approve only people you know."
+    ]
+  },
   "sematkan": {
     "judul": "Embed elsewhere",
     "ringkas": "Show a dashboard inside another site or app, with data limited to the viewer. Admins only.",

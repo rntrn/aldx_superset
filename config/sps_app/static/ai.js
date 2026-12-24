@@ -38,6 +38,7 @@
     "langganan": {peran: "panduan", contoh: ["Bagaimana mengirim laporan ini tiap Senin?", "Bagaimana cara memakai halaman ini?"]},
     "peringatan": {peran: "panduan", contoh: ["Bagaimana membuat peringatan saat penjualan turun?", "Bagaimana cara memakai halaman ini?"]},
     "berkas": {peran: "panduan", contoh: ["Bagaimana memindahkan dashboard ke server lain?", "Bagaimana cara memakai halaman ini?"]},
+    "desktop": {peran: "panduan", contoh: ["Bagaimana menyambungkan aplikasi ALDs?", "Bagaimana cara memakai halaman ini?"]},
     "sematkan": {peran: "panduan", contoh: ["Bagaimana menyematkan dashboard di web lain?", "Bagaimana cara memakai halaman ini?"]},
     "asisten": {peran: "analis", contoh: ["Buatkan dashboard penjualan otomatis", "Bagaimana cara memakai halaman ini?"]},
     "panduan": {peran: "panduan", contoh: ["Saya pengguna baru, mulai dari mana?", "Bagaimana urutan membuat laporan?"]},

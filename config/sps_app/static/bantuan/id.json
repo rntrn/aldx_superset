@@ -507,6 +507,19 @@
       "Simpan, lalu pantau statusnya di daftar."
     ]
   },
+  "desktop": {
+    "judul": "Sambungan ALDs",
+    "ringkas": "Menyetujui komputer yang memakai aplikasi desktop ALDs. Khusus Admin.",
+    "langkah": [
+      "Lihat permintaan yang menunggu.",
+      "Periksa akun ALDx yang mirip beserta perannya.",
+      "Pilih akun, lalu Setujui atau Tolak.",
+      "Cabut bila komputer hilang atau orangnya pindah."
+    ],
+    "tips": [
+      "Nama dan surel pemohon diisi sendiri; setujui hanya yang Anda kenal."
+    ]
+  },
   "sematkan": {
     "judul": "Sematkan ke web lain",
     "ringkas": "Menampilkan dashboard di web atau aplikasi lain, dengan data sesuai penontonnya. Khusus Admin.",
