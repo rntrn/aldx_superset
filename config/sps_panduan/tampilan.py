@@ -32,7 +32,7 @@ NAVIGASI = [
     ("Admin data", [("06-sumber-data", "Hubungkan sumber data"), ("08-hak-akses-data", "Hak akses data (RLS)"),
                     ("13-sps-engine-ekstrak", "ALDx Engine & ekstrak"), ("07-dashboard-sebagai-kode", "Dashboard sebagai kode"),
                     ("30-sematkan-dashboard", "Sematkan ke web lain")]),
-    ("Admin server", [("18-installer", "Installer"), ("02-instalasi", "Instalasi manual"), ("01-arsitektur", "Arsitektur"),
+    ("Admin server", [("18-installer", "Installer"), ("02-instalasi", "Instalasi manual"), ("46-pasang-tanpa-docker", "Pasang tanpa Docker"), ("45-izin-unduh-dan-peran", "Peran & izin unduh"), ("44-sambungan-alds", "Sambungan ALDs"), ("01-arsitektur", "Arsitektur"),
                       ("03-operasional", "Operasional harian"), ("11-pusat-kendali-server", "Pusat Kendali"),
                       ("24-superadmin-dan-batas-data", "Superadmin & batas data"), ("14-akun-dan-akses", "Akun & akses komponen"),
                       ("05-login-ldap", "Login lokal & LDAP"), ("09-identitas-tema", "Identitas & tema"),

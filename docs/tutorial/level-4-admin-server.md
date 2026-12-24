@@ -134,7 +134,7 @@ API key disamarkan bila muncul di jawaban, maksimal 12 objek baru per pertanyaan
 ![Hak akses](../gambar/tutorial/l4-04-izin.png)
 
 Matriks **role × kemampuan** (lihat dashboard, unduh, buat chart, kelola dataset, SQL Lab, upload, Asisten AI).
-Centang/hapus centang langsung berlaku. Role bawaan Superset (Admin, Alpha, Gamma) tidak diubah di sini.
+Centang/hapus centang langsung berlaku. Peran ALDx (lihat [45](../45-izin-unduh-dan-peran.md)) tidak diubah di sini.
 
 Hak akses **data** (baris mana yang terlihat) diatur terpisah lewat RLS (Level 3).
 
@@ -143,7 +143,7 @@ Hak akses **data** (baris mana yang terlihat) diatur terpisah lewat RLS (Level 3
 ![Daftar user](../gambar/tutorial/l4-06-daftar-user.png)
 
 Saat instalasi: halaman **Pengguna lain** di PASANG.cmd (tabel email, nama, password, peran Pengguna / Analis / Admin / Superadmin) dan, opsional, halaman **Login kantor** (LDAP).
-Sesudahnya: **Kelola › Pengguna**: admin membuat akun (**+**, isi username, nama, email, password, role `Gamma` + `Pengguna`; tambah `sql_lab` untuk analis yang memakai SQL Lab & Kueri Visual).
+Sesudahnya: **Kelola › Pengguna**: admin membuat akun (**+**, isi username, nama, email, password, role `Pengguna`; tambah `Analis` untuk yang yang memakai SQL Lab & Kueri Visual).
 Dengan LDAP, pengguna otomatis terdaftar saat login pertama (role `LDAP_DEFAULT_ROLE` + `SPS_ROLE_PENGGUNA`).
 Nonaktifkan user yang pindah/keluar: edit → hapus centang **Is active**.
 
@@ -161,7 +161,7 @@ Tab Riwayat berisi tiga bagian:
 | **Jejak audit** | login, unduh data, ekspor/impor, berkas .ald/.aldx, pengguna & hak akses, koneksi, moderasi. Pilih kelompok & periode, ketik nama di kotak cari, **Unduh CSV** untuk pemeriksa |
 | **Riwayat pengaturan** | setiap perubahan pengaturan & hak akses: waktu, oleh siapa, nilai sebelum/sesudah |
 
-Tab **Hak akses** menampilkan kotak kuning bila ada pengguna non-Admin yang bisa melihat *semua* data (role Alpha):
+Tab **Hak akses** menampilkan kotak kuning bila ada pengguna non-Admin yang bisa melihat *semua* data (role Penyusun Data):
 cabut role itu di Kelola › Pengguna kecuali memang disengaja.
 
 ---

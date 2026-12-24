@@ -52,7 +52,7 @@
 
 ## Demo pengajar: menguji RLS per role
 
-1. **Settings → List Roles → +** `Cabang Bandung` (salin izin `Gamma`); masukkan akun uji ke role itu.
+1. **Settings → List Roles → +** `Cabang Bandung` (salin izin `Pengguna`); masukkan akun uji ke role itu.
 2. **Settings → Row Level Security → + Rule**: Regular, dataset `latihan_penjualan`, role `Cabang Bandung`,
    clause `nm_cabang = 'Cabang Bandung'`.
 3. Login sebagai akun uji di jendela *Incognito* → buka dashboard latihan → hanya Cabang Bandung (± Rp121,2 miliar).

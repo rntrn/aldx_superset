@@ -10,11 +10,13 @@ Peserta belajar dari [tutorial](../tutorial/README.md); pengajar memakai modul d
 | [Level 2 · Analis](level-2-analis.md) | pembuat laporan | 2 × 120 menit (+60 sesi tambahan) | 20 |
 | [Level 3 · Admin data](level-3-admin-data.md) | pengelola data | 2 × 120 menit (+45 sesi tambahan) | 12 |
 | [Level 4 · Admin server](level-4-admin-server.md) | tim TI | 2 × 150 menit (+60 sesi tambahan) | 8 |
+| [Skenario lintas peran & ALDs](skenario-pelatihan.md) | campuran: pengguna, analis, Pengatur Data, Admin | ±3 jam | 16 |
 | [Modul khusus · Runbook admin](modul-runbook-admin.md) | admin server & petugas jaga | 1 × 150 menit | 8 |
 
 Setiap modul berisi: tujuan pembelajaran, persiapan, rencana sesi per menit, poin penyampaian,
 demo, latihan dengan **kunci jawaban**, kuis dengan kunci, dan daftar periksa kompetensi.
-Presentasi pendukung: deck **"ALDx: Sosialisasi"** (versi PDF: [`../pdf/presentasi-sosialisasi.pdf`](../pdf/presentasi-sosialisasi.pdf)).
+Presentasi terbaru (peran, izin unduh, ALDs; bisa disunting): [`presentasi/ALDx-presentasi.pptx`](presentasi/ALDx-presentasi.pptx).
+Presentasi pendukung lama: deck **"ALDx: Sosialisasi"** (versi PDF: [`../pdf/presentasi-sosialisasi.pdf`](../pdf/presentasi-sosialisasi.pdf)).
 Semua modul juga tersedia sebagai PDF siap cetak di [`../pdf/`](../pdf/).
 
 ## Persiapan umum (H-3)
@@ -22,7 +24,7 @@ Semua modul juga tersedia sebagai PDF siap cetak di [`../pdf/`](../pdf/).
 | Siapa | Apa |
 |---|---|
 | Admin server | jalankan `scripts\data-latihan.ps1` dan `scripts\uji.ps1` (semua LULUS) |
-| Admin server | buat akun/role peserta (tanpa LDAP: Settings → List Users → +): Level 1 → Gamma; Level 2 → + kemampuan *Buat & simpan chart*, *Buat & ubah dashboard*; Level 3 → + *Kelola dataset*, *SQL Lab*, *Upload*; Level 4 → server uji terpisah |
+| Admin server | buat akun/role peserta (tanpa LDAP: Settings → List Users → +): Level 1 → Pengguna; Level 2 → + Analis; Level 3 → + Penyusun Data (kelas latihan saja); Level 4 → server uji terpisah |
 | Pengajar | coba seluruh latihan di modul dengan akun peserta |
 | Pengajar | siapkan proyektor; buka dashboard latihan & Studio di tab terpisah |
 | Panitia | pastikan semua komputer peserta bisa membuka alamat aplikasi (jaringan kantor/VPN) |

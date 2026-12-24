@@ -10,6 +10,12 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.50 · Bahan pelatihan baru dan pasang tanpa Docker
+
+- Skenario pelatihan lintas peran (RLS, izin unduh, ALDs) dan presentasi yang bisa disunting.
+- Panduan pasang manual di Ubuntu tanpa Docker (belum diuji pada server kosong).
+- Nama peran lama di bahan ajar dan tutorial diperbarui.
+
 ## 2026.12.19.49 · ALDs mengambil data dari ALDx
 
 - Aplikasi ALDs yang tersambung bisa melihat daftar data yang boleh dibaca akunnya dan menyalinnya (RLS berlaku).

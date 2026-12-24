@@ -383,6 +383,9 @@ Pengguna menekan **Ctrl+K** di aplikasi. Daftar lengkap dan tutorial: [docs/43-p
 Semua pengguna boleh melihat, mengolah, dan membagikan di dalam ALDx; membawa data atau tampilan keluar perlu izin.
 Lihat [docs/45-izin-unduh-dan-peran.md](docs/45-izin-unduh-dan-peran.md).
 
+Pelatihan: [skenario lintas peran](docs/bahan-ajar/skenario-pelatihan.md) dan
+[presentasi](docs/bahan-ajar/presentasi/ALDx-presentasi.pptx). Tanpa Docker: [docs/46](docs/46-pasang-tanpa-docker.md).
+
 ## Belajar ALDx per level
 
 Setiap level punya **tutorial bergambar** (untuk peserta), **bahan ajar** (untuk pengajar: rencana sesi, latihan, kunci jawaban, kuis),
