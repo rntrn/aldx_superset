@@ -1715,10 +1715,27 @@ def jalankan_semua() -> None:
             assert r.status_code == 403 and "izin" in r.get_json()["error"].lower(), f"tanpa izin unduh: {r.status_code}"
             I.minta(akun.id, "data", "uji otomatis")
             I.putuskan(I.daftar(akun.id)[0].id, "disetujui", admin, 1)
-            r = klien.get(f"/desktop/api/data/{t.id}", headers=kepala)
-            assert r.status_code == 200, f"{r.status_code} {r.data[:200]}"
-            df = pd.read_parquet(io.BytesIO(r.data))
-            assert len(df) == int(r.headers["X-ALDs-Baris"]) > 0 and "nm_cabang" in df.columns
+            # RLS akun yang dipautkan ikut menyaring salinan ke laptop. Aturan dipasang sebelum pengambilan pertama,
+            # karena daftar aturan per akun disimpan selama satu konteks aplikasi.
+            from superset.connectors.sqla.models import RowLevelSecurityFilter
+            peran = sm.add_role(nama)
+            akun.roles.append(peran)
+            aturan = RowLevelSecurityFilter(name=nama, filter_type="Regular", tables=[t], roles=[peran],
+                                            clause="kd_cabang = 'C02'")
+            db.session.add(aturan)
+            db.session.commit()
+            try:
+                r = klien.get(f"/desktop/api/data/{t.id}", headers=kepala)
+                assert r.status_code == 200, f"{r.status_code} {r.data[:200]}"
+                df = pd.read_parquet(io.BytesIO(r.data))
+                assert len(df) == int(r.headers["X-ALDs-Baris"]) > 0 and "nm_cabang" in df.columns
+                assert list(df["kd_cabang"].unique()) == ["C02"], "RLS tidak berlaku ke ALDs"
+                assert r.headers["X-ALDs-Terpotong"] == "0"
+            finally:
+                db.session.delete(aturan)
+                akun.roles.remove(peran)
+                db.session.delete(peran)
+                db.session.commit()
             D.putuskan(pid, "dicabut", "uji")
             assert klien.get(f"/desktop/api/data/{t.id}", headers=kepala).status_code == 403, "token dicabut masih jalan"
             return f"{len(df)} baris"
@@ -2833,6 +2850,74 @@ def jalankan_semua() -> None:
             assert all(r.name != D.PERAN_ALDS for r in sm.get_user_by_id(1).roles), "peran ALDs tertinggal"
         finally:
             db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
+            db.session.commit()
+
+    @uji("Keamanan", "sambungan ALDs: putus dari ALDs mencabut di server, hanya dengan kunci yang benar")
+    def _():
+        from flask import current_app
+        from sps_desktop import data as D
+        pid, kunci = D.daftar_baru({"username": "uji-putus", "perangkat": "uji"}, "uji-putus")
+        klien = current_app.test_client()
+        try:
+            D.putuskan(pid, "disetujui", "uji", 1)
+            token = D.status(pid, kunci)["token"]
+            r = klien.delete(f"/desktop/api/daftar/{pid}", headers={"Authorization": "Bearer salah"})
+            assert r.status_code == 401 and D.pemilik_token(token) is not None, f"kunci salah: {r.status_code}"
+            r = klien.delete(f"/desktop/api/daftar/{pid}", headers={"Authorization": "Bearer " + kunci})
+            assert r.status_code == 200, f"{r.status_code} {r.data[:200]}"
+            assert D.satu(pid).status == "dicabut" and D.pemilik_token(token) is None
+            assert all(x.name != D.PERAN_ALDS for x in sm.get_user_by_id(1).roles), "peran ALDs tertinggal"
+        finally:
+            db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
+            db.session.commit()
+
+    @uji("Keamanan", "tautan sematan tidak mengeluarkan pengguna yang sedang masuk")
+    def _():
+        from sps_sematkan import IzinBingkai
+        dilihat = {}
+
+        def aplikasi(environ, mulai):
+            dilihat.update(environ)
+            mulai("200 OK", [("Set-Cookie", "session=anonim")])
+            return [b""]
+
+        def panggil(jalur, **tambahan):
+            hasil = {}
+            dilihat.clear()
+            IzinBingkai(aplikasi)({"PATH_INFO": jalur, "HTTP_COOKIE": "session=masuk", **tambahan},
+                                  lambda s, h, e=None: hasil.update(status=s, kepala=[n.lower() for n, _ in h]))
+            return hasil
+
+        for jalur, tambahan in (("/embedded/abc", {}), ("/api/v1/chart/data", {"HTTP_X_GUESTTOKEN": "t"})):
+            h = panggil(jalur, **tambahan)
+            assert "HTTP_COOKIE" not in dilihat and "set-cookie" not in h["kepala"], jalur
+        h = panggil("/dashboard/1/embedded")
+        assert h["status"].startswith("404") and not dilihat, "rute sematan lama masih terbuka"
+        h = panggil("/dashboard/1/")
+        assert "HTTP_COOKIE" in dilihat and "set-cookie" in h["kepala"], "halaman biasa ikut kehilangan cookie"
+
+    @uji("Keamanan", "dashboard draf hanya untuk pemilik dan Admin (komentar, versi, story ikut tertutup)")
+    def _():
+        import secrets
+        from superset.models.dashboard import Dashboard
+        from superset.utils.core import override_user
+        nama = "uji-draf-" + secrets.token_hex(4)
+        orang = sm.add_user(nama, "Uji", "Draf", f"{nama}@uji.lokal", [sm.find_role("Pengguna")], password=secrets.token_urlsafe(16))
+        d = Dashboard(dashboard_title=nama, published=False)
+        db.session.add(d)
+        db.session.commit()
+        try:
+            with override_user(orang):
+                assert not sm.can_access_dashboard(d), "draf orang lain bisa diakses"
+                d.published = True
+                assert sm.can_access_dashboard(d), "dashboard terbit tidak bisa diakses"
+                d.published = False
+                d.owners = [orang]
+                assert sm.can_access_dashboard(d), "pemilik tidak bisa membuka drafnya"
+        finally:
+            d.owners = []
+            db.session.delete(d)
+            db.session.delete(orang)
             db.session.commit()
 
     @uji("Keamanan", "lembar berkas tanpa dataset yang sah dilewati")

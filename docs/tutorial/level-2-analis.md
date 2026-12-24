@@ -261,6 +261,7 @@ Menu **Dashboard › Berkas .ald / .aldx**.
 1. **Ekspor**: pilih Dashboard → centang dashboard Anda → pilih `.ald` (tanpa data) atau `.aldx` (+ **Sertakan salinan data**).
 2. Kunci: **Kunci server** (dibuka di server ini) atau **Kata sandi** (dibuka di server ALDx mana pun). **Unduh berkas**.
 3. **Impor**: pilih berkas → periksa ringkasan → pilih koneksi tujuan (atau **Pakai data di berkas**) → **Salinan baru** → **Impor**.
+   Memuat data dari berkas atau menulis ke ALDx Engine perlu role **Penyusun Data** (atau Admin).
 
 Isi berkas selalu terenkripsi dan tidak pernah membawa password koneksi. Data di `.aldx` hanya baris yang boleh **Anda** lihat.
 Detail: [docs/25](../25-berkas-filter-global-ulasan.md).

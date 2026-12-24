@@ -175,6 +175,8 @@ def api_buka_kunci():
     target = security_manager.find_user(username=nama)
     if target and sps_superadmin.adalah(target) and not sps_superadmin.adalah():
         return jsonify(error="Kunci akun Superadmin hanya bisa dibuka Superadmin."), 403
+    if not nama:
+        return jsonify(error="Isi nama pengguna."), 400
     sps_kunci.buka(nama, g.user.username)
     return jsonify(sps_kunci.daftar_terkunci())
 

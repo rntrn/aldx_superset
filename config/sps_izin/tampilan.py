@@ -98,7 +98,8 @@ def beranda():
     return render_template_string(
         HALAMAN, jenis=data.JENIS, masa=data.MASA, csrf=generate_csrf(), pengatur=atur, admin=admin,
         punya={j: data.boleh(j, user) for j in data.JENIS}, baris=data.daftar(None if atur else user.id),
-        nama={u.id: u.username for u in pengguna},
+        nama={u.id: u.username if u.is_active else f"{u.username} (nonaktif)"
+              for u in (sm.get_all_users() if atur else pengguna)},
         peran_beri=[r for r in role if r not in {"Admin", "Superadmin", "Public", "Penonton Sematan"}],
         peran_data=[r for r in role if r not in data.ROLE_BUKAN_TUJUAN],
         unggahan=data.data_unggahan() if atur else [],

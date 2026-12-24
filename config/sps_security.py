@@ -56,6 +56,13 @@ def _tolak_terkunci(username: str) -> bool:
 class SpsSecurityManager(SupersetSecurityManager):
     """SupersetSecurityManager + login LDAP berbasis ldap3 + penguncian akun + hak minimum."""
 
+    def can_access_dashboard(self, dashboard) -> bool:
+        """Draf hanya untuk pemilik dan Admin, sama seperti daftar & API dashboard. Bawaan Superset hanya melihat
+        akses dataset, sehingga komentar, versi, dan story di draf orang lain ikut terbaca."""
+        if not dashboard.published and not (self.is_guest_user() or self.is_admin() or self.is_owner(dashboard)):
+            return False
+        return super().can_access_dashboard(dashboard)
+
     # Menu & izin yang hanya untuk Admin (tidak diberikan ke Gamma/Alpha oleh `superset init`).
     ADMIN_ONLY_VIEW_MENUS = SupersetSecurityManager.ADMIN_ONLY_VIEW_MENUS | {
         "Pusat Kendali Server", "Action Log", "Plugins", "DynamicPlugin", "Themes", "RowLevelSecurity",

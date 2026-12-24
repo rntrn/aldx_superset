@@ -8,7 +8,7 @@ Prasyarat: [Level 1](level-1-pengguna.md) dan [Level 2](level-2-analis.md). Ruju
 
 | Anda boleh | Anda tidak boleh |
 |---|---|
-| menyetujui, menolak, dan mencabut izin unduh | memberi izin kepada diri sendiri |
+| menyetujui, menolak, dan mencabut izin unduh | memberi izin kepada diri sendiri, atau kepada role yang Anda anggotanya (mis. *Pengguna*) |
 | memberi izin langsung kepada orang atau role | menunjuk Pengatur Data lain (hanya Admin) |
 | menentukan role yang boleh melihat data unggahan | menyetujui sambungan ALDs (hanya Admin) |
 

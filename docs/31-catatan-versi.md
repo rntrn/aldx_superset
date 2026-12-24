@@ -10,6 +10,22 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.54 · Audit peran dan sambungan ALDs
+
+**Diperbaiki**
+- Membuka tautan sematan (`/embedded/…`) tidak lagi mengeluarkan pengguna yang sedang masuk. Rute sematan lama
+  `/dashboard/<id>/embedded` yang tidak dipakai kini ditutup.
+- Komentar, riwayat versi, dan story pada **dashboard draf** hanya terbuka bagi pemilik dan Admin, sama seperti
+  dashboard itu sendiri.
+- Sambungan ALDs: **Putuskan** di ALDs kini mencabut sambungan di server; pesan penolakan menyebut token habis
+  (30 hari); batas ukuran unggahan berlaku juga untuk kiriman tanpa keterangan panjang.
+- Filter dashboard hanya menerima nilai yang ada (ketikan setengah jadi tidak lagi menghasilkan *No data*).
+- Daftar izin menampilkan nama akun yang sudah nonaktif; akun latihan `latih_data` juga mendapat peran Analis.
+- Modul dan tutorial Level 1–4 diselaraskan dengan hasil gladi di layar (tombol, langkah, kunci jawaban).
+
+**Perlu dilakukan setelah memperbarui:** jalankan `build-dashboards` sekali (filter). Pengguna ALDs memasang ALDs
+terbaru agar peringatan data terpotong dan pencabutan otomatis berlaku.
+
 ## 2026.12.19.53 · Latihan diperiksa ulang, presentasi PDF baru
 
 - Latihan yang mengunduh (Level 1 dan 2) menyertakan persiapan izin unduh; kunci Level 5 yang usang diperbarui.

@@ -74,10 +74,10 @@ muncul di Beranda.
 
 ![Filter dibuka](../gambar/tutorial/l1-03c-filter-dibuka.png)
 
-1. Di panel kiri, klik kotak **Cabang**.
+1. Di bilah filter di atas dashboard, klik kotak **Cabang**.
 2. Centang satu atau beberapa nilai, misalnya `Cabang Jakarta`.
-3. Klik **Apply filters** (Terapkan filter) di bawah panel.
-4. Semua chart berubah. Untuk mengembalikan: **Clear all** (Hapus semua) → **Apply filters**.
+3. Klik **Terapkan** di ujung bilah filter.
+4. Semua chart berubah. Untuk mengembalikan: **Hapus Semua** → **Terapkan**.
 
 **Klik-filter (cross filter):** klik satu batang/potongan pie, misalnya `Elektronik`. Chart lain ikut
 tersaring ke Elektronik. Klik lagi bagian yang sama untuk membatalkan.
@@ -98,8 +98,8 @@ Arahkan kursor ke chart, klik **⋮** di pojok kanan atas.
 | Enter fullscreen | perbesar chart ke layar penuh |
 | View as table | lihat angka chart sebagai tabel |
 | Drill to detail | lihat baris data rinci di balik chart |
-| **(2) Download → Export to .CSV / Excel** | unduh data chart |
-| **Download → Download as image** | unduh gambar chart (untuk bahan paparan) |
+| **(2) Unduh → Ekspor ke .CSV / Excel** | unduh data chart |
+| **Unduh → Unduh sebagai gambar** | unduh gambar chart (untuk bahan paparan) |
 
 Menu **Download** hanya muncul bila Anda diberi izin unduh. Data yang terunduh tetap mengikuti hak
 akses Anda. Simpan file unduhan sesuai ketentuan kerahasiaan data perusahaan.
@@ -164,7 +164,7 @@ Isi berkas = data yang tampil di layar Anda (hak akses tetap berlaku).
 
 ## 6b. Menyaring dashboard
 
-1. Buka dashboard, pilih nilai di panel filter (mis. **Cabang** = `Cabang Bandung`), lalu **Apply filters**.
+1. Buka dashboard, pilih nilai di panel filter (mis. **Cabang** = `Cabang Bandung`), lalu **Terapkan**.
 2. Atau klik batang/irisan pada chart untuk menyaring chart lain.
 3. Belum ada filternya? Pemilik dashboard menambahkannya lewat menu **⋯** › **Tambah filter**.
 
@@ -224,7 +224,7 @@ Kerjakan di dashboard **Latihan: Dashboard Penjualan (fiktif)**. Jawaban di
 ## 8. Ringkasan
 
 - Login dengan akun Anda → **Dashboards** → pilih dashboard.
-- Saring dengan panel kiri (**Apply filters**) atau klik bagian chart.
+- Saring dengan bilah filter di atas (**Terapkan**) atau klik bagian chart.
 - **⋮** di tiap chart: unduh, layar penuh, lihat tabel.
 - **✦ / `Ctrl + I`**: Asisten AI di halaman mana pun; **Ekspor** di tabel & grafik halaman ALDx.
 - Angka mengikuti hak akses Anda secara otomatis.

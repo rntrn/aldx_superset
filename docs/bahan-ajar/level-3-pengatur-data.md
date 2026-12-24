@@ -48,7 +48,7 @@ Tampilan; mencabut izin; membagikan data unggahan kepada role yang benar; menjel
 | # | Pertanyaan | Kunci |
 |---|---|---|
 | 1 | Izin apa untuk mengambil data ke ALDs? | Data |
-| 2 | Bolehkah Pengatur Data memberi izin kepada dirinya? | tidak |
+| 2 | Bolehkah Pengatur Data memberi izin kepada dirinya, atau kepada role yang ia anggotanya? | tidak; itu tugas Admin |
 | 3 | Siapa melihat data yang baru diunggah? | pengunggah dan Admin |
 | 4 | Role dicentang pada data unggahan melihat baris yang mana? | semua baris |
 | 5 | Apakah mencabut izin menarik berkas yang sudah diunduh? | tidak |

@@ -231,7 +231,8 @@ def filter_native(daftar: list[dict], chart_ids: list[int]) -> list[dict]:
             "targets": [{}] if waktu else [{"datasetId": t.id, "column": {"name": kolom}}],
             "sps_asal": {"dataset_id": t.id, "kolom": kolom},
             "controlValues": {"enableEmptyFilter": False, "defaultToFirstItem": False, "multiSelect": True,
-                              "searchAllOptions": False, "inverseSelection": False},
+                              "searchAllOptions": False, "inverseSelection": False,
+                              "creatable": False},   # hanya nilai yang ada; ketikan sebagian tidak jadi "No data"
             "defaultDataMask": {"extraFormData": {}, "filterState": {}, "ownState": {}},
             "cascadeParentIds": [], "scope": {"rootPath": ["ROOT_ID"], "excluded": []},
             "chartsInScope": chart_ids, "tabsInScope": [],
