@@ -95,8 +95,19 @@ def _tulis(tabel: str, df) -> None:
     T.isi_penuh(k, db, tabel, [df], ["sidik", "seri", "urutan"])
 
 
-def _pastikan_rls(ds) -> None:
-    """Satu aturan Base untuk semua dataset ramalan: baris hanya untuk lingkup akses yang sama."""
+def _aturan_unggahan(asal):
+    """Aturan RLS data unggahan, bila itu SATU-SATUNYA aturan pada dataset sumber (siapa boleh melihat
+    = melihat seluruh baris). Ada aturan lain -> None, ramalan tetap dibatasi lingkup pembuatnya."""
+    from superset import db
+    from superset.connectors.sqla.models import RowLevelSecurityFilter
+    from sps_izin.data import AWALAN_RLS
+    aturan = [r for r in db.session.query(RowLevelSecurityFilter).all() if asal in r.tables]
+    return aturan[0] if len(aturan) == 1 and aturan[0].name.startswith(AWALAN_RLS) else None
+
+
+def _pastikan_rls(asal, ds) -> None:
+    """Ramalan data unggahan mengikuti aturan sumbernya (ikut dibagikan). Selain itu satu aturan Base untuk
+    semua dataset ramalan: baris hanya untuk lingkup akses yang sama."""
     from superset import db
     from superset.connectors.sqla.models import RowLevelSecurityFilter
     from superset.utils.core import RowLevelSecurityFilterType
@@ -112,6 +123,17 @@ def _pastikan_rls(ds) -> None:
                                    description="Dibuat Studio Visual: ramalan hanya terlihat oleh pegawai "
                                                "dengan lingkup akses sama dengan pembuatnya.")
         db.session.add(r)
+    unggahan = _aturan_unggahan(asal)
+    if unggahan is not None:
+        if ds in r.tables:
+            r.tables.remove(ds)
+        if ds not in unggahan.tables:
+            unggahan.tables.append(ds)
+        return
+    from sps_izin.data import AWALAN_RLS
+    for lama in db.session.query(RowLevelSecurityFilter).filter(RowLevelSecurityFilter.name.like(AWALAN_RLS + "%")):
+        if ds in lama.tables:
+            lama.tables.remove(ds)
     if ds not in r.tables:
         r.tables.append(ds)
 
@@ -157,7 +179,7 @@ def _daftarkan(tabel: str, asal, ds_id: int | None):
         db.session.add(t)
         db.session.flush()
     tandai_sistem(t)
-    _pastikan_rls(t)
+    _pastikan_rls(asal, t)
     _salin_akses(asal, t)
     db.session.commit()
     return t

@@ -65,7 +65,7 @@ def baca(t, kolom: list[str], maks: int = MAKS_BARIS):
     """Baris dataset lewat jalur kueri Superset, sehingga RLS pengguna berlaku."""
     ada = {c.column_name for c in t.columns}
     kolom = [c for c in dict.fromkeys(kolom) if c in ada] or [c.column_name for c in t.columns]
-    r = t.query({"columns": kolom, "metrics": [], "row_limit": maks, "is_timeseries": False, "filter": [],
+    r = t.query({"columns": kolom, "metrics": None, "row_limit": maks, "is_timeseries": False, "filter": [],
                  "from_dttm": None, "to_dttm": None, "extras": {}, "orderby": []})
     if r.error_message:
         raise model.Salah("Data tidak bisa dibaca: " + str(r.error_message)[:200])

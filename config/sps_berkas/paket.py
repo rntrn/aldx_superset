@@ -174,7 +174,8 @@ def _salin_data(ds_info: dict, maks_baris: int) -> tuple[bytes | None, dict]:
     if t is None or not sm.can_access_datasource(t):
         return None, {"lewati": "tidak berhak mengakses dataset"}
     kolom = [c.column_name for c in t.columns if not c.expression]
-    hasil = t.query({"columns": kolom, "metrics": [], "groupby": None, "filter": [], "extras": {},
+    # metrics None = kueri baris mentah; daftar kosong membuat Superset GROUP BY semua kolom (baris kembar hilang)
+    hasil = t.query({"columns": kolom, "metrics": None, "groupby": None, "filter": [], "extras": {},
                      "is_timeseries": False, "row_limit": (maks_baris + 1) if maks_baris else None,
                      "orderby": [], "granularity": None, "from_dttm": None, "to_dttm": None})
     if hasil.status != "success" or hasil.df is None:
@@ -474,10 +475,11 @@ def impor(data: bytes, kata_sandi: str | None, peta_koneksi: dict[str, int], mod
     uuid_utama = [ganti.get(u, u) for u in
                   (yaml.safe_load(t)["uuid"] for n, t in berkas.items() if n.startswith("superset/" + j["folder"]))]
     objek = db.session.query(j["model"]).filter(j["model"].uuid.in_([_uuid.UUID(u) for u in uuid_utama])).all()
+    pengimpor = getattr(g.user, "username", "?")
+    # Dikunci SEBELUM lembar dibuat: dataset ramalan/tren dari lembar ikut aturan yang sama.
+    dikunci = _kunci_untuk_pengimpor(dibuat, pengimpor) if dibuat else 0
     charts, dilewati = studio.buat_chart(berkas, ganti) if mode == "salinan" else ([], [])
     dasbor, gagal_dasbor = studio.buat_dashboard(berkas, charts, manifest["judul"])
-    pengimpor = getattr(g.user, "username", "?")
-    dikunci = _kunci_untuk_pengimpor(dibuat, pengimpor) if dibuat else 0
     log.info("ALDx berkas: %s mengimpor '%s' (%s, data=%d tabel)", pengimpor, manifest["judul"], mode, len(dibuat))
     sps_audit.catat("berkas", "Impor berkas", manifest["judul"],
                     {"mode": mode, "tabel_data": len(dibuat), "dibuat_oleh": manifest.get("dibuat_oleh")})
