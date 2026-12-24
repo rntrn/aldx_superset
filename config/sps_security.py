@@ -27,6 +27,7 @@ from superset.security import SupersetSecurityManager
 
 import sps_akses
 import sps_kunci
+import sps_peran
 import sps_ldap
 
 log = logging.getLogger(__name__)
@@ -63,11 +64,7 @@ class SpsSecurityManager(SupersetSecurityManager):
     ALPHA_ONLY_VIEW_MENUS = SupersetSecurityManager.ALPHA_ONLY_VIEW_MENUS | {"Databases"}
     SPS_ADMIN_ONLY_PMVS = {("can_write", "Theme"), ("can_export", "Theme")}
 
-    # Role pendamping wajib (sama dengan peta peran installer, sps_pengguna.PERAN):
-    #   Superadmin            -> + Admin  (Superadmin = Admin + pengaturan vital)
-    #   role dasar (Pengguna) -> + Gamma  (izin dasar Superset: menu, dashboard, chart)
-    # Akun yang dibuat lewat Kelola > Pengguna kadang hanya diberi satu role: tanpa pendamping, API menu
-    # menolak (403) sehingga sidebar kosong & tombol Asisten AI hilang. Dilengkapi otomatis saat dimuat
+    # Role pendamping wajib: Superadmin -> + Admin (Superadmin = Admin + pengaturan vital). Dilengkapi otomatis saat dimuat
     # (pemeriksaan himpunan nama role di memori; database hanya ditulis bila memang ada yang kurang).
     def load_user(self, user_id):
         user = super().load_user(user_id)
@@ -86,8 +83,6 @@ class SpsSecurityManager(SupersetSecurityManager):
         tambah = []
         if "Superadmin" in nama and self.auth_role_admin not in nama:
             tambah.append(self.auth_role_admin)
-        if ROLE_PENGGUNA in nama and not nama & {"Gamma", "Alpha", self.auth_role_admin, *tambah}:
-            tambah.append("Gamma")
         role = [r for r in (self.find_role(n) for n in tambah) if r is not None]
         if role:
             from superset import db
@@ -159,6 +154,28 @@ class SpsSecurityManager(SupersetSecurityManager):
         log.info("ALDx login LDAP %s: BERHASIL", username)
         return user
 
+    # Membawa data/tampilan keluar perlu izin unduh (sps_izin), di atas izin role Superset.
+    def _has_view_access(self, user, permission_name, view_name):
+        if not super()._has_view_access(user, permission_name, view_name):
+            return False
+        from sps_izin import data as izin
+        jenis = izin.IZIN_SUPERSET.get((permission_name, view_name))
+        return jenis is None or izin.boleh(jenis, user)
+
+    def get_user_roles_permissions(self, user):
+        """Izin yang dikirim ke browser: tombol unduh disembunyikan bila tidak diizinkan."""
+        from sps_izin import data as izin
+        hasil = super().get_user_roles_permissions(user)
+        punya = {j: izin.boleh(j, user) for j in izin.JENIS}
+        return {peran: [p for p in daftar if punya.get(izin.IZIN_SUPERSET.get(tuple(p)), True)]
+                for peran, daftar in hasil.items()}
+
+    def sync_role_definitions(self) -> None:
+        """`superset init`: peran bawaan dibuat Superset, lalu dilebur ke peran ALDx (sps_peran)."""
+        sps_peran.selamatkan_akses_data()      # harus sebelum Superset menyetel ulang peran lama
+        super().sync_role_definitions()
+        sps_peran.terapkan()
+
     def get_user_menu_access(self, menu_names=None):
         """Menu yang boleh dibuka + item & kategori susunan SPS (lihat sps_menu.py)."""
         import sps_menu
@@ -188,7 +205,7 @@ class SpsSecurityManager(SupersetSecurityManager):
 
     def _register_ldap_user(self, ldap_user: sps_ldap.LdapUser):
         """Buat user Superset untuk pegawai yang baru pertama kali login."""
-        role_name = os.environ.get("LDAP_DEFAULT_ROLE", "Gamma")
+        role_name = sps_peran.nama(os.environ.get("LDAP_DEFAULT_ROLE") or ROLE_PENGGUNA)
         role = self.find_role(role_name)
         if role is None:
             log.error("Role '%s' (LDAP_DEFAULT_ROLE) tidak ada di Superset", role_name)
@@ -233,7 +250,7 @@ class SpsSecurityManager(SupersetSecurityManager):
     def _sync_akses_inti(self, user) -> None:
         profil = sps_akses.sinkron_profil(user.username)
         keputusan = sps_akses.putuskan(profil)
-        nama_role = {ROLE_PENGGUNA, *keputusan.peran}
+        nama_role = {ROLE_PENGGUNA, *map(sps_peran.nama, keputusan.peran)}
         awalan = sps_akses.awalan_peran()
 
         user.roles = [r for r in user.roles if not r.name.startswith(awalan)]
@@ -241,24 +258,3 @@ class SpsSecurityManager(SupersetSecurityManager):
         self.update_user(user)
         log.info("ALDx akses %s: aturan '%s', lingkup %s, role %s",
                  user.username, keputusan.aturan, keputusan.lingkup, sorted(nama_role))
-
-
-def rapikan_role_bawaan() -> list[str]:
-    """Cabut izin khusus Admin dari Gamma dan izin khusus Alpha dari Gamma (instalasi yang sudah ada).
-
-    `superset init` sudah memakai aturan di SpsSecurityManager; fungsi ini untuk instalasi lama yang hanya
-    menjalankan build-dashboards. Dipanggil sps_build_dashboards. Kembalikan ringkasan.
-    """
-    from superset import db, security_manager as sm
-    hasil = []
-    for nama, tolak in (("Gamma", lambda pv: sm._is_admin_only(pv) or sm._is_alpha_only(pv)),
-                        ("Alpha", sm._is_admin_only)):
-        role = sm.find_role(nama)
-        if role is None:
-            continue
-        cabut = [pv for pv in role.permissions if tolak(pv)]
-        for pv in cabut:
-            role.permissions.remove(pv)
-        hasil.append(f"role {nama}: {len(cabut)} izin khusus admin/analis dicabut")
-    db.session.commit()
-    return hasil

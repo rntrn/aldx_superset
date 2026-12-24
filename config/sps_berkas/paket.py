@@ -41,6 +41,8 @@ import sps_audit
 from sps_berkas import sandi, studio
 from sps_berkas.sandi import GalatBerkas
 from sps_desktop.data import PERAN_ALDS
+from sps_izin import data as sps_izin
+import sps_peran
 
 log = logging.getLogger(__name__)
 
@@ -90,7 +92,7 @@ def boleh_muat_data() -> bool:
     from flask import g
     if sps_superadmin.adalah():
         return True
-    izinkan = set(_atur().get("berkas.peran_muat_data") or ["Admin"]) | {PERAN_ALDS}
+    izinkan = {sps_peran.nama(p) for p in _atur().get("berkas.peran_muat_data") or ["Admin"]} | {PERAN_ALDS}
     return any(r.name in izinkan for r in getattr(g.user, "roles", []) or [])
 
 
@@ -199,6 +201,9 @@ def periksa_ekspor(jenis: str, ids: list[int], format_: str, dengan_data: bool =
     j = _jenis(jenis)
     if not ids:
         raise GalatBerkas("Pilih minimal satu objek.")
+    pesan = sps_izin.tolak("tampilan") or (sps_izin.tolak("data") if dengan_data else None)
+    if pesan:
+        raise GalatBerkas(pesan)
     if not _boleh("can_export", j["izin"]):
         raise GalatBerkas(f"Anda tidak punya izin ekspor {jenis}.")
     if dengan_data and format_ != "aldx":

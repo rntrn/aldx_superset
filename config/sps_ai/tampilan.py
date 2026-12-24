@@ -307,6 +307,9 @@ def api_story(story_id: int):
 @_butuh_akses()
 def api_rencana_unduh(rid: str):
     """Snapshot .ald SEBELUM perubahan (kunci server; buka/impor lewat menu Berkas .ald/.aldx)."""
+    from sps_izin import data as izin
+    if pesan := izin.tolak("tampilan"):
+        return jsonify(error=pesan), 403
     from flask import Response
     from urllib.parse import quote
     from sps_ai import rencana

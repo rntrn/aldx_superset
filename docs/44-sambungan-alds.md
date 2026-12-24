@@ -31,6 +31,7 @@ Keduanya **dipautkan** saat Admin menyetujui permintaan sambungan. Sandi tidak p
 
 - Di ALDs: **Terbitkan** › Tujuan **Unggah**. Yang dikirim: data dari lembar terpilih, chartnya, dan dashboard.
 - Unggahan berjalan sebagai akun ALDx yang dipautkan, sehingga izin dan RLS akun itu berlaku.
+- Membagikan data unggahan: [45](45-izin-unduh-dan-peran.md).
 - Data hanya terlihat oleh pengunggah dan Admin sampai Admin membagikannya.
 - Chart bisa dibuka dan disunting di **Studio Visual**; dashboard di **Studio** atau editor dashboard. Dashboard dibuat
   sebagai draf sampai diterbitkan.

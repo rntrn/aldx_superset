@@ -51,13 +51,20 @@
   catch (e) { induk = null; }
   // Halaman menu yang dibuka langsung (ketik alamat, bookmark, tab baru) dipindah ke cangkang agar menu & Beranda ada.
   // Dikecualikan: sematan/standalone, mode aplikasi Ruang Kerja, dan peramban otomatis (laporan terjadwal & uji).
-  const HALAMAN_MENU = /^\/(saya|ml|studio|studio-bebas|kueri|sqllab|katalog|jejak-data|pusat-kendali|asisten|panduan|berkas|kesehatan-kueri|lihat-sebagai|ulasan\/moderasi|sematkan|ruang-kerja)\/?$|^\/(tablemodelview|dashboard|chart|savedqueryview|report|alert|rowlevelsecurity)\/list\/?$|^\/(users|roles)\/?$|^\/superset\/dashboard\/[^/]+\/?$|^\/explore\/?$|^\/(chart|dataset)\/add\/?$/;
+  const HALAMAN_MENU = /^\/(saya|ml|studio|studio-bebas|kueri|sqllab|katalog|jejak-data|pusat-kendali|asisten|panduan|berkas|kesehatan-kueri|lihat-sebagai|ulasan\/moderasi|sematkan|ruang-kerja|izin)\/?$|^\/(tablemodelview|dashboard|chart|savedqueryview|report|alert|rowlevelsecurity)\/list\/?$|^\/(users|roles)\/?$|^\/superset\/dashboard\/[^/]+\/?$|^\/explore\/?$|^\/(chart|dataset)\/add\/?$/;
   if (!induk && window === window.top && !navigator.webdriver && HALAMAN_MENU.test(location.pathname)
       && !/[?&](standalone|embed|klasik)/.test(location.search)) {
     location.replace("/app/?p=" + encodeURIComponent(location.pathname + location.search + location.hash));
     return;
   }
   if (!induk || window.__spsBingkai) return;
+  fetch("/izin/api/saya", {credentials: "same-origin"}).then(r => (r.ok ? r.json() : null)).then(izin => {
+    if (!izin || izin.tampilan) return;
+    const sembunyikan = () => document.querySelectorAll(".ant-dropdown-menu-item, .ant-dropdown-menu-submenu").forEach(li => {
+      if (/(gambar|image|\bpdf\b|screenshot)/i.test(li.textContent)) li.style.display = "none";
+    });
+    new MutationObserver(sembunyikan).observe(document.body, {childList: true, subtree: true});
+  }).catch(() => {});
   window.__spsBingkai = true;
 
   // ---- Klik kanan chart di dashboard -> "Telusuri ke dashboard lain…" ----

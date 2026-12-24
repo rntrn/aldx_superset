@@ -350,6 +350,9 @@ def api_alur_muat():
 @_login()
 def api_alur_ekspor():
     """Ekspor graf alur v2 sebagai berkas .ald (PK 3.10): {graf, judul, sandi?, catatan?} -> unduhan berkas."""
+    from sps_izin import data as izin
+    if pesan := izin.tolak("tampilan"):
+        return jsonify(error=pesan), 403
     import base64
 
     from flask import Response

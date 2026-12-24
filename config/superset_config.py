@@ -234,6 +234,8 @@ def _pasang_tambahan(app) -> None:
     sps_berkas.daftarkan(app)
     import sps_desktop
     sps_desktop.daftarkan(app)              # /desktop/: sambungan aplikasi ALDs (persetujuan Admin)
+    import sps_izin
+    sps_izin.daftarkan(app)                 # /izin/: izin unduh & siapa boleh melihat data unggahan
     sps_filter_global.daftarkan(app)
     import sps_jejak
     sps_jejak.daftarkan(app)                # Jejak data (lineage): sumber -> dataset -> chart -> dashboard

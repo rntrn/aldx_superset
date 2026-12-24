@@ -378,6 +378,11 @@ Server diurus dari PowerShell di folder ALDx dengan `.\aldx`:
 
 Pengguna menekan **Ctrl+K** di aplikasi. Daftar lengkap dan tutorial: [docs/43-perintah.md](docs/43-perintah.md).
 
+## Peran dan izin unduh
+
+Semua pengguna boleh melihat, mengolah, dan membagikan di dalam ALDx; membawa data atau tampilan keluar perlu izin.
+Lihat [docs/45-izin-unduh-dan-peran.md](docs/45-izin-unduh-dan-peran.md).
+
 ## Belajar ALDx per level
 
 Setiap level punya **tutorial bergambar** (untuk peserta), **bahan ajar** (untuk pengajar: rencana sesi, latihan, kunci jawaban, kuis),

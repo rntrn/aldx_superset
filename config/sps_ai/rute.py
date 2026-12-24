@@ -43,6 +43,7 @@ POLA: tuple[tuple[str, str], ...] = (
     (r"/berkas", "berkas"),
     (r"/sematkan", "sematkan"),
     (r"/desktop", "desktop"),
+    (r"/izin", "izin"),
     (r"/panduan", "panduan"),
     (r"/users", "pengguna"),
     (r"/roles", "role"),

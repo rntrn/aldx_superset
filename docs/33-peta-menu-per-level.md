@@ -32,7 +32,7 @@ izin itu (Analis ke atas biasanya); **Admin** / **Superadmin** = khusus peran te
 | Menu | Fungsi | Level | Akses | Bagian tutorial |
 |---|---|---|---|---|
 | **Kueri Visual** | klik dua kali tabel = kueri jadi; tabel kedua digabung otomatis; simpan jadi dataset | L2 | izin (Analis) | L2 §12 |
-| **SQL Lab** | menulis SQL sendiri (hanya baca) | L2–L3 | izin (`sql_lab`) | L3 §2 |
+| **SQL Lab** | menulis SQL sendiri (hanya baca) | L2–L3 | izin (`Analis`) | L3 §2 |
 | **Kueri tersimpan** | kueri yang disimpan dari Kueri Visual / SQL Lab | L2 | izin | L2 §12b |
 
 ## Visual

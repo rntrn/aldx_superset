@@ -263,14 +263,14 @@ def halaman():
 
 
 def siapkan() -> list[str]:
-    """build-dashboards: role penonton sematan = izin baca role Gamma (yang sudah dipangkas hak minimumnya).
+    """build-dashboards: role penonton sematan = izin baca peran Pengguna (yang sudah dipangkas hak minimumnya).
     Akses dataset tidak diberikan ke role: token tamu hanya membuka dashboard yang disebut di token."""
     from flask import current_app
     from superset import db, security_manager as sm
     nama = current_app.config.get("GUEST_ROLE_NAME") or "Penonton Sematan"
-    role, gamma = sm.add_role(nama), sm.find_role("Gamma")
+    role, gamma = sm.add_role(nama), sm.find_role("Pengguna")
     if gamma is None:
-        return [f"role '{nama}': Gamma tidak ada, izin tidak disalin"]
+        return [f"role '{nama}': Pengguna tidak ada, izin tidak disalin"]
     baca = [pv for pv in gamma.permissions if pv.permission.name.startswith("can_")
             and pv.permission.name not in ("can_write", "can_this_form_post", "can_this_form_get")]
     role.permissions = baca

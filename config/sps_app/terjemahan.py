@@ -245,6 +245,9 @@ CANGKANG = [
     ('Role', 'Roles', 'ロール'),
     ('Hak akses data (RLS)', 'Data access (RLS)', 'データアクセス (RLS)'),
     ('Sambungan ALDs', 'ALDs connections', 'ALDs 接続'),
+    ('Izin unduh', 'Download permission', 'ダウンロード許可'),
+    ('Minta izin unduh', 'Ask to download', 'ダウンロードを申請'),
+    ('Bagaimana meminta izin mengunduh data?', 'How do I ask to download data?', 'データのダウンロード許可を申請するには？'),
     ('Koneksi database', 'Database connections', 'データベース接続'),
     ('Riwayat kueri', 'Query history', 'クエリ履歴'),
     ('Log aktivitas', 'Activity log', 'アクティビティログ'),
@@ -1129,6 +1132,7 @@ POLA = [
 
 # --- Halaman bawaan Superset: Inggris -> Indonesia ---------------------------------------------------
 SUPERSET = [
+    ('No filters are currently added to this dashboard.', 'Belum ada filter di dashboard ini.'),
     ('Cross-filters', 'Klik-filter'),
     ('Cross-filtering is not enabled for this dashboard.', 'Klik-filter belum diaktifkan untuk dashboard ini.'),
     ('Not added to any dashboard', 'Belum dipakai di dashboard'),

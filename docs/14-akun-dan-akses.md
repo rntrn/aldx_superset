@@ -56,12 +56,12 @@ Password `REDIS_PASSWORD`, `METADB_PASSWORD`, `ENGINE_PASSWORD`, dan
 |---|---|---|
 | `Superadmin` | Admin + pengaturan vital (Pengaturan, Batas data, Hak akses, `/hw-engineer`) | akun `ADMIN_USERNAME` & `SPS_SUPERADMIN_USERS` otomatis; lainnya oleh Superadmin ([24](24-superadmin-dan-batas-data.md)) |
 | `Admin` | semua, termasuk Pusat Kendali (tanpa pengaturan vital) | akun admin lokal & `LDAP_ADMIN_USERS` |
-| `Alpha` | membuat chart/dataset dari tabel mana pun (bisa melewati RLS) | perorangan, hati-hati |
-| `Gamma` | melihat dashboard yang diizinkan | **bawaan pengguna baru** (`LDAP_DEFAULT_ROLE`) |
+| `Penyusun Data` | membuat chart/dataset dari tabel mana pun (bisa melewati RLS) | perorangan, hati-hati |
+| `Pengguna` | melihat dashboard yang diizinkan | **bawaan pengguna baru** (`LDAP_DEFAULT_ROLE`) |
 | `Pengguna` (`SPS_ROLE_PENGGUNA`) | menu Studio Visual & Asisten AI, membaca dataset (tetap dibatasi RLS) | semua pengguna |
-| `sql_lab` | SQL Lab & **Kueri Visual** | pengguna berperan **Analis** (installer) |
+| `Analis` | SQL Lab & **Kueri Visual** | pengguna berperan **Analis** (installer) |
 
-Peran di tabel pengguna installer: **Pengguna** = Gamma + Pengguna · **Analis** = Gamma + Pengguna + sql_lab · **Admin** = Admin · **Superadmin** = Admin + Superadmin.
+Peran di tabel pengguna installer: **Pengguna** = Pengguna · **Analis** = Pengguna + Analis · **Admin** = Admin · **Superadmin** = Admin + Superadmin.
 | role buatan Anda (mis. `Cabang Jakarta`) | kelompok untuk aturan RLS | Settings → List Roles; kemampuan di Pusat Kendali → Hak akses |
 | `Akses …` (mis. `Akses Cabang`) | role otomatis dari profil pengguna (`akses.yaml`) | hanya bila profil diaktifkan ([08 §B](08-hak-akses-data.md)) |
 

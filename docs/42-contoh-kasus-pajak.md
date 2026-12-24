@@ -11,7 +11,7 @@ powershell -ExecutionPolicy Bypass -File scripts\data-latihan.ps1 -Pajak
 
 Membuat database `pajak_contoh` (terpisah dari metadata ALDx, skema `pajak`, sekitar 10,7 juta baris, 1,5 GB) dan koneksi
 **Contoh Pajak (PostgreSQL)** yang hanya bisa membaca. Aman diulang: isinya dibuat ulang. Installer tidak memuatnya
-otomatis. Dataset terbuka untuk role Gamma dan Alpha, jadi jangan dimuat di server produksi.
+otomatis. Dataset terbuka untuk role Pengguna dan Penyusun Data, jadi jangan dimuat di server produksi.
 
 ## Tabel
 

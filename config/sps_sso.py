@@ -14,7 +14,7 @@ Pengaturan (.env, lihat .env.example; kosong = SSO mati, tombol tidak tampil):
     SSO_DISCOVERY_URL   alamat .well-known/openid-configuration penyedia
     SSO_CLIENT_ID / SSO_CLIENT_SECRET   dari pendaftaran aplikasi di penyedia (rahasia: hanya di .env)
     SSO_NAMA            label tombol, mis. "Microsoft"            SSO_DOMAIN   domain email yang boleh, mis. kantor.co.id
-    SSO_BUAT_AKUN       1 = akun dibuat otomatis saat pertama masuk (role SSO_ROLE_BAWAAN, bawaan Gamma)
+    SSO_BUAT_AKUN       1 = akun dibuat otomatis saat pertama masuk (role SSO_ROLE_BAWAAN, bawaan Pengguna)
     SSO_ALAMAT_KEMBALI  (opsional) alamat lengkap /sso/kembali bila ALDx di balik proxy dengan nama lain
 Alamat kembali yang didaftarkan di penyedia: https://<alamat-aldx>/sso/kembali
 """
@@ -31,6 +31,8 @@ import time
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+
+import sps_peran
 
 from flask import Blueprint, flash, redirect, request, session
 
@@ -53,7 +55,7 @@ class Setelan:
     nama: str = "SSO"
     domain: tuple[str, ...] = ()
     buat_akun: bool = False
-    role_bawaan: str = "Gamma"
+    role_bawaan: str = "Pengguna"
     alamat_kembali: str = ""
     izinkan_http: bool = False       # HANYA untuk uji lokal; produksi wajib https
     tambahan: dict = field(default_factory=dict)
@@ -66,7 +68,7 @@ class Setelan:
         return cls(discovery=e("SSO_DISCOVERY_URL", "").strip(), client_id=e("SSO_CLIENT_ID", "").strip(),
                    client_secret=e("SSO_CLIENT_SECRET", "").strip(), nama=(e("SSO_NAMA") or "SSO").strip()[:40],
                    domain=tuple(d.strip().lower().lstrip("@") for d in e("SSO_DOMAIN", "").split(",") if d.strip()),
-                   buat_akun=e("SSO_BUAT_AKUN", "0").strip() == "1", role_bawaan=(e("SSO_ROLE_BAWAAN") or "Gamma").strip(),
+                   buat_akun=e("SSO_BUAT_AKUN", "0").strip() == "1", role_bawaan=sps_peran.nama((e("SSO_ROLE_BAWAAN") or "Pengguna").strip()),
                    alamat_kembali=e("SSO_ALAMAT_KEMBALI", "").strip(), izinkan_http=e("SSO_UJI_HTTP", "0") == "1")
 
 

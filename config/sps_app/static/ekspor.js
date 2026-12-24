@@ -132,6 +132,7 @@
 
   // ---------- Aksi ----------
   async function jalankan(aksi, el) {
+    if (aksi === "minta") { window.top.location.href = "/app/?p=%2Fizin%2F"; return; }
     const judul = judulDari(el), d = tabelDari(el);
     try {
       if (aksi === "png") unduh(await png(el), namaBerkas(judul, "png"));
@@ -154,14 +155,22 @@
     if (!menuTerbuka) return;
     menuTerbuka.tombol.setAttribute("aria-expanded", "false"); menuTerbuka.menu.remove(); menuTerbuka = null;
   }
+  // Izin unduh (server tetap yang menentukan; di sini hanya menyembunyikan pilihan).
+  let izin = {data: false, tampilan: false};
+  const muatIzin = () => fetch("/izin/api/saya", {credentials: "same-origin"}).then(r => (r.ok ? r.json() : izin)).then(j => { izin = j; }).catch(() => {});
+  muatIzin();
+  const JENIS_AKSI = a => (a === "png" || a === "pdf" ? "tampilan" : "data");
+
   function bukaMenu(tombol, el) {
     if (menuTerbuka && menuTerbuka.tombol === tombol) return tutupMenu();
     tutupMenu();
     const adaTabel = !!tabelDari(el);
     const menu = document.createElement("div");
     menu.className = "sps-ekspor-menu"; menu.setAttribute("role", "menu");
-    menu.innerHTML = PILIHAN.filter(p => adaTabel || !p[3]).map(([k, label, ket]) =>
-      `<button role="menuitem" data-aksi="${k}"><span>${esc(t(label))}</span><small>${esc(ket)}</small></button>`).join("");
+    menu.innerHTML = PILIHAN.filter(p => (adaTabel || !p[3]) && izin[JENIS_AKSI(p[0])]).map(([k, label, ket]) =>
+      `<button role="menuitem" data-aksi="${k}"><span>${esc(t(label))}</span><small>${esc(ket)}</small></button>`).join("") ||
+      `<button role="menuitem" data-aksi="minta"><span>${esc(t("Minta izin unduh"))}</span></button>`;
+    muatIzin();
     document.body.appendChild(menu);
     const r = tombol.getBoundingClientRect(), lebar = menu.offsetWidth, tinggi = menu.offsetHeight;
     menu.style.left = Math.max(8, Math.min(r.right - lebar, innerWidth - lebar - 8)) + "px";

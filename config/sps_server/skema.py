@@ -184,7 +184,7 @@ DAFTAR: list[Atur] = [
          "", "0 = tanpa batas.", 0, 1000000000, "baris"),
     Atur("upload.jenis", "data", "Jenis file diizinkan", "pilihan", ["csv", "xlsx", "xls"], LANGSUNG,
          "", "", opsi=_JENIS_FILE),
-    Atur("upload.peran", "data", "Role yang boleh upload", "pilihan", ["Alpha"], LANGSUNG,
+    Atur("upload.peran", "data", "Role yang boleh upload", "pilihan", ["Penyusun Data"], LANGSUNG,
          "",
          "Admin selalu boleh. Daftar role diambil dari Superset."),
     Atur("impor.ukuran_mb", "data", "Impor berkas: ukuran maksimal", AUTO,
@@ -210,7 +210,7 @@ DAFTAR: list[Atur] = [
     Atur("berkas.peran_muat_data", "data", "Peran yang boleh memuat data dari berkas .aldx", "pilihan",
          ["Admin"], LANGSUNG, "",
          "Memuat data = membuat tabel baru di ALDx Engine. Peran lain tetap bisa mengimpor definisi (.ald). "
-         "Superadmin selalu boleh.", opsi=["Admin", "Alpha", "sql_lab", "Pengguna", "Gamma"]),
+         "Superadmin selalu boleh.", opsi=["Admin", "Penyusun Data", "Analis", "Pengguna"]),
 
     Atur("ulasan.moderasi", "fitur", "Komentar perlu disetujui Superadmin", "ya_tidak", True, LANGSUNG,
          "", "Komentar & rating baru tampil untuk orang lain setelah disetujui di Kelola › Moderasi ulasan."),
@@ -225,7 +225,7 @@ DAFTAR: list[Atur] = [
          "", "Skrip berjalan di wadah terpisah tanpa jaringan dan tanpa rahasia. Bawaan mati."),
     Atur("ml.skrip_peran", "fitur", "Peran yang boleh menjalankan skrip", "pilihan_ganda", ["Admin"], LANGSUNG,
          "", "Orang dengan peran ini bisa menjalankan kode pada dataset yang boleh ia baca.",
-         opsi=["Admin", "Alpha", "sql_lab", "Pengguna", "Gamma"]),
+         opsi=["Admin", "Penyusun Data", "Analis", "Pengguna"]),
 
     # --- Gateway & keamanan --------------------------------------------------------------------
     Atur("gateway.permintaan_per_detik", "gateway", "Batas permintaan per pengguna", "angka", 50, TERAPKAN,

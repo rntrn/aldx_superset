@@ -49,8 +49,8 @@ def main() -> None:
         print(f"OK  {sps_studio.siapkan()}")         # menu Studio Visual
         for hasil in sps_superadmin.siapkan():       # role Superadmin untuk ADMIN_USERNAME
             print(f"OK  {hasil}")
-        import sps_security
-        for hasil in sps_security.rapikan_role_bawaan():   # hak minimum role bawaan (Gamma/Alpha)
+        import sps_peran
+        for hasil in sps_peran.terapkan():                 # peran ALDx & hak minimumnya
             print(f"OK  {hasil}")
         from sps_studio import ramalan
         print(f"OK  {ramalan.tandai_semua()}")             # dataset ramalan = dataset sistem (U17)

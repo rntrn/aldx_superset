@@ -115,7 +115,7 @@ Beberapa kolom bertingkat dipakai seperti **satu kolom**, mis. *Wilayah* = provi
 | Hapus | Tombol 🗑 di daftar Hierarki. |
 
 - Disimpan **per dataset di server** (tabel `sps_hierarki`), dipakai semua orang yang boleh membuka dataset itu.
-  Membuat/menghapus butuh izin membuat chart (Alpha/Admin).
+  Membuat/menghapus butuh izin membuat chart (Penyusun Data/Admin).
 - Chart yang disimpan memakai **level yang sedang tampil** (beserta filter jalurnya).
 - API: `GET/POST /studio/api/hierarki/<dataset_id>`, `POST /studio/api/hierarki/<dataset_id>/hapus`
   (modul `config/sps_studio/hierarki.py`).
@@ -125,7 +125,7 @@ kelurahan › outlet), **Kalender** (tahun › kuartal › bulan › tanggal), d
 
 ### Ukuran & dimensi terdefinisi
 
-Panel Data › **+ Ukuran** atau **+ Dimensi** (butuh izin mengubah dataset: Alpha/Admin).
+Panel Data › **+ Ukuran** atau **+ Dimensi** (butuh izin mengubah dataset: Penyusun Data/Admin).
 
 | | Ukuran | Dimensi |
 |---|---|---|

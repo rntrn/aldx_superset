@@ -507,6 +507,19 @@
       "Save, then watch the status in the list."
     ]
   },
+  "izin": {
+    "judul": "Download permission",
+    "ringkas": "Ask to take data or visuals out. The data steward decides and sets who can see uploaded data.",
+    "langkah": [
+      "Check your current permission.",
+      "Pick data or visuals, say why, and send.",
+      "The data steward approves for a period, or rejects.",
+      "The data steward ticks the roles that may see uploaded data."
+    ],
+    "tips": [
+      "Viewing and presenting inside ALDx needs no download permission."
+    ]
+  },
   "desktop": {
     "judul": "ALDs connections",
     "ringkas": "Approve computers that use the ALDs desktop app. Admins only.",

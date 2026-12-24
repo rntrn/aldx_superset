@@ -116,9 +116,9 @@ persis seperti `prep.simpan` (`klausa_akses` + `aturan_salinan` + `_salin_akses`
 | Pengguna | Role | Profil |
 |---|---|---|
 | admin | Admin | semua data |
-| c02 / c01 | Gamma + role akses | cabang C02 / C01 |
-| alpha_c02 | Alpha + role akses | cabang C02 (Alpha tetap dibatasi RLS) |
-| tanpa_profil | Gamma + role akses | tidak ada -> 0 baris |
+| c02 / c01 | Pengguna + role akses | cabang C02 / C01 |
+| alpha_c02 | Penyusun Data + role akses | cabang C02 (Penyusun Data tetap dibatasi RLS) |
+| tanpa_profil | Pengguna + role akses | tidak ada -> 0 baris |
 | sebagian / tanpa_akses | hanya sebagian / tidak ada dataset sumber | ditolak saat menyusun (`IzinDitolak`), juga bila yang tak boleh ada di sisi kanan atau di dalam cabang |
 
 Bentuk graf: sumber langsung, bersihkan, gabung inner (kanan sumber), gabung left ke dataset beraturan RLS biasa,

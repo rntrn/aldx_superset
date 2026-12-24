@@ -170,7 +170,7 @@ chart & SQL Lab harus lebih kecil dari timeout permintaan web; fitur async butuh
 | `upload.ukuran_mb` | Upload: ukuran file maksimal | 25 MB | langsung |
 | `upload.baris_maks` | Upload: baris maksimal per file | 200000 baris | langsung |
 | `upload.jenis` | Jenis file diizinkan | csv, xlsx, xls  | langsung |
-| `upload.peran` | Role yang boleh upload | Alpha | langsung |
+| `upload.peran` | Role yang boleh upload | Penyusun Data | langsung |
 | `impor.ukuran_mb` | Impor berkas: ukuran maksimal | auto MB | langsung |
 | `impor.baris_maks` | Impor berkas: baris maksimal per tabel | auto baris | langsung |
 | `ekstrak.baris_maks` | Ekstrak: baris maksimal per ekstrak | auto baris | langsung |

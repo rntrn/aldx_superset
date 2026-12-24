@@ -18,7 +18,7 @@ Ditambah data BESAR dari sps_latihan_wilayah.py (hanya ke ALDx Engine, dibangkit
     + dashboard "Latihan: Wilayah & Prediksi (fiktif)". Skala: env SPS_LATIHAN_SKALA (scripts\\data-latihan.ps1 -Skala).
 
 Angka dibuat dari bilangan acak dengan benih tetap: hasil selalu sama, jadi bahan ajar &
-skenario uji bisa menyebut angka pasti. Semua role yang bisa login (Gamma ke atas) boleh membaca.
+skenario uji bisa menyebut angka pasti. Semua role yang bisa login (Pengguna ke atas) boleh membaca.
 
 Jalankan:  scripts\\data-latihan.ps1   (atau  python sps_latihan.py  di dalam container superset)
 """
@@ -129,7 +129,7 @@ def _daftarkan(nama: str, database, schema: str | None, deskripsi: str):
         t.metrics.append(SqlMetric(metric_name="penjualan", expression="SUM(total)", verbose_name="Penjualan",
                                    d3format="SMART_NUMBER"))
     pv = sm.add_permission_view_menu("datasource_access", t.get_perm())
-    for role in ("Gamma", "Alpha"):
+    for role in ("Pengguna", "Penyusun Data"):
         r = sm.find_role(role)
         if r and pv not in r.permissions:
             sm.add_permission_role(r, pv)
@@ -294,5 +294,5 @@ if __name__ == "__main__":
         else:
             for h in siapkan():
                 print("OK ", h)
-            print("PERHATIAN: dataset latihan terbuka untuk semua pengguna role Gamma dan Alpha. "
+            print("PERHATIAN: dataset latihan terbuka untuk semua pengguna Pengguna dan Penyusun Data. "
                   "Jangan pasang data latihan di server produksi.")

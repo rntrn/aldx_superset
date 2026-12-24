@@ -54,7 +54,7 @@ yang harus dikompilasi dan diunduh dari internet, dan itu diblokir jaringan kant
 | `LDAP_SERVERS` | `ldaps://dc1.kantor.local,ldaps://dc2.kantor.local` | Server AD, dicoba berurutan. **Kosong = LDAP mati** |
 | `LDAP_DOMAIN` | `KANTOR` | Prefix login: `DOMAIN\username` |
 | `LDAP_SEARCH_BASE` | `OU=Karyawan,DC=kantor,DC=local` | Tempat data pengguna dicari |
-| `LDAP_DEFAULT_ROLE` | `Gamma` | Role pengguna saat login pertama |
+| `LDAP_DEFAULT_ROLE` | `Pengguna` | Role pengguna saat login pertama |
 | `SPS_ROLE_PENGGUNA` | `Pengguna` | Role dasar tambahan untuk semua pengguna LDAP: menu Studio, Asisten AI |
 | `LDAP_ADMIN_USERS` | (kosong) | Username yang otomatis jadi Admin. Boleh lebih dari satu, pisahkan koma: `budi.santoso,siti.rahayu` |
 | `SPS_KUNCI_BERKAS` | kosong | Kunci berkas .ald/.aldx "kunci server"; samakan antar-server untuk berbagi berkas ([25](25-berkas-filter-global-ulasan.md)) |
@@ -67,8 +67,8 @@ Setelah mengubah `.env`: `scripts\stop.ps1` lalu `scripts\start.ps1`.
 
 | Role | Bisa apa |
 |---|---|
-| `Gamma` | Melihat dashboard yang dibagikan kepadanya |
-| `Alpha` | + membuat chart & dashboard, akses semua data |
+| `Pengguna` | Melihat dashboard yang dibagikan kepadanya |
+| `Penyusun Data` | + membuat chart & dashboard, akses semua data |
 | `Admin` | Semua, termasuk kelola user & koneksi database |
 
 Role per orang bisa diubah oleh Admin di **Settings → List Users**.
@@ -120,7 +120,7 @@ SSO_CLIENT_SECRET=...         # rahasia, hanya di .env
 SSO_NAMA=Microsoft            # label tombol
 SSO_DOMAIN=kantor.co.id       # hanya email domain ini yang boleh masuk
 SSO_BUAT_AKUN=0               # 0 = hanya email yang sudah didaftarkan Admin; 1 = akun dibuat otomatis (role SSO_ROLE_BAWAAN)
-SSO_ROLE_BAWAAN=Gamma
+SSO_ROLE_BAWAAN=Pengguna
 ```
 
 | Hal | Perilaku |
@@ -137,7 +137,7 @@ Kode: `config/sps_sso.py` (rute `/sso/masuk`, `/sso/kembali`), tombol di `config
 
 1. Kosongkan `LDAP_SERVERS` di `.env`, lalu `scripts\start.ps1`.
 2. Login sebagai `admin` → **Settings → List Users → +** → isi username, nama, email, **role**
-   (`Gamma` + `Pengguna` untuk menu Studio Visual & Asisten AI, + role cabang/divisi bila memakai RLS),
+   (`Pengguna` untuk menu Studio Visual & Asisten AI, + role cabang/divisi bila memakai RLS),
    dan password awal.
 3. Berikan password awal ke pengguna secara pribadi; pengguna bisa menggantinya di
    menu profil (**Settings → Info → Reset my password**).

@@ -90,6 +90,9 @@ def api_ekspor():
     from flask_login import current_user
     if not current_user.is_authenticated:
         return jsonify(error="Belum login"), 401
+    from sps_izin import data as izin
+    if not izin.boleh("data"):
+        return jsonify(error="Anda belum diizinkan mengunduh data. Minta izin di menu Izin unduh."), 403
     d = request.get_json(silent=True) or {}
     kolom, baris = d.get("kolom") or [], d.get("baris") or []
     if not isinstance(kolom, list) or not isinstance(baris, list):
