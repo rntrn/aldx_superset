@@ -21,6 +21,10 @@
 9. mengekspor hasil (Excel, CSV, gambar, PDF) dan meminta SQL ke peran AI `/data-engineer`;
 10. menyimpan & membagikan dashboard sebagai berkas **.ald / .aldx** terenkripsi dan mengimpornya kembali.
 
+> **Persiapan izin unduh:** latihan yang mengunduh berkas memerlukan izin. Sebelum kelas, Pengatur Data membuka
+> **Kelola › Izin unduh › Beri izin langsung** dan memberi role peserta izin **Data** dan **Tampilan** selama 1 hari.
+> Latihan 7 memerlukan izin Data; latihan 8 memerlukan keduanya.
+
 ## Rencana sesi
 
 **Sesi 1 (120 menit): chart**
@@ -220,6 +224,15 @@ Tujuan: peserta menemukan wajib pajak berisiko dan menyusun dashboard pengawasan
 - Penerbit bermasalah: 200 PKP (`id_wp % 1000 = 5`), terdaftar 2025, faktur sekitar Rp3,8 triliun sejak Mei 2025, setoran nol.
 - Jawaban angka per sektor dan Kanwil: jalankan kueri pada dataset sebelum kelas; data selalu sama setiap dimuat ulang.
 - Nilai bagus: alasan pemeriksaan memakai lebih dari satu tabel, bukan hanya nilai selisih terbesar.
+
+## Latihan: ALDs (30 menit, bila laptop peserta terpasang ALDs)
+
+1. Ajukan sinkronisasi dari ALDs (**Server ALDx…**) dan minta Admin menyetujui.
+2. Buka [`contoh-target-cabang.csv`](berkas/contoh-target-cabang.csv), buat chart target per cabang, lalu **Terbitkan › Unggah**.
+3. Masuk sebagai rekan: apakah datanya terlihat?
+4. **Dari ALDx** tanpa izin Data: apa yang terjadi?
+
+Kunci: (2) muncul di ALDx; (3) tidak, hanya pengunggah dan Admin sampai Pengatur Data membagikan; (4) ditolak.
 
 ## Latihan: model di kanvas ML (data pajak fiktif)
 

@@ -19,7 +19,7 @@
 | `per-level/*.pdf` | tutorial & bahan ajar per level (untuk dibagikan ke peserta/pengajar) |
 | `pengujian-uat.pdf` | panduan pengujian + 172 skenario UAT (isian tetap di `../pengujian/lembar-uji.xlsx`) |
 | `kartu-runbook-admin.pdf` | runbook & FAQ admin (cetak §7 sebagai kartu perintah) |
-| `presentasi-sosialisasi.pdf` | presentasi sosialisasi 21 slide (16:9) |
+| `presentasi-sosialisasi.pdf` | presentasi urut per level, 27 slide (PDF dari `bahan-ajar/presentasi/ALDx-presentasi.pptx`) |
 
 Sumber tetap berkas Markdown di `docs\`. Setelah dokumen diubah, buat ulang PDF dengan
 [`buat_pdf.py`](buat_pdf.py) (pengembang; butuh Python 3.10+):
@@ -33,4 +33,4 @@ python docs/pdf/buat_pdf.py --hanya dokumen    # satu kelompok: dokumen | manual
 
 Daftar PDF yang dibuat ada di fungsi `daftar_berkas()`; gaya (huruf, warna, tabel) di `GAYA`.
 Blok kode yang lebar otomatis diperkecil agar diagram tidak terpotong. `presentasi-sosialisasi.pdf`
-dibuat dari sumber slide terpisah dan tidak diubah oleh skrip ini.
+tidak dibuat skrip ini: ekspor dari PowerPoint sesudah menjalankan `bahan-ajar/presentasi/buat_presentasi.py`.

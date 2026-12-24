@@ -10,7 +10,7 @@ Butuh Python 3.10+ dengan:  pip install markdown pypdf playwright  lalu  playwri
 
 Alur:  Markdown -> HTML (gaya ALDx "Tinta & Sakura": hitam, abu, putih + pink) -> PDF A4 lewat Chromium.
 Berkas gabungan (manual, tutorial, bahan ajar) mendapat sampul, daftar isi, bookmark, dan tautan antar-dokumen
-di dalam PDF. presentasi-sosialisasi.pdf dibuat terpisah (sumber slide di luar repo) dan tidak disentuh skrip ini.
+di dalam PDF. presentasi-sosialisasi.pdf diekspor dari PowerPoint (bahan-ajar/presentasi/) dan tidak disentuh skrip ini.
 """
 
 from __future__ import annotations

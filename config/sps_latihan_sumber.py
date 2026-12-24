@@ -233,6 +233,8 @@ def buat_akun_level() -> list[str]:
     dasar = os.environ.get("SPS_ROLE_PENGGUNA") or "Pengguna"
     hasil = []
     for username, tambahan in AKUN_LEVEL.items():
+        if "Pengatur Data" in tambahan:            # di pasang baru belum ada sampai Admin membuka Izin unduh
+            sm.add_role("Pengatur Data")
         peran = [sm.find_role(n) for n in [dasar, *tambahan]]
         if not all(peran):
             hasil.append(f"{username} dilewati: peran {tambahan} belum ada (jalankan scripts\\build-dashboards.ps1)")

@@ -71,15 +71,22 @@
 
 | No | Jawaban |
 |---|---|
-| 1 | **86 uji**, semua LULUS pada instalasi sehat (4 komponen, 1 data, 23 chart Studio, 2 analitik, 2 engine, 8 halaman termasuk Kueri Visual & cangkang, 3 keamanan termasuk Superadmin, 5 Tahap 2: batas data, ekspor Excel, peran AI, Oracle ROWNUM, skema terpilih, 2 Tahap 3: berkas .ald/.aldx & filter dashboard/ulasan, 1 Hubungkan data (driver opsional seperti SAP HANA yang belum dipasang tetap LULUS, dengan catatan), 1 HTTPS gateway, 2 keamanan: penguncian & audit, hak minimum, 1 ketahanan: ekspor latar & cadangan, 1 hierarki dimensi Studio, 1 objek dashboard, 1 tipe angka ClickHouse & tanggal ISO (syarat ramalan), 5 tambahan: Tampilkan saya banyak kolom, analitik lengkap, data latihan harian, kolom ID, preset tema, impor banyak tabel, versi aplikasi, ukuran & dimensi terdefinisi, data pendukung latihan, kalkulasi cepat & skala warna, template dashboard, YoY & urutan batang, jejak data, jelaskan perubahan & analitik per warna, dashboard bertab, kesehatan kueri/PowerPoint/SSO, gabung dataset Asisten AI, keandalan semua jenis model AI, adaptasi model & keamanan AI, tautan dokumentasi, ambang format bersyarat, catatan versi & bebas merek) |
+| 1 | Semua **LULUS** pada instalasi sehat; jumlahnya tertulis di baris terakhir keluaran (141 pada versi 2026.12.19.52) |
 | 2 | Pusat Kendali → **Riwayat**: waktu, oleh siapa, sebelum **5.000** (bawaan) → sesudah **10.000**. Berlaku ±10 detik tanpa restart |
 | 3 | **Topologi** (kolom backgrounder ekstrak = 2) dan Status → antrean |
 | 4 | Ya, chart kembali. Chart/dashboard yang dibuat setelah cadangan **hilang** (dicatat & dibuat ulang) |
-| 5 | *ALDx Engine terhubung*, *Isi penuh (tukar atomik)…*, ke-23 *chart Studio* dan *Ramalan* (data latihan berada di engine). *metadb*, *Redis*, *halaman* tetap LULUS. Setelah `docker compose start engine`: semua LULUS lagi |
+| 5 | *ALDx Engine terhubung*, *Isi penuh (tukar atomik)…*, semua *chart Studio* dan *Ramalan* (data latihan berada di engine). *metadb*, *Redis*, *halaman* tetap LULUS. Setelah `docker compose start engine`: semua LULUS lagi |
 | 6 | Engine ± **6,8 GB** (25% dari RAM tersedia), web **15 proses × 4 thread** |
 | 7 | Rumus: RAM web ÷ (proses web + 1) ÷ 6 (server uji: 220 MB). Pesan: *"Tabel '...' melebihi batas 3 baris..."*; tidak ada dataset terbuat, data lama utuh |
 | 8 | Tidak ada. Usulan AI tidak mengubah apa pun sampai **Terapkan** ditekan; yang diterapkan tercatat atas nama Anda |
 | 9 | Pesan *"Akun dikunci sementara… Coba lagi pukul HH:MM"*. Pusat Kendali › Riwayat › Akun terkunci › **Buka kunci**. Jejak audit (kelompok Login): 5× *Login gagal*, *Akun dikunci*, *Kunci akun dibuka* oleh Anda |
+
+## Latihan: sambungan dan hak akses
+
+1. **Kelola › Sambungan ALDs**: setujui satu permintaan untuk akun yang benar, lalu cabut.
+2. **Kelola › Izin unduh**: tunjuk satu Pengatur Data, lalu lepas. Cari keduanya di jejak audit.
+
+Kunci: (1) sesudah dicabut ALDs tidak bisa mengunggah lagi; (2) penunjukan dan pelepasan tercatat atas nama Admin.
 
 ## Kuis
 

@@ -209,7 +209,7 @@ Kerjakan di dashboard **Latihan: Dashboard Penjualan (fiktif)**. Jawaban di
 2. Cabang mana penjualannya paling besar?
 3. Kategori apa yang paling besar porsinya?
 4. Saring **Kategori = Kesehatan & Kecantikan**. Berapa kira-kira total penjualannya?
-5. Unduh data chart "Penjualan per cabang" sebagai CSV, lalu buka di Excel.
+5. Unduh data chart "Penjualan per cabang" sebagai CSV (perlu [izin unduh](#mengunduh-perlu-izin)), lalu buka di Excel.
 6. Buka panel Asisten AI (`Ctrl + I`), tanyakan *"penjualan per cabang"*, lalu ekspor tabel jawabannya ke Excel.
 7. Tulis komentar di dashboard latihan yang menyebut rekan Anda dengan `@`. Apa yang terlihat di avatar rekan itu
    setelah komentar disetujui?

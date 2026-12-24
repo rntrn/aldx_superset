@@ -83,6 +83,14 @@
 | 7 | **6 dataset** `terbang_maskapai`, `terbang_bandara`, `terbang_penerbangan`, `terbang_jadwal`, `terbang_penumpang`, `terbang_tiket`; **Nusa Air, Rp151,25 miliar** (total semua maskapai Rp323,94 miliar); **56 jadwal** (insiden abu vulkanik). Rincian: [berkas/README.md](berkas/README.md#angka-kunci-untuk-memeriksa-hasil) |
 | 5 | Penuh: data bisa dikoreksi mundur / tabel referensi (mis. master produk, target). Inkremental: data hanya bertambah dengan kolom naik (mis. transaksi penjualan per tanggal) |
 
+## Latihan: merawat koneksi
+
+1. Di **Koneksi tersimpan**, tekan **Ubah** pada *Contoh sumber*, kosongkan password, **Uji** lalu **Simpan**. Berhasil?
+2. Tekan **Hapus** (dua kali) pada koneksi yang masih punya dataset.
+3. Dapatkah *ALDx Engine* diubah?
+
+Kunci: (1) ya, password lama dipakai karena alamat tidak berubah; (2) ditolak, disebutkan jumlah datasetnya; (3) tidak, bawaan aplikasi.
+
 ## Kuis
 
 1. Dataset baru tanpa aturan RLS akan… a) kosong **b) terlihat utuh oleh semua yang punya akses** c) ditolak sistem

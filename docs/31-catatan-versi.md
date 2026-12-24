@@ -10,6 +10,12 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.53 · Latihan diperiksa ulang, presentasi PDF baru
+
+- Latihan yang mengunduh (Level 1 dan 2) menyertakan persiapan izin unduh; kunci Level 5 yang usang diperbarui.
+- Modul Level 1, 2, 4, 5 mendapat latihan untuk izin unduh, ALDs, koneksi, dan hak akses.
+- PDF presentasi sosialisasi diganti dengan presentasi urut per level.
+
 ## 2026.12.19.52 · Bahan pelatihan urut per level akses
 
 - Level: 1 Pengguna, 2 Analis, **3 Pengatur Data (baru)**, 4 Admin data, 5 Admin server. Admin data dan Admin server

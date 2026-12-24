@@ -17,7 +17,7 @@ Peserta belajar dari [tutorial](../tutorial/README.md); pengajar memakai modul d
 Setiap modul berisi: tujuan pembelajaran, persiapan, rencana sesi per menit, poin penyampaian,
 demo, latihan dengan **kunci jawaban**, kuis dengan kunci, dan daftar periksa kompetensi.
 Presentasi terbaru (urut per level, bisa disunting): [`presentasi/ALDx-presentasi.pptx`](presentasi/ALDx-presentasi.pptx).
-Presentasi pendukung lama: deck **"ALDx: Sosialisasi"** (versi PDF: [`../pdf/presentasi-sosialisasi.pdf`](../pdf/presentasi-sosialisasi.pdf)).
+Versi PDF untuk dibagikan: [`../pdf/presentasi-sosialisasi.pdf`](../pdf/presentasi-sosialisasi.pdf)).
 Semua modul juga tersedia sebagai PDF siap cetak di [`../pdf/`](../pdf/).
 
 ## Akun dan contoh data per level
