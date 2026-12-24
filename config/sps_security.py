@@ -23,6 +23,7 @@ from __future__ import annotations
 import logging
 import os
 
+from flask import g
 from superset.security import SupersetSecurityManager
 
 import sps_akses
@@ -194,6 +195,22 @@ class SpsSecurityManager(SupersetSecurityManager):
         import sps_skema
         hasil = super().get_schemas_accessible_by_user(database, catalog, schemas, hierarchical)
         return sps_skema.batasi(database, set(hasil))
+
+    def user_view_menu_names(self, permission_name: str) -> set[str]:
+        """Pengunggah data (.aldx / ALDs) melihat dataset & chart miliknya sebelum dibagikan. Superset hanya
+        mengenal izin per role, jadi izin ini diturunkan dari aturan "ALDx berkas: ... (khusus <nama>)"."""
+        nama = super().user_view_menu_names(permission_name)
+        if permission_name != "datasource_access":
+            return nama
+        return nama | self._data_milik(getattr(g, "user", None))
+
+    @staticmethod
+    def _data_milik(user) -> set[str]:
+        # Nama pengguna pada token tamu sematan diisi aplikasi penyemat, jadi tidak membuktikan siapa pemilik data.
+        if user is None or user.is_anonymous or getattr(user, "is_guest_user", False):
+            return set()
+        from sps_izin.data import data_sendiri
+        return data_sendiri(user.username)
 
     def get_rls_cache_key(self, datasource) -> list[str]:
         """Tambahkan sidik lingkup akses user ke kunci cache (cegah bocor antar-pegawai).

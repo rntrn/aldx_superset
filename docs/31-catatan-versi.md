@@ -10,7 +10,7 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
-## 2026.12.19.54 · Audit peran dan sambungan ALDs
+## 2026.12.19.55 · Audit peran dan sambungan ALDs
 
 **Diperbaiki**
 - Membuka tautan sematan (`/embedded/…`) tidak lagi mengeluarkan pengguna yang sedang masuk. Rute sematan lama
@@ -22,9 +22,20 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 - Filter dashboard hanya menerima nilai yang ada (ketikan setengah jadi tidak lagi menghasilkan *No data*).
 - Daftar izin menampilkan nama akun yang sudah nonaktif; akun latihan `latih_data` juga mendapat peran Analis.
 - Modul dan tutorial Level 1–4 diselaraskan dengan hasil gladi di layar (tombol, langkah, kunci jawaban).
+- Akses data unggahan milik sendiri tidak berlaku bagi tamu sematan yang namanya sama dengan pengunggah.
 
 **Perlu dilakukan setelah memperbarui:** jalankan `build-dashboards` sekali (filter). Pengguna ALDs memasang ALDs
 terbaru agar peringatan data terpotong dan pencabutan otomatis berlaku.
+
+## 2026.12.19.54 · Data unggahan: pengunggah melihat miliknya, chart tren ikut dibagikan, baris kembar utuh
+
+- Pengunggah (ALDs atau berkas `.aldx`) kini melihat data dan chart miliknya tanpa menunggu dibagikan.
+- Chart dengan ramalan, tren, atau garis analitik dari data unggahan ikut terbuka bagi role yang menerima datanya.
+- Menyalin data (**Dari ALDx**, ekspor `.aldx`, latih dan terapkan model Lab ML) tidak lagi menggabungkan baris yang persis sama.
+
+**Perlu dilakukan setelah memperbarui:** salinan data yang dibuat sebelumnya bisa kurang baris, jadi ambil atau ekspor ulang;
+latih ulang model Lab ML bila datanya punya baris kembar. Chart analitik lama dari data unggahan menyesuaikan diri pada
+penyegaran malam (pukul 03.00) atau setelah disimpan ulang di Studio.
 
 ## 2026.12.19.53 · Latihan diperiksa ulang, presentasi PDF baru
 

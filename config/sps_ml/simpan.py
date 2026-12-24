@@ -104,7 +104,7 @@ def _potongan(t):
     import pandas as pd
 
     kolom = [c.column_name for c in t.columns]
-    sql = t.get_query_str({"columns": kolom, "metrics": [], "row_limit": MAKS_SKOR, "is_timeseries": False,
+    sql = t.get_query_str({"columns": kolom, "metrics": None, "row_limit": MAKS_SKOR, "is_timeseries": False,
                            "filter": [], "from_dttm": None, "to_dttm": None, "extras": {}, "orderby": []})
     sql = sql.strip().rstrip(";")
     with t.database.get_raw_connection(catalog=t.catalog, schema=t.schema) as sambungan:
