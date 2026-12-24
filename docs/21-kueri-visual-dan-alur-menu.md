@@ -21,7 +21,7 @@ tercakup menu lain dipindah ke **Settings** untuk admin.
 Aturan tampil:
 - Item hanya tampil bila pengguna **berhak**; kategori tampil bila minimal satu isinya boleh dibuka.
 - *Hubungkan data* & *Ekstrak* hanya untuk **Admin**.
-- *Kueri Visual* mengikuti izin **SQL Lab** (peran **Analis** atau role `sql_lab`).
+- *Kueri Visual* mengikuti izin **SQL Lab** (peran **Analis**).
 - **SQL Lab, seret tabel dari pohon kiri:** ke editor kosong = kueri lengkap `SELECT ... LIMIT 100`; setelah Anda
   mengetik `SELECT * FROM ` atau `JOIN ` = hanya nama tabel yang disisipkan (dirapikan otomatis oleh ALDx).
 - *Asisten AI* hanya tampil bila ada **model AI yang aktif** (LM Studio/Ollama menyala, atau key cloud terisi).

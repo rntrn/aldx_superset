@@ -70,7 +70,7 @@ Filter berlaku bila dashboard punya filter di kolom bernama sama (pencocok yang 
 - Kunci server dibandingkan dengan cara aman-waktu; aturan RLS berisi `;` atau komentar SQL ditolak.
 - Hanya asal di `SPS_SEMATKAN_DOMAIN` yang boleh membingkai, dan hanya untuk halaman `/sematkan/d/` & `/embedded/`
   (header `Content-Security-Policy: frame-ancestors`). Halaman ALDx lain tetap menolak dibingkai situs lain.
-- Penonton memakai role **Penonton Sematan** (izin baca minimum, salinan izin baca Gamma), dibuat `build-dashboards`.
+- Penonton memakai role **Penonton Sematan** (izin baca minimum, salinan izin baca Pengguna), dibuat `build-dashboards`.
 - Setiap token tercatat di log: `ALDx sematkan: token untuk dashboard <id>, pengguna <nama>, <n> aturan rls`.
 
 ## 4. Masalah umum

@@ -11,7 +11,7 @@ Ada dua cara; boleh dipakai bersamaan.
 
 ## A. Aturan per role
 
-1. Buat role per kelompok, mis. `Cabang Jakarta` (**Settings → List Roles → +**, salin izin `Gamma`).
+1. Buat role per kelompok, mis. `Cabang Jakarta` (**Settings → List Roles → +**, salin izin `Pengguna`).
 2. Masukkan pengguna ke role itu (**Settings → List Users**).
 3. **Settings → Row Level Security → + Rule**:
 
@@ -139,10 +139,10 @@ Kosong = mengikuti akses dataset.
 
 ## Hal penting
 
-- **Role bawaan pengguna sebaiknya `Gamma`** (`LDAP_DEFAULT_ROLE` di `.env`).
-  Role `Alpha` bisa membuat dataset baru langsung dari tabel sumber sehingga
-  **melewati** hak akses. Berikan Alpha hanya ke analis tepercaya.
-- SQL Lab hanya untuk Admin (atau role `sql_lab`). `RLS_IN_SQLLAB` aktif, tetapi
+- **Role bawaan pengguna sebaiknya `Pengguna`** (`LDAP_DEFAULT_ROLE` di `.env`).
+  Role `Penyusun Data` bisa membuat dataset baru langsung dari tabel sumber sehingga
+  **melewati** hak akses. Berikan Penyusun Data hanya ke analis tepercaya.
+- SQL Lab hanya untuk Admin (atau role `Analis`). `RLS_IN_SQLLAB` aktif, tetapi
   query bebas tetap bisa membaca tabel yang tidak punya dataset ber-RLS.
 - Melihat profil yang tersimpan (cara B): tabel `sps_profil_pengguna` di metadb
   (`docker compose exec metadb psql -U superset -d sps_superset -c "select * from sps_profil_pengguna limit 5"`).

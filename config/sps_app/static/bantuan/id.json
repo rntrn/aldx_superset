@@ -507,6 +507,19 @@
       "Simpan, lalu pantau statusnya di daftar."
     ]
   },
+  "izin": {
+    "judul": "Izin unduh",
+    "ringkas": "Meminta izin membawa data atau tampilan keluar. Pengatur Data memutuskan dan menentukan siapa boleh melihat data unggahan.",
+    "langkah": [
+      "Lihat izin Anda sekarang.",
+      "Pilih Data atau Tampilan, tulis keperluannya, lalu kirim.",
+      "Pengatur Data menyetujui dengan masa berlaku, atau menolak.",
+      "Pengatur Data mencentang role yang boleh melihat data unggahan."
+    ],
+    "tips": [
+      "Melihat dan menayangkan di dalam ALDx tidak perlu izin unduh."
+    ]
+  },
   "desktop": {
     "judul": "Sambungan ALDs",
     "ringkas": "Menyetujui komputer yang memakai aplikasi desktop ALDs. Khusus Admin.",

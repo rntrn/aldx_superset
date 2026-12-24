@@ -10,6 +10,16 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.48 · Peran ALDx dan izin unduh
+
+- Peran bawaan Gamma, Alpha, sql_lab diganti **Pengguna**, **Penyusun Data**, **Analis**; anggota dan aksesnya dipindah.
+- Peran baru **Pengatur Data** dan menu **Izin unduh**: membawa data atau tampilan keluar perlu izin
+  ([45](45-izin-unduh-dan-peran.md)).
+- Pengatur Data menentukan siapa boleh melihat data unggahan.
+
+**Perlu dilakukan setelah memperbarui** — sebelum memperbarui, cadangkan database. Sesudahnya: tunjuk Pengatur Data,
+dan beri tahu pengguna bahwa unduhan kini perlu izin (selain Admin).
+
 ## 2026.12.19.47 · Pengguna ALDs yang disetujui langsung boleh mengunggah
 
 - Menyetujui sambungan memberi akun itu peran **ALDs** (menulis dataset, chart, dan dashboard); peran dicabut saat tidak

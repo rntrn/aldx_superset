@@ -39,7 +39,7 @@ ke Studio/editor sama sekali.
 Default **TIDAK publik**: hanya pemilik dashboard & Admin yang bisa membuka ruang kerja/aplikasi baru. Pemilik
 harus eksplisit menambahkan:
 
-- satu atau lebih **role** Superset yang sudah ada (mis. `Alpha`, `Gamma`, role kustom cabang), dan/atau
+- satu atau lebih **role** Superset yang sudah ada (mis. `Penyusun Data`, `Pengguna`, role kustom cabang), dan/atau
 - satu atau lebih **username** tertentu,
 
 sebelum pengguna lain bisa membuka tautannya. Ini **bukan** sistem izin baru: daftar boleh-lihat di atas hanya

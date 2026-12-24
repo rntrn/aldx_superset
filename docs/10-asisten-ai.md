@@ -142,8 +142,8 @@ Paket gratis: kuota terbatas dan pertanyaan bisa dipakai penyedia untuk melatih 
 - Menu **Asisten AI** dan pilihan model hanya menampilkan model yang **aktif** (server model menjawab dalam
   2 detik; diperiksa ulang tiap 60 detik). Tanpa model aktif, menu disembunyikan; tab **Story** tetap bisa
   dibuka lewat menu **Dashboard & Story → Story** (tanpa tombol narasi AI).
-- Pengguna role **Gamma** tidak boleh menyimpan chart → AI memberi **tautan Explore**
-  (chart siap dibuka, belum tersimpan). Untuk boleh menyimpan, beri role Alpha per orang.
+- Akun berperan **Pengguna** saja tidak boleh menyimpan chart → AI memberi **tautan Explore**
+  (chart siap dibuka, belum tersimpan). Untuk boleh menyimpan, beri role Penyusun Data per orang.
 
 ## 5. Auto Chart & Dashboard — metodenya
 

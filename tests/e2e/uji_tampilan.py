@@ -404,12 +404,12 @@ _PENGGUNA_UJI: dict[str, int] = {}     # nama -> id, untuk dibersihkan sesudah u
 
 
 def _buat_pengguna_uji(hal: Page, awalan: str) -> tuple[str, str]:
-    """Buat akun non-admin sekali pakai (role Gamma saja, tanpa izin khusus) lewat REST API Superset 6.1
+    """Buat akun non-admin sekali pakai (peran Pengguna saja, tanpa izin khusus) lewat REST API Superset 6.1
     (halaman /users/add/ FAB tidak ada lagi; API tidak mengenal conf_password). Hapus lewat _hapus_pengguna_uji."""
     nama = f"{awalan}{int(time.time())}"
     sandi = "UjiE2e#12345"
-    gamma = _fetch_admin(hal, "/api/v1/security/roles/search/?q=(filters:!((col:name,opr:eq,value:Gamma)))")
-    periksa(gamma["status"] < 300 and gamma["isi"] and gamma["isi"].get("ids"), f"role Gamma tidak ditemukan: {gamma}")
+    gamma = _fetch_admin(hal, "/api/v1/security/roles/search/?q=(filters:!((col:name,opr:eq,value:Pengguna)))")
+    periksa(gamma["status"] < 300 and gamma["isi"] and gamma["isi"].get("ids"), f"peran Pengguna tidak ditemukan: {gamma}")
     pengguna = _fetch_admin(hal, "/api/v1/security/users/", "POST", {
         "first_name": "Uji", "last_name": "E2E", "username": nama, "email": f"{nama}@uji.local",
         "active": True, "roles": [gamma["isi"]["ids"][0]], "password": sandi})

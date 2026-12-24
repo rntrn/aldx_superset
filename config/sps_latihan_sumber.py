@@ -9,7 +9,7 @@ butuh database kantor sungguhan. Dimuat scripts\\data-latihan.ps1 (sps_latihan.s
    Kode cabang & kategori sama dengan latihan_penjualan, sehingga filter dashboard & drill-through ikut cocok.
 2. Koneksi Superset "Contoh sumber (PostgreSQL)" memakai akun HANYA-BACA `aldx_contoh_baca`
    (sandi acak, dibuat ulang tiap kali dimuat; tidak punya hak apa pun atas database metadata).
-3. Dataset `contoh_transaksi` & `contoh_pelanggan` (siap dipilih di Ekstrak; Gamma/Alpha boleh membaca).
+3. Dataset `contoh_transaksi` & `contoh_pelanggan` (siap dipilih di Ekstrak; semua pengguna boleh membaca).
 4. Role "Latihan Cabang Bandung" & "Latihan Cabang Jakarta" + aturan RLS kd_cabang pada dataset latihan.
    Akun uji TIDAK dibuat otomatis (akun bersandi bawaan = lubang keamanan). Buat bila perlu:
        scripts\\data-latihan.ps1 -AkunUji      -> latihan.bandung & latihan.jakarta, sandi acak dicetak sekali.
@@ -173,7 +173,7 @@ def _dataset(d, nama: str, skema: str, tabel: str):
         if c.column_name in ("tanggal", "tgl_daftar"):
             c.is_dttm = True
     pv = sm.add_permission_view_menu("datasource_access", t.get_perm())
-    for role in ("Gamma", "Alpha"):
+    for role in ("Pengguna", "Penyusun Data"):
         r = sm.find_role(role)
         if r and pv not in r.permissions:
             sm.add_permission_role(r, pv)
@@ -204,7 +204,7 @@ def siapkan_rls() -> list[str]:
 def buat_akun_uji() -> list[str]:
     """Akun uji per cabang dengan sandi ACAK (dicetak sekali). Hanya atas permintaan (-AkunUji)."""
     from superset import db, security_manager as sm
-    dasar = [r for r in (sm.find_role(os.environ.get("SPS_ROLE_PENGGUNA") or "Pengguna"), sm.find_role("Gamma")) if r]
+    dasar = [r for r in (sm.find_role(os.environ.get("SPS_ROLE_PENGGUNA") or "Pengguna")) if r]
     hasil = []
     for username, nama_role in AKUN_UJI.items():
         sandi = secrets.token_urlsafe(9)

@@ -56,6 +56,7 @@
     {id: "role", grup: "Kelola", label: "Role", ikon: "kunci", alamat: "/roles/", izin: "List Roles", cocok: /^\/roles/},
     {id: "lihatsebagai", grup: "Kelola", label: "Lihat sebagai…", ikon: "pengguna", alamat: "/lihat-sebagai/", izin: "Pusat Kendali Server", admin: true,
      cocok: /^\/lihat-sebagai/},
+    {id: "izin", grup: "Kelola", label: "Izin unduh", ikon: "kunci", alamat: "/izin/", izin: "Dashboards", tetap: true, cocok: /^\/izin/},
     {id: "desktop", grup: "Kelola", label: "Sambungan ALDs", ikon: "sambung", alamat: "/desktop/", izin: "Pusat Kendali Server", admin: true,
      cocok: /^\/desktop/},
     {id: "rls", grup: "Kelola", label: "Hak akses data (RLS)", ikon: "kunci", alamat: "/rowlevelsecurity/list/", izin: "Row Level Security", cocok: /^\/rowlevelsecurity/},

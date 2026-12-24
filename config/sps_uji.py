@@ -1677,19 +1677,58 @@ def jalankan_semua() -> None:
             sps_kunci.buka(nama, "uji")
         return f"terkunci setelah {maks} kali salah, tercatat di audit"
 
-    @uji("Keamanan", "Hak minimum role bawaan & akses semua data")
+    @uji("Keamanan", "Peran ALDx: peran lama tidak ada, hak minimum, akses semua data")
     def _():
         from sps_server import izin
-        gamma = sm.find_role("Gamma")
-        bocor = sorted({pv.view_menu.name for pv in (gamma.permissions if gamma else [])
-                        if sm._is_admin_only(pv) or sm._is_alpha_only(pv)})
-        if bocor:
-            raise RuntimeError("Gamma masih punya izin admin/analis: " + ", ".join(bocor[:6]) +
-                               " (jalankan scripts\\build-dashboards.ps1)")
+        sisa = [n for n in ("Gamma", "Alpha", "sql_lab") if sm.find_role(n)]
+        assert not sisa, f"peran bawaan lama masih ada: {sisa} (jalankan scripts\\build-dashboards.ps1)"
+        pengguna = sm.find_role("Pengguna")
+        bocor = sorted({pv.view_menu.name for pv in pengguna.permissions
+                        if pv.permission.name != "datasource_access" and (sm._is_admin_only(pv) or sm._is_alpha_only(pv))})
+        assert not bocor, "Pengguna punya izin admin/analis: " + ", ".join(bocor[:6])
         semua = izin.peringatan_akses()
         if semua:                                            # peringatan, bukan galat: bisa disengaja
             return "PERINGATAN: non-Admin bisa melihat semua data: " + ", ".join(x["username"] for x in semua[:5])
-        return "Gamma bersih; tidak ada non-Admin dengan akses semua data"
+        return "Pengguna bersih; tidak ada non-Admin dengan akses semua data"
+
+    @uji("Keamanan", "izin unduh: ditolak tanpa izin, diberikan Pengatur, berakhir saat dicabut")
+    def _():
+        import secrets
+        from datetime import datetime, timedelta
+        from sps_izin import data as I
+        nama = "uji-unduh-" + secrets.token_hex(4)
+        akun = sm.add_user(nama, "Uji", "Unduh", f"{nama}@uji.lokal", [sm.find_role("Pengguna")], password=secrets.token_urlsafe(16))
+        petugas = sm.add_user(nama + "p", "Uji", "Pengatur", f"{nama}p@uji.lokal",
+                              [sm.find_role("Pengguna"), sm.add_role(I.PERAN_PENGATUR)], password=secrets.token_urlsafe(16))
+        def punya():
+            with override_user(akun):
+                return (sm.can_access("can_csv", "Superset"), sm.can_access("can_export", "Dashboard"),
+                        ("can_csv", "Superset") in [tuple(p) for d in sm.get_user_roles_permissions(akun).values() for p in d])
+        try:
+            assert punya() == (False, False, False), f"tanpa izin harus ditolak: {punya()}"
+            I.minta(akun.id, "data", "uji otomatis")
+            iid = I.daftar(akun.id)[0].id
+            assert punya()[0] is False, "permintaan yang menunggu sudah memberi izin"
+            try:
+                I.beri("data", 7, petugas, user_id=petugas.id)
+                raise AssertionError("Pengatur bisa memberi izin kepada dirinya sendiri")
+            except ValueError:
+                pass
+            I.putuskan(iid, "disetujui", petugas, 1)
+            assert punya() == (True, False, True), f"izin data tidak berlaku tepat: {punya()}"
+            db.session.execute(I.IZIN.update().where(I.IZIN.c.id == iid).values(berlaku_sampai=datetime.now() - timedelta(minutes=1)))
+            db.session.commit()
+            assert punya()[0] is False, "izin kedaluwarsa masih berlaku"
+            db.session.execute(I.IZIN.update().where(I.IZIN.c.id == iid).values(berlaku_sampai=None))
+            db.session.commit()
+            I.putuskan(iid, "dicabut", petugas)
+            assert punya()[0] is False, "izin yang dicabut masih berlaku"
+        finally:
+            db.session.execute(I.IZIN.delete().where(I.IZIN.c.user_id.in_([akun.id, petugas.id])))
+            for u in (akun, petugas):
+                u.roles = []
+                db.session.delete(u)
+            db.session.commit()
 
     @uji("Ketahanan", "Ekspor .aldx latar, batas berkas & status cadangan")
     def _():
@@ -1727,7 +1766,7 @@ def jalankan_semua() -> None:
         return f"{len(katalog.KATALOG)} jenis database + Access/Excel/CSV/SQLite/DuckDB/Parquet{ket}"
 
     # ---- Fitur 10 November 2026 (QA putaran 2)
-    @uji("2026.11.10", "Role pendamping lengkap & tersimpan (Pengguna+Gamma, Superadmin+Admin)")
+    @uji("2026.11.10", "Role pendamping lengkap & tersimpan (Superadmin+Admin)")
     def _():
         import sps_security
         kurang = []
@@ -1735,8 +1774,6 @@ def jalankan_semua() -> None:
             nama = {r.name for r in u.roles}
             if "Superadmin" in nama and sm.auth_role_admin not in nama:
                 kurang.append(f"{u.username}: Superadmin tanpa Admin")
-            if sps_security.ROLE_PENGGUNA in nama and not nama & {"Gamma", "Alpha", sm.auth_role_admin}:
-                kurang.append(f"{u.username}: {sps_security.ROLE_PENGGUNA} tanpa Gamma")
         if kurang:
             raise RuntimeError("; ".join(kurang[:3]) + " (dilengkapi otomatis saat akun login berikutnya)")
         return f"{len(sm.get_all_users())} akun sesuai"
@@ -2384,7 +2421,7 @@ def jalankan_semua() -> None:
         from sps_studio import alur_uji
         return alur_uji.jalankan()
 
-    @uji("Persiapan data", "Alur v2 (PK 3.4): matriks hak akses di Superset sungguhan (role Admin/Alpha/Gamma x bentuk graf); aturan semua sumber diwarisi (AND), role tanpa akses ditolak, kolom akses hilang ditolak")
+    @uji("Persiapan data", "Alur v2 (PK 3.4): matriks hak akses di Superset sungguhan (peran Admin/Penyusun Data/Pengguna x bentuk graf); aturan semua sumber diwarisi (AND), role tanpa akses ditolak, kolom akses hilang ditolak")
     def _():
         from sps_studio import alur_uji
         return alur_uji.jalankan_nyata()

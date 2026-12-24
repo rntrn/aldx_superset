@@ -1017,7 +1017,7 @@ def jalankan_nyata() -> str:
                 sm.add_permission_role(role_sebagian, pv)
         db.session.add(RowLevelSecurityFilter(name=f"{awalan}aturan_target", filter_type=RowLevelSecurityFilterType.REGULAR,
                                               roles=[role_penuh], tables=[ds["target"]], clause="KD = 'C02'"))
-        gamma, alpha = sm.find_role("Gamma"), sm.find_role("Alpha")
+        gamma, alpha = sm.find_role("Pengguna"), sm.find_role("Penyusun Data")
         pengguna = {}
         for nama, peran, cabang in (("c02", [gamma, role_penuh], "C02"), ("c01", [gamma, role_penuh], "C01"),
                                     ("alpha_c02", [alpha, role_penuh], "C02"), ("tanpa_profil", [gamma, role_penuh], None),

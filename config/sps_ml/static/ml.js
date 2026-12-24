@@ -60,7 +60,7 @@
       <small>${esc(d.catatan)}${d.baris_dibaca >= d.batas_baris ? ` Hanya ${d.batas_baris} baris pertama yang dibaca.` : ""}</small></div>` +
       (d.pengaruh.length ? `<div class="kotak lebar"><b>Yang paling berpengaruh</b>${d.pengaruh.slice(0, 10).map(p => `<div><small>${esc(p.kolom)} · ${p.persen}%</small><div class="pita" data-lebar="${p.persen}"></div></div>`).join("")}</div>` : "") +
       (d.ringkasan ? `<div class="kotak lebar"><b>Rata-rata tiap kelompok</b>${tabel(d.ringkasan)}</div>` : "") +
-      `<div class="kotak lebar"><b>Contoh hasil</b> <small>(${d.contoh.baris.length} dari ${d.contoh.total})</small>${tabel(d.contoh)}${unduh()}</div>`;
+      `<div class="kotak lebar"><b>Contoh hasil</b> <small>(${d.contoh.baris.length} dari ${d.contoh.total})</small>${tabel(d.contoh)}${csv ? unduh() : ""}</div>`;
     document.querySelectorAll(".pita").forEach(e => { e.style.width = e.dataset.lebar + "%"; });
   }
 

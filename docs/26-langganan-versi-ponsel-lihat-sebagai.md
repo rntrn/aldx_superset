@@ -4,7 +4,7 @@ Fitur untuk mengelola dashboard yang sudah dipakai banyak orang.
 
 | Fitur | Siapa | Di mana |
 |---|---|---|
-| [Langganan laporan](#1-langganan-laporan) | Admin, Alpha | Dashboard › **Langganan laporan** |
+| [Langganan laporan](#1-langganan-laporan) | Admin, Penyusun Data | Dashboard › **Langganan laporan** |
 | [Riwayat versi dashboard](#2-riwayat-versi-dashboard) | semua melihat; pemilik/Admin memulihkan | menu **⋯** › **Riwayat versi** di kepala dashboard |
 | [Tata letak ponsel](#3-tata-letak-ponsel) | pemilik dashboard, Admin | menu **⋯** › **Tata ponsel** di kepala dashboard |
 | [Lihat sebagai…](#4-lihat-sebagai) | Admin | Kelola › **Lihat sebagai…** |

@@ -8,8 +8,8 @@ Dipanggil installer\\pasang.ps1 setelah Superset menyala; daftar akun dikirim le
         docker compose exec -T superset python /app/pythonpath/sps_pengguna.py
 
 Peran:
-    Pengguna  melihat dashboard, Studio Visual, Asisten AI       -> Gamma + SPS_ROLE_PENGGUNA
-    Analis    Pengguna + SQL Lab & Kueri Visual                   -> Gamma + SPS_ROLE_PENGGUNA + sql_lab
+    Pengguna  melihat dashboard, Studio Visual, Asisten AI       -> SPS_ROLE_PENGGUNA
+    Analis    Pengguna + SQL Lab & Kueri Visual                   -> SPS_ROLE_PENGGUNA + Analis
     Admin     semua menu, Pusat Kendali (tanpa pengaturan vital)  -> Admin
     Superadmin  Admin + pengaturan vital server, batas data, hak akses -> Admin + Superadmin
 Akun yang sudah ada: nama, email, password & peran diperbarui; "nama" / "peran" kosong = tidak diubah
@@ -25,8 +25,8 @@ import sys
 
 ROLE_PENGGUNA = os.environ.get("SPS_ROLE_PENGGUNA") or "Pengguna"
 PERAN = {
-    "Pengguna": ["Gamma", ROLE_PENGGUNA],
-    "Analis": ["Gamma", ROLE_PENGGUNA, "sql_lab"],
+    "Pengguna": [ROLE_PENGGUNA],
+    "Analis": [ROLE_PENGGUNA, "Analis"],
     "Admin": ["Admin"],
     "Superadmin": ["Admin", "Superadmin"],
 }

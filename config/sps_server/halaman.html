@@ -675,7 +675,7 @@ async function muatIzin(data) {
   const m = data || await api("/pusat-kendali/api/izin");
   $("#izinPeringatan").hidden = !m.peringatan.length;
   $("#izinPeringatan").innerHTML = m.peringatan.length ? `<b>⚠ ${m.peringatan.length} pengguna non-Admin bisa melihat SEMUA data</b>` +
-    `<p class="ket">Role Alpha atau izin all_datasource_access melewati batas hak akses per sumber data. Di produksi, ` +
+    `<p class="ket">Peran Penyusun Data atau izin all_datasource_access melewati batas hak akses per sumber data. Di produksi, ` +
     `cabut role ini di Kelola › Pengguna kecuali memang disengaja.</p><table><tr><th>Pengguna</th><th>Nama</th><th>Penyebab</th></tr>` +
     m.peringatan.map(x => `<tr><td>${esc(x.username)}</td><td>${esc(x.nama)}</td><td>${esc(x.role.join(", "))}</td></tr>`).join("") + "</table>" : "";
   $("#matriks").innerHTML = `<tr><th>Role</th><th>Pengguna</th>${m.kemampuan.map(k => `<th title="${esc(k.catatan)}">${esc(k.label)}${k.istilah ? `<div class="ket">${esc(k.istilah)}</div>` : ""}</th>`).join("")}</tr>` +

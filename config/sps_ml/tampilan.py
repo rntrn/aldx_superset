@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sps_peran
+
 import sps_csv
 import base64
 import binascii
@@ -11,10 +13,20 @@ from flask import Blueprint, current_app, g, jsonify, redirect, render_template_
 
 import sps_audit
 from sps_berkas.sandi import GalatBerkas
+from sps_izin import data as sps_izin
 from sps_ml import alur, model, pelari
 
 FOLDER = Path(__file__).resolve().parent
 bp = Blueprint("sps_ml", __name__, url_prefix="/ml")
+
+
+@bp.after_request
+def _tanpa_csv(jawaban):
+    """Hasil tetap tampil di layar; salinan CSV utuhnya hanya dikirim ke yang boleh mengunduh data."""
+    isi = jawaban.get_json(silent=True) if jawaban.is_json else None
+    if isinstance(isi, dict) and isi.get("csv") and not sps_izin.boleh("data"):
+        jawaban.set_data(current_app.json.dumps({**isi, "csv": ""}))
+    return jawaban
 MAKS_BARIS = 20_000
 MAKS_KODE = 20_000
 
@@ -36,7 +48,7 @@ def boleh_skrip() -> bool:
     """Menjalankan kode sendiri: fitur harus dinyalakan Superadmin, dan peran pengguna termasuk yang diizinkan."""
     from sps_server import penyimpanan
     atur = penyimpanan.nilai_semua()
-    peran = set(atur.get("ml.skrip_peran") or ["Admin"])
+    peran = {sps_peran.nama(p) for p in atur.get("ml.skrip_peran") or ["Admin"]}
     return bool(atur.get("ml.skrip_aktif", False)) and bool({r.name for r in g.user.roles} & peran)
 
 
@@ -113,6 +125,8 @@ def api_alur():
 @bp.route("/api/alur/ekspor", methods=["POST"])
 def api_alur_ekspor():
     from sps_ml import berkas
+    if pesan := sps_izin.tolak("tampilan"):
+        return jsonify(error=pesan), 403
     d = request.get_json(silent=True)
     d = d if isinstance(d, dict) else {}
     nama_ds = _dataset(d.get("dataset_id")).table_name if d.get("dataset_id") else ""

@@ -33,7 +33,7 @@ Setiap percobaan login tercatat di log sebagai `ALDx login ... BERHASIL/GAGAL`.
 | Tidak bisa login sama sekali (LDAP mati) | VPN/AD tidak tersedia | Login dengan akun lokal `admin` (lihat `AUTH_LOCAL_USERS`) |
 | Halaman login tampil rusak / tanpa gaya | berkas tema tidak termuat | buka `/login/?klasik=1`; Ctrl+F5; cek [09](09-identitas-tema.md) |
 | Hubungkan data: *Driver belum terpasang* | image lama | `docker compose build` lalu `scripts\start.ps1` |
-| `Role 'X' (LDAP_DEFAULT_ROLE) tidak ada` | Nama role salah | Pakai `Gamma`, `Alpha`, atau `Admin` (huruf besar-kecil berpengaruh) |
+| `Role 'X' (LDAP_DEFAULT_ROLE) tidak ada` | Nama role salah | Pakai `Pengguna`, `Penyusun Data`, atau `Admin` (huruf besar-kecil berpengaruh) |
 | Oracle: `DPY-3010` / *not supported by python-oracledb in thin mode* | Server Oracle di bawah 12.1 | Pasang Instant Client Linux di `docker\oracle\` (lihat README di sana), lalu `docker compose build` dan `scripts\start.ps1` |
 | Build: gagal di `apt-get` / `libaio` | Jaringan memblokir repositori Debian | Unduh `libaio*.deb` via browser ke `docker\oracle\` (link di README folder itu) |
 | Oracle: `DPI-1047: Cannot locate a 64-bit Oracle Client library` | Zip Instant Client salah (Windows/32-bit) atau rusak | Pakai **Linux x86-64**, Basic Package, versi 19 |

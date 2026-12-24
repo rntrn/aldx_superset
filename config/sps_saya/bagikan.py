@@ -18,7 +18,7 @@ from sqlalchemy import Column, Integer, MetaData, String, Table, and_, select
 import sps_audit
 
 bp = Blueprint("sps_bagikan", __name__, url_prefix="/bagikan")
-PERAN_SEMUA = ("Pengguna", "Gamma", "Alpha")
+PERAN_SEMUA = ("Pengguna", "Penyusun Data")
 PERAN_DIKECUALIKAN = ("Public", "Penonton Sematan")
 AWALAN = "Bagikan dashboard "
 

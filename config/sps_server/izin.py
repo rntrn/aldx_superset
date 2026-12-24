@@ -3,12 +3,14 @@
 Hak akses DATA (baris mana yang terlihat) tetap diatur config/akses.yaml (RLS).
 
 Kemampuan = kumpulan permission Superset yang selalu diberikan bersama.
-Role bawaan Superset (Admin, Alpha, Gamma, sql_lab, Public) hanya ditampilkan:
+Peran bawaan ALDx (sps_peran) hanya ditampilkan:
 isinya dikembalikan ke semula setiap `superset init`, jadi ubahlah role buatan Anda
 atau role buatan sendiri.
 """
 
 from __future__ import annotations
+
+import sps_peran
 
 import json
 import logging
@@ -19,7 +21,7 @@ from sps_server import penyimpanan
 
 log = logging.getLogger(__name__)
 
-ROLE_BAWAAN = {"Admin", "Alpha", "Gamma", "sql_lab", "Public"}
+ROLE_BAWAAN = {"Admin", "Pengguna", "Analis", "Penyusun Data", "Pengatur Data", "ALDs", "Public"}
 
 
 @dataclass(frozen=True)
@@ -69,7 +71,7 @@ IZIN_SEMUA_DATA = {("all_datasource_access", "all_datasource_access"), ("all_dat
 
 
 def peringatan_akses() -> list[dict]:
-    """K10: pengguna aktif BUKAN Admin yang bisa melihat SEMUA data (role Alpha atau izin all_*_access).
+    """K10: pengguna aktif BUKAN Admin yang bisa melihat SEMUA data (peran Penyusun Data atau izin all_*_access).
 
     Akun seperti ini melewati batas hak akses per sumber data; RLS tetap berlaku. Di produksi daftar ini
     sebaiknya kosong.
@@ -81,7 +83,7 @@ def peringatan_akses() -> list[dict]:
         nama_role = {r.name for r in u.roles}
         if "Admin" in nama_role:
             continue
-        sebab = sorted({r.name for r in u.roles if r.name == "Alpha" or any(
+        sebab = sorted({r.name for r in u.roles if r.name == "Penyusun Data" or any(
             (pv.permission.name, pv.view_menu.name) in IZIN_SEMUA_DATA for pv in r.permissions)})
         if sebab:
             hasil.append({"username": u.username, "nama": f"{u.first_name or ''} {u.last_name or ''}".strip(),
@@ -151,7 +153,7 @@ def siapkan_upload(atur: dict) -> str:
     db.session.commit()
 
     sm = _sm()
-    boleh = set(atur["upload.peran"]) if atur["upload.aktif"] else set()
+    boleh = {sps_peran.nama(p) for p in atur["upload.peran"]} if atur["upload.aktif"] else set()
     izin = (("can_upload", "Database"), ("database_access", database.perm))
     for role in sm.get_all_roles():
         if role.name in ROLE_BAWAAN:

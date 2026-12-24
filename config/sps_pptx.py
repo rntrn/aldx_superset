@@ -222,6 +222,9 @@ def api_buat():
     from flask_login import current_user
     if not current_user.is_authenticated:
         return jsonify(error="Silakan login"), 401
+    from sps_izin import data as izin
+    if not izin.boleh("tampilan"):
+        return jsonify(error="Anda belum diizinkan mengunduh tampilan. Minta izin di menu Izin unduh."), 403
     d = request.get_json(silent=True) or {}
     try:
         slide = [{"judul": str(s.get("judul") or "")[:200], "gambar": dekode(s.get("png") or "")} for s in (d.get("slide") or [])]
