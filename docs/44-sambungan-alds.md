@@ -31,6 +31,10 @@ Keduanya **dipautkan** saat Admin menyetujui permintaan sambungan. Sandi tidak p
 
 - Di ALDs: **Terbitkan** › Tujuan **Unggah**. Yang dikirim: data dari lembar terpilih, chartnya, dan dashboard.
 - Unggahan berjalan sebagai akun ALDx yang dipautkan, sehingga izin dan RLS akun itu berlaku.
+- **Mengambil data:** di ALDs, tombol **Dari ALDx**. Yang tampil hanya data yang boleh dibaca akun itu; barisnya
+  mengikuti RLS. Menyalinnya perlu [izin unduh data](45-izin-unduh-dan-peran.md). Proyek ALDs tidak menyimpan salinannya:
+  setiap dibuka, data diambil lagi dan izin diperiksa lagi.
+  Proyek yang memakai data itu tidak bisa diekspor ke berkas di laptop, dan isinya tidak dikirim ke AI di luar laptop.
 - Membagikan data unggahan: [45](45-izin-unduh-dan-peran.md).
 - Data hanya terlihat oleh pengunggah dan Admin sampai Admin membagikannya.
 - Chart bisa dibuka dan disunting di **Studio Visual**; dashboard di **Studio** atau editor dashboard. Dashboard dibuat
@@ -46,5 +50,5 @@ Token berlaku 30 hari dan diperbarui saat ALDs memeriksa persetujuan.
 
 ## 5. Yang belum ada
 
-- Mengambil data, chart, dashboard, atau story **dari** ALDx ke ALDs.
+- Mengambil chart, dashboard, atau story **dari** ALDx ke ALDs (data sudah bisa).
 - Mengirim story.

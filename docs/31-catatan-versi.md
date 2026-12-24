@@ -10,6 +10,13 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.49 · ALDs mengambil data dari ALDx
+
+- Aplikasi ALDs yang tersambung bisa melihat daftar data yang boleh dibaca akunnya dan menyalinnya (RLS berlaku).
+- Menyalin ke laptop perlu izin unduh **data**; setiap pengambilan tercatat.
+
+**Perlu dilakukan setelah memperbarui** — perbarui aplikasi ALDs.
+
 ## 2026.12.19.48 · Peran ALDx dan izin unduh
 
 - Peran bawaan Gamma, Alpha, sql_lab diganti **Pengguna**, **Penyusun Data**, **Analis**; anggota dan aksesnya dipindah.
