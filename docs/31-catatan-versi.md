@@ -10,6 +10,18 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.57 · Angka gaya Indonesia dan legenda rapi
+
+**Diperbaiki**
+- Angka ringkas pada chart dan dashboard tampil **1,5 rb / jt / M / T**, bukan 1.5k / M / B / T.
+- Legenda chart batang ber-**Analitik** tidak lagi berawalan "Nilai,".
+
+**Perlu dilakukan setelah memperbarui:** image dibangun ulang (otomatis oleh `scripts\sinkron-laptop.ps1`; bila manual:
+`docker compose build superset`). Di browser tekan **Ctrl+F5** sekali agar angka baru terbaca. Chart lama ber-Analitik
+perlu **disimpan ulang**.
+
+---
+
 ## 2026.12.19.56 · Chart tersimpan sama dengan pratinjau
 
 **Diperbaiki** (ditemukan saat skenario ALDs dijalankan ulang)

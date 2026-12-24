@@ -186,8 +186,8 @@ def _daftarkan(tabel: str, asal, ds_id: int | None):
 
 
 # --- API untuk lembar.simpan & tugas harian ----------------------------------------------------------
-def siapkan(asal, lembar, chart_id: int | None) -> tuple[int, str]:
-    """Hitung & tulis ramalan untuk lembar ini. Kembalikan (dataset_id, tabel)."""
+def siapkan(asal, lembar, chart_id: int | None) -> tuple[int, str, list[str]]:
+    """Hitung & tulis ramalan untuk lembar ini. Kembalikan (dataset_id, tabel, nama seri)."""
     import sps_akses
     from sps_studio import lembar as L
 
@@ -206,15 +206,16 @@ def siapkan(asal, lembar, chart_id: int | None) -> tuple[int, str]:
     lama = _milik_chart(chart_id)
     tabel = lama["tabel"] if lama else f"ramalan__{uuid.uuid4().hex[:10]}"
     try:
-        _tulis(tabel, baris_panjang(an, sps_akses.sidik_akses()))
+        panjang = baris_panjang(an, sps_akses.sidik_akses())
+        _tulis(tabel, panjang)
     except Exception as exc:  # noqa: BLE001
         raise L.alat.InputSalah("ALDx Engine tidak bisa dihubungi sehingga ramalan tidak dapat disimpan "
                                 f"({str(exc).splitlines()[0][:120]}). Matikan Ramalan atau coba lagi.") from exc
     ds = _daftarkan(tabel, asal, lama["dataset_id"] if lama else None)
-    return ds.id, tabel
+    return ds.id, tabel, list(dict.fromkeys(panjang["seri"]))
 
 
-def params_chart(lembar, ds) -> dict:
+def params_chart(lembar, ds, nama_seri: list[str] | None = None) -> dict:
     """Params chart Superset untuk dataset ramalan: garis per seri; lembar Batang tetap batang + garis analitik."""
     from sps_studio.lembar import SKEMA_WARNA
     p = {"viz_type": "echarts_timeseries_line", "datasource": f"{ds.id}__table", "x_axis": "periode",
@@ -226,13 +227,16 @@ def params_chart(lembar, ds) -> dict:
         return p
     utama = [u.label for u in lembar.ukuran_semua]
 
-    def seri(operator):
-        return [{"expressionType": "SIMPLE", "clause": "WHERE", "subject": "seri", "operator": operator,
-                 "operatorId": operator.replace(" ", "_"), "comparator": utama}]
+    def ukuran(nama):
+        # satu metrik per seri, tanpa pengelompokan: legendanya cukup nama seri (bukan "Nilai, ...")
+        kutip = nama.replace("\\", "\\\\").replace("'", "''")
+        return {"expressionType": "SQL", "label": nama, "hasCustomLabel": True,
+                "sqlExpression": f"MAX(CASE WHEN seri = '{kutip}' THEN nilai END)"}
 
-    p.update(viz_type="mixed_timeseries", seriesType="bar", adhoc_filters=seri("IN"),
-             seriesTypeB="line", metrics_b=["nilai"], groupby_b=["seri"], adhoc_filters_b=seri("NOT IN"),
-             row_limit_b=10000, markerEnabled=False, markerEnabledB=False, yAxisIndex=0, yAxisIndexB=0)
+    p.update(viz_type="mixed_timeseries", seriesType="bar", metrics=[ukuran(n) for n in utama], groupby=[],
+             seriesTypeB="line", metrics_b=[ukuran(n) for n in (nama_seri or []) if n not in utama],
+             groupby_b=[], adhoc_filters_b=[], row_limit_b=10000, markerEnabled=False, markerEnabledB=False,
+             yAxisIndex=0, yAxisIndexB=0)
     return p
 
 

@@ -37,4 +37,8 @@ RUN --mount=type=bind,source=wheels,target=/tmp/wheels \
 RUN --mount=type=bind,source=oracle,target=/tmp/oracle \
     sh /tmp/oracle/install-instantclient.sh
 
+# Angka chart gaya Indonesia (1,5 M), lihat tambalan/angka_indonesia.py
+RUN --mount=type=bind,source=tambalan,target=/tmp/tambalan \
+    /app/.venv/bin/python /tmp/tambalan/angka_indonesia.py /app/superset/static/assets
+
 USER superset
