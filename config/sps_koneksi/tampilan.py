@@ -65,7 +65,7 @@ def api_koneksi():
     from superset.models.core import Database
     import sps_skema
     return jsonify([{"id": d.id, "nama": d.database_name, "dialek": d.backend, "dml": d.allow_dml,
-                     "skema": sps_skema.pilihan(d)}
+                     "skema": sps_skema.pilihan(d), "sistem": koneksi.adalah_sistem(d)}
                     for d in db.session.query(Database).order_by(Database.database_name)])
 
 
@@ -93,6 +93,24 @@ def api_skema(db_id: int):
         return jsonify(error=koneksi.pesan_galat(exc)), 400
 
 
+@bp.route("/api/koneksi/<int:db_id>")
+@_khusus_admin()
+def api_satu(db_id: int):
+    d = _database(db_id)
+    jenis, isian = koneksi.isian_tersimpan(d)
+    return jsonify(id=d.id, nama=d.database_name, jenis=jenis, isian=isian)
+
+
+@bp.route("/api/koneksi/<int:db_id>/hapus", methods=["POST"])
+@_khusus_admin()
+def api_hapus(db_id: int):
+    d = _database(db_id)
+    nama = d.database_name
+    koneksi.hapus(d)
+    log.info("ALDx hubungkan: koneksi '%s' dihapus oleh %s", nama, g.user.username)
+    return jsonify(ok=True)
+
+
 def _isian(d: dict) -> dict:
     """Isian formulir koneksi; bentuk lain dianggap kosong (lalu ditolak validasi isian wajib)."""
     isian = d.get("isian")
@@ -104,7 +122,10 @@ def _isian(d: dict) -> dict:
 def api_uji():
     d = _data()
     try:
-        return jsonify(koneksi.uji(d.get("jenis", ""), _isian(d)))
+        isian = _isian(d)
+        if d.get("id"):
+            isian = koneksi.lengkapi_rahasia(_database(int(d["id"])), d.get("jenis", ""), isian)
+        return jsonify(koneksi.uji(d.get("jenis", ""), isian))
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001 - pesan driver diteruskan apa adanya (tanpa password)
@@ -116,7 +137,10 @@ def api_uji():
 def api_simpan():
     d = _data()
     try:
-        hasil = koneksi.simpan(d.get("jenis", ""), _isian(d), d.get("nama", ""), d.get("skema") or [])
+        if d.get("id"):
+            hasil = koneksi.ubah(_database(int(d["id"])), d.get("jenis") or None, _isian(d), d.get("nama", ""))
+        else:
+            hasil = koneksi.simpan(d.get("jenis", ""), _isian(d), d.get("nama", ""), d.get("skema") or [])
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001

@@ -29,6 +29,99 @@ def _uri_dan_extra(jenis: katalog.Jenis, n: dict[str, Any]) -> tuple[str, dict, 
     return uri, jenis.extra(n), jenis.rahasia_extra(n)
 
 
+# --- Koneksi tersimpan: isian formulir, ubah, hapus -------------------------------------------
+def adalah_sistem(d) -> bool:
+    """ALDx Engine dikelola aplikasi: tidak boleh diubah atau dihapus dari sini."""
+    from sps_engine.ekstrak import adalah_engine
+    return adalah_engine(d)
+
+
+def isian_tersimpan(d) -> tuple[str | None, dict]:
+    """(jenis, isian tanpa rahasia) untuk formulir Ubah. Jenis None = tidak bisa dipetakan ke formulir."""
+    from sqlalchemy.engine import make_url
+    simpan_ = (json.loads(d.extra or "{}")).get("sps_isian")
+    if simpan_ and simpan_.get("jenis") in katalog.PETA:
+        return simpan_["jenis"], simpan_.get("isian") or {}
+    u = make_url(d.sqlalchemy_uri_decrypted)        # dibuat di luar wizard: tebak dari alamatnya
+    for j in katalog.KATALOG:
+        kunci = {i.kunci for i in j.isian}
+        if not {"host", "user", "database"} <= kunci:
+            continue
+        n = {i.kunci: i.bawaan for i in j.isian}
+        n.update({k: v for k, v in u.query.items() if k in kunci})
+        n.update(host=u.host or "", port=str(u.port or n.get("port", "")), user=u.username or "", database=u.database or "")
+        try:
+            coba = make_url(j.uri(n))
+        except Exception:  # noqa: BLE001 - jenis ini butuh isian lain
+            continue
+        if (coba.drivername, coba.host, coba.port, coba.database, coba.username) == (
+                u.drivername, u.host, u.port, u.database, u.username):
+            return j.id, {k: v for k, v in n.items() if k in kunci and k not in _rahasia(j)}
+    return None, {}
+
+
+def _rahasia(j) -> set[str]:
+    return {i.kunci for i in j.isian if i.jenis in ("rahasia", "panjang")}
+
+
+def lengkapi_rahasia(d, jenis_id: str, n: dict[str, Any]) -> dict:
+    """Saat mengubah: password kosong = pakai yang tersimpan, HANYA bila alamat tujuannya tidak berubah."""
+    from sqlalchemy.engine import make_url
+    if str(n.get("password") or ""):
+        return n
+    lama = make_url(d.sqlalchemy_uri_decrypted)
+    if not lama.password:
+        return n
+    baru = make_url(katalog.PETA[jenis_id].uri({**n, "password": "x"}))
+    if (baru.drivername, baru.host, baru.port) != (lama.drivername, lama.host, lama.port):
+        raise ValueError("Alamat atau jenis berubah: isi password lagi.")
+    return {**n, "password": str(lama.password)}
+
+
+def ubah(d, jenis_id: str | None, n: dict[str, Any], nama: str) -> dict:
+    """Ubah nama dan (bila jenisnya dikenal) alamat/akun. Perintah bawaan Superset ikut memindahkan izin."""
+    from superset.commands.database.update import UpdateDatabaseCommand
+    from superset.extensions import db
+
+    if adalah_sistem(d):
+        raise ValueError("ALDx Engine dikelola aplikasi dan tidak bisa diubah.")
+    nama = (nama or "").strip()
+    if not nama or len(nama) > 120:
+        raise ValueError("Nama koneksi wajib diisi (maks 120 karakter)")
+    from superset.models.core import Database
+    if db.session.query(Database).filter(Database.database_name == nama, Database.id != d.id).first():
+        raise ValueError(f"Nama koneksi '{nama}' sudah dipakai. Pilih nama lain.")
+    sifat: dict[str, Any] = {"database_name": nama}
+    if jenis_id:
+        if jenis_id not in katalog.PETA:
+            raise ValueError("Jenis database tidak dikenal")
+        n = lengkapi_rahasia(d, jenis_id, n)
+        uji(jenis_id, n)                                     # tidak disimpan bila tidak tersambung
+        uri, extra, rahasia = _uri_dan_extra(katalog.PETA[jenis_id], n)
+        lain = json.loads(d.extra or "{}")
+        lain.update(engine_params=extra, sps_isian=_simpanan(jenis_id, n))
+        sifat.update(sqlalchemy_uri=uri, extra=json.dumps(lain))
+        if rahasia:
+            sifat["encrypted_extra"] = json.dumps(rahasia)
+    UpdateDatabaseCommand(d.id, sifat).run()
+    return {"ok": True, "id": d.id, "nama": nama}
+
+
+def hapus(d) -> None:
+    from superset.commands.database.delete import DeleteDatabaseCommand
+
+    if adalah_sistem(d):
+        raise ValueError("ALDx Engine dikelola aplikasi dan tidak bisa dihapus.")
+    if d.tables:
+        raise ValueError(f"Masih ada {len(d.tables)} dataset dari koneksi ini. Hapus dulu dataset-nya (menu Dataset).")
+    DeleteDatabaseCommand(d.id).run()
+
+
+def _simpanan(jenis_id: str, n: dict[str, Any]) -> dict:
+    j = katalog.PETA[jenis_id]
+    return {"jenis": jenis_id, "isian": {i.kunci: n.get(i.kunci, "") for i in j.isian if i.kunci not in _rahasia(j)}}
+
+
 def uji(jenis_id: str, n: dict[str, Any]) -> dict:
     """Coba sambung, ambil versi & daftar schema. Tidak menyimpan apa pun."""
     if jenis_id not in katalog.PETA:
@@ -80,7 +173,8 @@ def simpan(jenis_id: str, n: dict[str, Any], nama: str, skema: list[str] | None 
     uri, extra, rahasia = _uri_dan_extra(jenis, n)
     d = Database(database_name=nama, expose_in_sqllab=True, allow_dml=False, allow_file_upload=False,
                  allow_run_async=False, extra=json.dumps({"metadata_params": {}, "engine_params": extra,
-                                                          "schemas_allowed_for_file_upload": []}))
+                                                          "schemas_allowed_for_file_upload": [],
+                                                          "sps_isian": _simpanan(jenis_id, n)}))
     if rahasia:
         d.encrypted_extra = json.dumps(rahasia)
     d.set_sqlalchemy_uri(uri)                 # password dipisah & dienkripsi oleh Superset
