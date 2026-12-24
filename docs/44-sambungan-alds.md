@@ -36,7 +36,9 @@ Keduanya **dipautkan** saat Admin menyetujui permintaan sambungan. Sandi tidak p
   setiap dibuka, data diambil lagi dan izin diperiksa lagi.
   Proyek yang memakai data itu tidak bisa diekspor ke berkas di laptop, dan isinya tidak dikirim ke AI di luar laptop.
 - Membagikan data unggahan: [45](45-izin-unduh-dan-peran.md).
-- Data hanya terlihat oleh pengunggah dan Admin sampai Admin membagikannya.
+- Data hanya terlihat oleh pengunggah dan Admin sampai Admin membagikannya. Chart ramalan dan tren dari data itu ikut
+  terbagi. Bila Admin kemudian menambah aturan RLS lain pada data tersebut, chart ramalan dan tren kembali hanya terlihat
+  oleh pengguna dengan lingkup akses yang sama dengan pembuatnya, mulai penyegaran malam berikutnya.
 - Chart bisa dibuka dan disunting di **Studio Visual**; dashboard di **Studio** atau editor dashboard. Dashboard dibuat
   sebagai draf sampai diterbitkan.
 - Unggah ulang membuat salinan baru; yang lama tidak ditimpa.

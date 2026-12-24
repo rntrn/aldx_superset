@@ -153,8 +153,18 @@ def data_unggahan() -> list:
     hasil = []
     for r in db.session.query(RowLevelSecurityFilter).filter(RowLevelSecurityFilter.name.like(AWALAN_RLS + "%")):
         if r.tables:
-            hasil.append((r, r.tables[0], {x.name for x in r.roles} - {"Admin"}))
+            utama = next((t for t in r.tables if not t.table_name.startswith("ramalan__")), r.tables[0])
+            hasil.append((r, utama, {x.name for x in r.roles} - {"Admin"}))
     return sorted(hasil, key=lambda h: h[0].id, reverse=True)
+
+
+def data_sendiri(username: str) -> set[str]:
+    """Izin dataset unggahan milik `username` (termasuk turunannya): pengunggah melihatnya sebelum dibagikan."""
+    from superset import db
+    from superset.connectors.sqla.models import RowLevelSecurityFilter
+    akhiran = f"(khusus {username})"
+    aturan = db.session.query(RowLevelSecurityFilter).filter(RowLevelSecurityFilter.name.like(AWALAN_RLS + "%"))
+    return {t.perm for r in aturan if r.name.endswith(akhiran) for t in r.tables}
 
 
 def bagikan_data(rls_id: int, nama_role: list[str]) -> str:
@@ -167,13 +177,14 @@ def bagikan_data(rls_id: int, nama_role: list[str]) -> str:
     baru = set(nama_role)
     if baru & ROLE_BUKAN_TUJUAN or not all(sm.find_role(n) for n in baru):
         raise ValueError("Role tidak bisa dipilih.")
-    pvm = sm.add_permission_view_menu("datasource_access", dataset.perm)
-    for nama in baru - lama:
-        sm.add_permission_role(sm.find_role(nama), pvm)
-    for nama in lama - baru:
-        role = sm.find_role(nama)
-        if role:
-            sm.del_permission_role(role, pvm)
+    for t in list(aturan.tables):        # termasuk dataset ramalan/tren turunannya
+        pvm = sm.add_permission_view_menu("datasource_access", t.perm)
+        for nama in baru - lama:
+            sm.add_permission_role(sm.find_role(nama), pvm)
+        for nama in lama - baru:
+            role = sm.find_role(nama)
+            if role:
+                sm.del_permission_role(role, pvm)
     admin = sm.find_role("Admin")
     aturan.roles = [admin, *[sm.find_role(n) for n in sorted(baru)]]
     db.session.commit()

@@ -2835,6 +2835,96 @@ def jalankan_semua() -> None:
             db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
             db.session.commit()
 
+    @uji("Keamanan", "data unggahan: pengunggah & penerima berbagi melihat chart (termasuk tren); baris kembar utuh")
+    def _():
+        import io, json, secrets, uuid, zipfile
+        import pandas as pd
+        from superset.daos.chart import ChartDAO
+        from superset.daos.dataset import DatasetDAO
+        from superset.models.slice import Slice
+        from sps_berkas import paket, sandi
+        from sps_desktop.data import PERAN_ALDS
+        from sps_izin import data as I
+
+        kode = secrets.token_hex(4)
+        tim = sm.add_role(f"uji_tim_{kode}")
+        def akun(nama, *tambahan):
+            n = f"uji-{nama}-{kode}"
+            return sm.add_user(n, "Uji", nama, f"{n}@uji.lokal", [sm.find_role("Pengguna"), *tambahan],
+                               password=secrets.token_urlsafe(16))
+        pengunggah = akun("unggah", sm.add_role(PERAN_ALDS), tim)
+        rekan, luar = akun("rekan", tim), akun("luar")
+
+        ds, nama = str(uuid.uuid4()), f"uji_kembar_{kode}"
+        df = pd.DataFrame({"bulan": ["01", "01", "02", "03", "04", "05"],
+                           "omzet": [10, 10, 20, 30, 40, 50]})           # dua baris pertama kembar
+        parquet = io.BytesIO()
+        df.to_parquet(parquet, index=False)
+        kolom = [{"column_name": k, "type": j, "groupby": True, "filterable": True, "is_dttm": False, "is_active": True}
+                 for k, j in (("bulan", "VARCHAR"), ("omzet", "BIGINT"))]
+        def lbr(judul, tanda, **lain):
+            return json.dumps({"dataset_uuid": ds, "judul": judul, "tanda": tanda,
+                               "kolom": [{"field": "bulan", "peran": "dimensi"}],
+                               "baris": [{"field": "omzet", "peran": "ukuran", "agg": "SUM"}], **lain})
+        isi = {"superset/metadata.yaml": json.dumps({"version": "1.0.0", "type": "SqlaTable",
+                                                     "timestamp": "2026-12-24T00:00:00+00:00"}),
+               f"superset/datasets/{nama}.yaml": json.dumps({
+                   "table_name": nama, "schema": "main", "uuid": ds, "version": "1.0.0", "metrics": [], "columns": kolom,
+                   "database_uuid": "00000000-0000-0000-0000-000000000000"}),
+               f"data/{ds}.parquet": parquet.getvalue(),
+               "studio/lembar-001.json": lbr(f"Batang {kode}", "batang"),
+               "studio/lembar-002.json": lbr(f"Tren {kode}", "garis", analitik={"tren": True}),
+               "manifest.json": json.dumps({"format": "aldx", "jenis": "dataset", "judul": nama, "dibuat_oleh": "uji",
+                                            "dibuat": "2026-12-24", "koneksi": [], "dataset": [{
+                                                "uuid": ds, "nama": nama, "skema": "main", "data": f"data/{ds}.parquet",
+                                                "koneksi_uuid": "00000000-0000-0000-0000-000000000000"}]})}
+        zbuf = io.BytesIO()
+        with zipfile.ZipFile(zbuf, "w") as z:
+            for n, b in isi.items():
+                z.writestr(n, b)
+
+        def terlihat(user, ids):
+            with override_user(user):
+                hasil = []
+                for i in ids:
+                    c = ChartDAO.find_by_id(i)
+                    if c is None or DatasetDAO.find_by_id(c.datasource_id) is None:
+                        hasil.append(False)
+                        continue
+                    t_ = db.session.get(SqlaTable, c.datasource_id)
+                    k = [x.column_name for x in t_.columns]
+                    q = t_.query({"columns": k, "metrics": [], "filter": [], "extras": {}, "is_timeseries": False,
+                                  "orderby": [], "row_limit": 100, "granularity": None,
+                                  "from_dttm": None, "to_dttm": None})
+                    hasil.append(sm.can_access_datasource(t_) and q.df is not None and len(q.df) > 0)
+                return hasil
+
+        ids, tabel = [], []
+        try:
+            with override_user(pengunggah):
+                r = paket.impor(sandi.bungkus(zbuf.getvalue(), "aldx"), None, {}, "salinan", True)
+            assert r["chart_studio"] == 2, r["dilewati"]
+            ids = [o["id"] for o in r["objek"] if "slice_id=" in o["alamat"]]
+            tabel = [db.session.get(Slice, i).datasource for i in ids]
+            assert terlihat(pengunggah, ids) == [True, True], f"pengunggah: {terlihat(pengunggah, ids)}"
+            assert terlihat(rekan, ids) == [False, False], "data terlihat sebelum dibagikan"
+            aturan = next(a for a, t_, _ in I.data_unggahan() if t_.table_name.endswith(nama))
+            I.bagikan_data(aturan.id, [tim.name])
+            assert terlihat(rekan, ids) == [True, True], f"penerima berbagi: {terlihat(rekan, ids)}"
+            assert terlihat(luar, ids) == [False, False], "orang di luar role melihat data"
+            utama = db.session.get(Slice, ids[0]).datasource
+            with override_user(pengunggah):
+                _, info = paket._salin_data({"uuid": str(utama.uuid)}, 0)
+                _, batas = paket._salin_data({"uuid": str(utama.uuid)}, 3)
+            assert info["baris"] == 6, f"baris hasil salin {info.get('baris')} dari 6"
+            assert batas == {"baris": 3, "terpotong": True}, batas
+            I.bagikan_data(aturan.id, [])
+            assert terlihat(rekan, ids) == [False, False], "masih terlihat setelah dicabut"
+            return "2 chart, 6 baris"
+        finally:
+            db.session.rollback()
+            _bersihkan_unggahan(ids, tabel, [pengunggah, rekan, luar], tim)
+
     @uji("Keamanan", "lembar berkas tanpa dataset yang sah dilewati")
     def _():
         from sps_berkas import studio
@@ -2843,6 +2933,38 @@ def jalankan_semua() -> None:
         assert not dibuat and len(lewati) == 2, lewati
 
     _ = sps_latihan  # modul data latihan harus bisa dimuat
+
+
+def _bersihkan_unggahan(ids, tabel, akun, peran) -> None:
+    from sqlalchemy import text
+    from superset import db, security_manager as sm
+    from superset.connectors.sqla.models import RowLevelSecurityFilter
+    from superset.models.slice import Slice
+
+    from sps_engine import klien as K, tabel as T
+    from sps_studio import ramalan
+
+    for t in tabel:
+        for r in db.session.query(RowLevelSecurityFilter).all():
+            if r.name.startswith("ALDx berkas: ") and t in r.tables:
+                db.session.delete(r)
+    for i in ids:
+        if c := db.session.get(Slice, i):
+            db.session.delete(c)
+    db.session.commit()
+    with ramalan._engine_meta().begin() as c:
+        c.execute(ramalan.RAMALAN.delete().where(ramalan.RAMALAN.c.chart_id.in_(ids or [0])))
+    for t in tabel:
+        T.hapus(K.klien(), K.nama_db(), t.table_name)
+        db.session.delete(t)
+    for u in akun:                      # tag "owner:" bawaan Superset masih menunjuk akunnya
+        for tag in ("tag", "tagged_object"):
+            for k in ("created_by_fk", "changed_by_fk"):
+                db.session.execute(text(f"UPDATE {tag} SET {k} = NULL WHERE {k} = :i"), {"i": u.id})
+        u.roles = []
+        db.session.delete(u)
+    db.session.delete(peran)
+    db.session.commit()
 
 
 def cetak() -> int:

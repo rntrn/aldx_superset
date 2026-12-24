@@ -10,6 +10,16 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.54 · Data unggahan: pengunggah melihat miliknya, chart tren ikut dibagikan, baris kembar utuh
+
+- Pengunggah (ALDs atau berkas `.aldx`) kini melihat data dan chart miliknya tanpa menunggu dibagikan.
+- Chart dengan ramalan, tren, atau garis analitik dari data unggahan ikut terbuka bagi role yang menerima datanya.
+- Menyalin data (**Dari ALDx**, ekspor `.aldx`, latih dan terapkan model Lab ML) tidak lagi menggabungkan baris yang persis sama.
+
+**Perlu dilakukan setelah memperbarui:** salinan data yang dibuat sebelumnya bisa kurang baris, jadi ambil atau ekspor ulang;
+latih ulang model Lab ML bila datanya punya baris kembar. Chart analitik lama dari data unggahan menyesuaikan diri pada
+penyegaran malam (pukul 03.00) atau setelah disimpan ulang di Studio.
+
 ## 2026.12.19.53 · Latihan diperiksa ulang, presentasi PDF baru
 
 - Latihan yang mengunduh (Level 1 dan 2) menyertakan persiapan izin unduh; kunci Level 5 yang usang diperbarui.
