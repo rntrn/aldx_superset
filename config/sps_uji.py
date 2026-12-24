@@ -2679,6 +2679,32 @@ def jalankan_semua() -> None:
                 db.session.commit()
             simpan.hapus(nomor)
 
+    # ---- Sambungan ALDs (desktop)
+    @uji("Keamanan", "sambungan ALDs: token hanya setelah disetujui, mati saat dicabut")
+    def _():
+        from sps_desktop import data as D
+        pid, kunci = D.daftar_baru({"username": "uji-otomatis", "perangkat": "uji"}, "uji-otomatis")
+        try:
+            assert D.status(pid, "kunci-salah") is None, "kunci salah diterima"
+            assert D.status(pid, kunci) == {"status": "menunggu"}
+            D.putuskan(pid, "disetujui", "uji", 1)
+            token = D.status(pid, kunci)["token"]
+            assert D.pemilik_token(token).user_id == 1
+            baru = D.status(pid, kunci)["token"]
+            assert D.pemilik_token(token) is None, "token lama masih berlaku"
+            D.putuskan(pid, "dicabut", "uji")
+            assert D.pemilik_token(baru) is None, "token masih berlaku setelah dicabut"
+        finally:
+            db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
+            db.session.commit()
+
+    @uji("Keamanan", "lembar berkas tanpa dataset yang sah dilewati")
+    def _():
+        from sps_berkas import studio
+        dibuat, lewati = studio.buat_chart({"studio/lembar-001.json": b'{"dataset_uuid":"00000000-0000-0000-0000-000000000000"}',
+                                            "studio/lembar-002.json": b"bukan json"}, {})
+        assert not dibuat and len(lewati) == 2, lewati
+
     _ = sps_latihan  # modul data latihan harus bisa dimuat
 
 

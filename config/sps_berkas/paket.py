@@ -11,6 +11,7 @@ Isi ZIP di dalam berkas (sebelum dienkripsi, lihat sandi.py):
     superset/...yaml          definisi ekspor resmi Superset (dashboards/, charts/, datasets/, metadata.yaml)
                               databases/ DIBUANG: berkas tidak pernah membawa alamat server, user, atau password
     data/<uuid dataset>.parquet   hanya .aldx dengan data
+    studio/lembar-*.json      lembar kerja buatan ALDs; diimpor menjadi chart (studio.py)
 
 Impor:
     1. periksa()  buka berkas, tampilkan isi, sarankan koneksi tujuan untuk tiap koneksi asal
@@ -37,7 +38,7 @@ from datetime import datetime, timezone
 import yaml
 
 import sps_audit
-from sps_berkas import sandi
+from sps_berkas import sandi, studio
 from sps_berkas.sandi import GalatBerkas
 
 log = logging.getLogger(__name__)
@@ -260,7 +261,7 @@ def _buka_zip(data: bytes, kata_sandi: str | None) -> tuple[dict, dict, dict[str
     if sum(i.file_size for i in z.infolist()) > MAKS_ISI_MB * 1024 * 1024:
         raise GalatBerkas("Isi berkas terlalu besar.")
     berkas = {n: z.read(n) for n in z.namelist()
-              if n == "manifest.json" or n.startswith(("superset/", "data/"))}
+              if n == "manifest.json" or n.startswith(("superset/", "data/", "studio/"))}
     if "manifest.json" not in berkas:
         raise GalatBerkas("Berkas tidak punya manifest.")
     return kepala, json.loads(berkas["manifest.json"]), berkas, terverifikasi
@@ -300,6 +301,7 @@ def periksa(data: bytes, kata_sandi: str | None = None) -> dict:
         k["saran"] = sama.id if sama else None
     return {"kepala": kepala, "manifest": manifest, "terverifikasi": terverifikasi,
             "sudah_ada": _uuid_ada(berkas),
+            "lembar": len(studio.nama_lembar(berkas)),
             "koneksi_tujuan": [{"id": d.id, "nama": d.database_name, "engine": adalah_engine(d)} for d in boleh],
             "punya_data": any(d.get("data") for d in manifest.get("dataset", [])),
             "boleh_impor": _boleh("can_write", _jenis(manifest["jenis"])["izin"]),
@@ -462,6 +464,7 @@ def impor(data: bytes, kata_sandi: str | None, peta_koneksi: dict[str, int], mod
     uuid_utama = [ganti.get(u, u) for u in
                   (yaml.safe_load(t)["uuid"] for n, t in berkas.items() if n.startswith("superset/" + j["folder"]))]
     objek = db.session.query(j["model"]).filter(j["model"].uuid.in_([_uuid.UUID(u) for u in uuid_utama])).all()
+    charts, dilewati = studio.buat_chart(berkas, ganti) if mode == "salinan" else ([], [])
     pengimpor = getattr(g.user, "username", "?")
     dikunci = _kunci_untuk_pengimpor(dibuat, pengimpor) if dibuat else 0
     log.info("ALDx berkas: %s mengimpor '%s' (%s, data=%d tabel)", pengimpor, manifest["judul"], mode, len(dibuat))
@@ -469,5 +472,6 @@ def impor(data: bytes, kata_sandi: str | None, peta_koneksi: dict[str, int], mod
                     {"mode": mode, "tabel_data": len(dibuat), "dibuat_oleh": manifest.get("dibuat_oleh")})
     return {"jenis": manifest["jenis"], "judul": manifest["judul"], "tabel_data": len(dibuat), "dataset_dipakai": len(dipakai),
             "dikunci_pengimpor": dikunci,
+            "dilewati": dilewati,
             "objek": [{"id": o.id, "nama": getattr(o, j["judul"]), "alamat": j["alamat"](o),
-                       "baru": o.id not in sebelum} for o in objek]}
+                       "baru": o.id not in sebelum} for o in objek] + charts}

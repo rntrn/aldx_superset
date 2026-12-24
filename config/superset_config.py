@@ -232,6 +232,8 @@ def _pasang_tambahan(app) -> None:
     sps_studio_bebas.daftarkan(app)          # Studio Bebas: kanvas objek bebas (/studio-bebas/)
     sps_kueri.daftarkan(app)
     sps_berkas.daftarkan(app)
+    import sps_desktop
+    sps_desktop.daftarkan(app)              # /desktop/: sambungan aplikasi ALDs (persetujuan Admin)
     sps_filter_global.daftarkan(app)
     import sps_jejak
     sps_jejak.daftarkan(app)                # Jejak data (lineage): sumber -> dataset -> chart -> dashboard
