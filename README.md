@@ -25,7 +25,7 @@ Apache Superset. Semua berjalan di komputer/server **Anda sendiri** dengan Docke
 
 | | | |
 |---|---|---|
-| **🧩 Pasang tanpa ribet**<br>Installer Next-Next, versi online & offline, hapus bersih bila perlu | **🎨 Seret-lepas**<br>23 jenis chart, peta, ramalan, template dashboard, tanpa SQL | **🤖 Asisten AI di setiap halaman**<br>Model lokal, gratis, atau berbayar; menyesuaikan diri dengan modelnya |
+| **🧩 Pasang tanpa ribet**<br>Installer Next-Next, versi online & offline, hapus bersih bila perlu | **🎨 Seret-lepas**<br>23 jenis chart, peta, ramalan, template dashboard, tanpa SQL; **Mode Halus** dengan filter seketika dan animasi | **🤖 Asisten AI di setiap halaman**<br>Model lokal, gratis, atau berbayar; menyesuaikan diri dengan modelnya |
 | **⚡ Cepat**<br>ALDx Engine (ClickHouse) untuk jutaan baris; ekstrak terjadwal | **🔐 Aman**<br>Hak akses per baris (RLS), SSO, LDAP, jejak audit, berkas terenkripsi | **🏠 Milik Anda**<br>Data tetap di server Anda, white-label, lisensi Apache 2.0 |
 
 ## Pasang dalam 3 langkah

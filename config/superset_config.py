@@ -261,6 +261,8 @@ def _pasang_tambahan(app) -> None:
     sps_sematkan.daftarkan(app)             # /sematkan/: embed dashboard + izin bingkai khusus halaman sematan
     import sps_ruang_kerja
     sps_ruang_kerja.daftarkan(app)          # /ruang-kerja/: ruang kerja kurasi + Mode Aplikasi (baca-saja)
+    import sps_mulus
+    sps_mulus.daftarkan(app)                # /mulus/<dashboard>: filter seketika, animasi, susun sendiri
 
 
 FLASK_APP_MUTATOR = _pasang_tambahan
