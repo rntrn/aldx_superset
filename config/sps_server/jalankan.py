@@ -34,8 +34,10 @@ CELERY_APP = "--app=superset.tasks.celery_app:app"
 def perintah_web(p: dict[str, int]) -> list[list[str]]:
     port = os.environ.get("NODE_PORT_WEB", "8088")         # di dalam container selalu 8088
     return [["gunicorn", "--bind", f"0.0.0.0:{port}",
+             # --keep-alive 75: harus lebih lama daripada sambungan diam gateway (nginx 60 detik); kalau tidak, server web
+             # menutup sambungan yang sedang dipakai ulang dan permintaan POST sesekali gagal 502.
              "--workers", str(p["worker"]), "--worker-class", "gthread", "--threads", str(p["thread"]),
-             "--timeout", str(p["timeout"]), "--graceful-timeout", "30", "--keep-alive", "5",
+             "--timeout", str(p["timeout"]), "--graceful-timeout", "30", "--keep-alive", "75",
              "--max-requests", str(p["daur_ulang"]), "--max-requests-jitter", str(p["daur_ulang"] // 10),
              "--limit-request-line", "0", "--limit-request-field_size", "0",
              "--access-logfile", "-", "--error-logfile", "-",

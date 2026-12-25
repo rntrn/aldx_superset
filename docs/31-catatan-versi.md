@@ -10,6 +10,15 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.62 · Asisten AI tidak lagi salah menuduh model lambat
+
+**Diperbaiki**
+- Saat server sedang dimulai ulang atau sambungan putus sesaat, asisten menunggu dan melanjutkan sendiri
+  (sampai ±1 menit). Sebelumnya muncul pesan "model AI terlalu lama" walau modelnya tidak bersalah.
+- Permintaan yang sesekali gagal 502 karena sambungan server web ditutup terlalu cepat.
+
+---
+
 ## 2026.12.19.61 · Dashboard lebih mulus
 
 **Baru**
