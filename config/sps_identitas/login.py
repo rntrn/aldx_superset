@@ -50,6 +50,7 @@ def daftarkan(app) -> None:
             kaki=tema.teks_kaki(n), versi_aldx=sps_versi_aplikasi.teks_singkat(), pesan=pesan, csrf=generate_csrf(), tahun=date.today().year,
             aksi="/login/" + (f"?next={_aman(lanjut)}" if lanjut else ""),
             passkey=cepat, video=n["nama_aplikasi"] == "ALDx" and VIDEO.exists(),   # video menyebut "ALDx"
+            video_v=int(VIDEO.stat().st_mtime) if VIDEO.exists() else 0,       # berkas diganti = browser muat ulang
             sso=sso.nama if sso else "", sso_alamat="/sso/masuk" + (f"?next={_aman(lanjut)}" if lanjut else ""))
 
 
