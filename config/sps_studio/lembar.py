@@ -570,8 +570,10 @@ def ke_superset(t, lembar: Lembar) -> tuple[str, dict]:
                 p.update(x_axis_sort=L0,
                          x_axis_sort_asc=(lembar.urut == "naik") != lembar.horizontal)
     elif tanda == "pie":
-        p.update(groupby=D[:1], metric=M[0], donut=True, show_labels=True, label_type="key_percent",
-                 number_format="SMART_NUMBER", sort_by_metric=True, legendOrientation="right")
+        # label di luar lingkaran terpotong di kartu dashboard: persen di dalam cincin, nama di legenda atas
+        p.update(groupby=D[:1], metric=M[0], donut=True, show_labels=True, label_type="percent",
+                 labels_outside=False, innerRadius=40, outerRadius=75,
+                 number_format="SMART_NUMBER", sort_by_metric=True, legendOrientation="top")
     elif tanda == "sebar":
         p.update(entity=D[0], x=M[0], y=M[1], size=M[2] if len(M) > 2 else M[1],
                  max_bubble_size="25", x_axis_format="SMART_NUMBER", y_axis_format="SMART_NUMBER")

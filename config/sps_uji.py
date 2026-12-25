@@ -329,6 +329,14 @@ def jalankan_semua() -> None:
                     raise RuntimeError(f"urutan batang salah: {arah}")
                 return f"YoY bulan ke-13 = {yoy[12]:.1f}%; batang mendatar: terbesar di atas"
 
+            @uji("Studio", "Chart tersimpan: label Pie di dalam cincin, nama di legenda atas")
+            def _():
+                t, lb = lembar.dari_dict({"dataset_id": P, "tanda": "pie", "kolom": [D("nm_cabang")], "baris": [U("total")]})
+                p = lembar.ke_superset(t, lb)[1]
+                if (p["label_type"], p["labels_outside"], p["legendOrientation"]) != ("percent", False, "top"):
+                    raise RuntimeError(f"label Pie bisa terpotong: {p['label_type']}, {p['labels_outside']}, {p['legendOrientation']}")
+                return "persen di dalam cincin; nama di legenda"
+
             @uji("Studio", "Chart tersimpan: batang urut terbesar, batang ber-analitik tetap batang")
             def _():
                 from types import SimpleNamespace
