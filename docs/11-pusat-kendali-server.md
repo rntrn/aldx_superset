@@ -262,6 +262,10 @@ Kembali di **node utama**: tunggu node muncul di tab Status (±1 menit), lalu
 Node baru **menyetel diri sendiri** (auto-tuning) dari CPU/RAM-nya. Pengaturan pusat, cache, dan
 antrean dipakai bersama, jadi chart yang di-cache satu node langsung dipakai node lain.
 
+Setiap node juga menjalankan wadah `sps_ml` sendiri, jadi skrip [Lab ML](41-berbagi-portal-login-ml.md) jalan di server
+mana pun yang melayani pengguna. Node tambahan yang dipasang sebelum versi 2026.12.19.64: salin folder versi baru (tetap
+pakai `.env` node itu), lalu jalankan `scripts\terapkan-server.ps1 -Tambahan` di komputer node tersebut.
+
 ### Batasan HA (jujur)
 
 Ini **scale-out** (beban dibagi, satu node web mati → gateway mengalihkan ke node lain), belum HA penuh:
