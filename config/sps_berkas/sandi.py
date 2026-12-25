@@ -46,8 +46,10 @@ def _b64(b: bytes) -> str:
 
 
 def _rahasia_server() -> bytes:
-    from flask import current_app
-    rahasia = os.environ.get("SPS_KUNCI_BERKAS") or current_app.config["SECRET_KEY"]
+    rahasia = os.environ.get("SPS_KUNCI_BERKAS")
+    if not rahasia:
+        from flask import current_app          # hanya perlu di dalam server
+        rahasia = current_app.config["SECRET_KEY"]
     return rahasia.encode()
 
 

@@ -112,7 +112,7 @@ chart & SQL Lab harus lebih kecil dari timeout permintaan web; fitur async butuh
 | `web.worker` | Proses web | auto proses | diterapkan |
 | `web.thread` | Thread per proses web | auto thread | diterapkan |
 | `web.timeout_detik` | Timeout permintaan web | 330 detik | diterapkan |
-| `web.daur_ulang` | Daur ulang proses web setiap | 1000 permintaan | diterapkan |
+| `web.daur_ulang` | Daur ulang proses web setiap | 10000 permintaan | diterapkan |
 | `antrean.sqllab` | Backgrounder: SQL Lab | auto proses | diterapkan |
 | `antrean.grafik` | Backgrounder: chart async | auto proses | diterapkan |
 | `antrean.cache` | Backgrounder: pemanasan cache | 1 proses | diterapkan |

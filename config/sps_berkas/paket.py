@@ -271,7 +271,13 @@ def _buka_zip(data: bytes, kata_sandi: str | None) -> tuple[dict, dict, dict[str
               if n == "manifest.json" or n.startswith(("superset/", "data/", "studio/"))}
     if "manifest.json" not in berkas:
         raise GalatBerkas("Berkas tidak punya manifest.")
-    return kepala, json.loads(berkas["manifest.json"]), berkas, terverifikasi
+    try:
+        manifest = json.loads(berkas["manifest.json"])
+    except ValueError as exc:
+        raise GalatBerkas("Manifes berkas rusak.") from exc
+    if not isinstance(manifest, dict):
+        raise GalatBerkas("Manifes berkas rusak.")
+    return kepala, manifest, berkas, terverifikasi
 
 
 def _koneksi_boleh() -> list:
@@ -333,7 +339,10 @@ def _muat_data(parquet: bytes, nama_dataset: str) -> tuple[str, str, dict]:
     from sps_server import batas
 
     batas.periksa_kuota_engine(_atur())
-    df = pd.read_parquet(io.BytesIO(parquet))
+    try:
+        df = pd.read_parquet(io.BytesIO(parquet))
+    except Exception as exc:  # noqa: BLE001 - isi berkas dari luar: pustaka Parquet melempar beragam galat
+        raise GalatBerkas(f"Data '{nama_dataset}' di berkas rusak atau bukan Parquet.") from exc
     nama = T.nama_aman(f"berkas_{_uuid.uuid4().hex[:6]}_{nama_dataset}").lower()[:120]
     _, tipe = T.isi_penuh(K.klien(), K.nama_db(), nama, iter([df]), [])
     return K.nama_db(), nama, tipe
