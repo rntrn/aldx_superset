@@ -10,6 +10,18 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.59 · Video pengenalan dan penjelasan fitur
+
+**Baru**
+- Halaman **login** memutar video pengenalan ALDx (tanpa suara, bisa dijeda). Berkasnya `branding\pengenalan\aldx-pengenalan.mp4`;
+  hapus berkas itu bila tidak ingin ditampilkan. Video tidak muncul bila nama aplikasi sudah diganti.
+- **Beranda** memuat bagian *Apa saja yang bisa dilakukan di ALDx*: penjelasan tiap fitur, hanya yang boleh dipakai
+  pengguna tersebut.
+
+Video memakai data latihan yang fiktif dan dapat dilihat siapa pun yang membuka halaman login.
+
+---
+
 ## 2026.12.19.58 · Label Pie tidak terpotong
 
 **Diperbaiki**

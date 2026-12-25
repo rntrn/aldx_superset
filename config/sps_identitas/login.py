@@ -18,6 +18,7 @@ import sps_versi_aplikasi
 from sps_identitas import tema
 
 HTML = Path(__file__).with_name("login.html")
+VIDEO = Path("/app/superset/static/assets/images/sps/pengenalan/aldx-pengenalan.mp4")      # branding/pengenalan/
 PESAN = {  # pesan bawaan Flask-AppBuilder -> bahasa Indonesia
     "Invalid login. Please try again.": "Nama pengguna atau password salah. Coba lagi.",
     "Too many login attempts. Please try again later.": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
@@ -48,7 +49,8 @@ def daftarkan(app) -> None:
             HTML.read_text(encoding="utf-8"), n=n, p=tema.palet(n), v=app.config["SPS_IDENTITAS_VERSI"],
             kaki=tema.teks_kaki(n), versi_aldx=sps_versi_aplikasi.teks_singkat(), pesan=pesan, csrf=generate_csrf(), tahun=date.today().year,
             aksi="/login/" + (f"?next={_aman(lanjut)}" if lanjut else ""),
-            passkey=cepat, sso=sso.nama if sso else "", sso_alamat="/sso/masuk" + (f"?next={_aman(lanjut)}" if lanjut else ""))
+            passkey=cepat, video=n["nama_aplikasi"] == "ALDx" and VIDEO.exists(),   # video menyebut "ALDx"
+            sso=sso.nama if sso else "", sso_alamat="/sso/masuk" + (f"?next={_aman(lanjut)}" if lanjut else ""))
 
 
 def _aman(url: str) -> str:
