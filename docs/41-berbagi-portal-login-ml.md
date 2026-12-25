@@ -132,6 +132,7 @@ image tambahan (unduhan ratusan MB).
 ## 6. Catatan untuk admin server
 
 - Setelah memperbarui dari versi lama: `scripts\start.ps1` (atau `docker compose up -d`) membuat wadah `sps_ml`.
+- Server lebih dari satu: tiap node tambahan punya wadah `sps_ml` sendiri (sudah termasuk di `docker-compose.node.yml`).
 - Kanvas alur memakai `scikit-learn`: setelah memperbarui lewat git, `docker compose build` lalu `docker compose up -d`.
 - Kode: `config/sps_saya/` (bagikan, halaman, passkey), `config/sps_ml/`, `server/ml/pelari.py`, `config/sps_ulasan/`.
 

@@ -10,6 +10,18 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.64 · Lab ML jalan di server kedua
+
+**Diperbaiki**
+- Pada pemasangan lebih dari satu server, skrip Lab ML tidak aktif bila permintaan dilayani node tambahan. Node tambahan
+  kini menjalankan wadah `sps_ml` sendiri; ukuran log-nya juga dibatasi seperti di node utama.
+
+**Perlu dilakukan setelah memperbarui**
+- Hanya bila memakai node tambahan: salin versi baru ke komputer node (tetap pakai `.env` node), lalu jalankan
+  `scripts\terapkan-server.ps1 -Tambahan` di sana.
+
+---
+
 ## 2026.12.19.63 · Temuan audit 12 peran
 
 **Diperbaiki**

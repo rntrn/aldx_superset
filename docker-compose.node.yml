@@ -3,11 +3,17 @@
 #
 #    superset         web (Gunicorn)         dibagi beban oleh gateway node utama
 #    superset-worker  backgrounder (Celery)  ikut mengerjakan antrean yang sama
+#    ml               skrip Lab ML untuk permintaan yang dilayani node ini (tanpa jaringan)
 #
 #  Memakai metadb, engine & Redis milik node utama (METADB_HOST, ENGINE_HOST &
 #  REDIS_HOST = IP node utama di .env, diisi gabung-node.ps1). Jumlah proses dihitung otomatis dari CPU/RAM komputer ini saat start.
 #  Pasang dengan: scripts\gabung-node.ps1 -Utama <IP node utama>
 # =============================================================================
+
+# Log container dibatasi (5 berkas x 10 MB per container) agar disk tidak penuh pelan-pelan.
+x-log: &log
+  driver: json-file
+  options: {max-size: "10m", max-file: "5"}
 
 x-superset: &superset
   build:
@@ -18,6 +24,8 @@ x-superset: &superset
   env_file: .env
   volumes:
     - ./config:/app/pythonpath:ro
+    # Antrean skrip Lab ML (dibaca wadah "ml" di node ini).
+    - sps_ml_kerja:/app/ml-kerja
     - ./branding:/app/superset/static/assets/images/sps:ro
     - ./certs:/app/certs:ro
     # Panduan di dalam aplikasi (/panduan/): dokumentasi Markdown, gambar & PDF (hanya-baca).
@@ -25,6 +33,7 @@ x-superset: &superset
     - ./CARA-PASANG.md:/app/docs-akar/CARA-PASANG.md:ro
     - ./server:/app/server
   restart: unless-stopped
+  logging: *log
 
 x-superset-env: &superset-env
   SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
@@ -68,3 +77,34 @@ services:
       NODE_LAYANAN: worker
     cpus: ${WORKER_CPUS:-1}
     mem_limit: ${WORKER_MEM:-2g}
+
+  # Skrip Lab ML. Sengaja tanpa jaringan, tanpa .env, dan hanya melihat volume antrean.
+  ml:
+    image: sps-superset:${SUPERSET_VERSION}
+    container_name: sps_ml
+    entrypoint: ["python", "-u", "/ml/pelari.py"]
+    command: []
+    init: true                 # memungut proses yatim dari skrip (cegah zombie menumpuk)
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop: ["ALL"]
+    cap_add: ["SETUID", "SETGID", "CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${ML_MEM:-1g}
+    cpus: ${ML_CPUS:-1}
+    pids_limit: 128
+    tmpfs:
+      - /tmp:size=256m
+    volumes:
+      - sps_ml_kerja:/kerja
+      - ./server/ml/pelari.py:/ml/pelari.py:ro
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    logging: *log
+
+volumes:
+  # Antrean skrip Lab ML: milik node ini sendiri (web dan wadah "ml" harus di komputer yang sama).
+  sps_ml_kerja:
+    name: sps_ml_kerja
