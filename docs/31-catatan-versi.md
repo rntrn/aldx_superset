@@ -10,6 +10,16 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.58 · Label Pie tidak terpotong
+
+**Diperbaiki**
+- Chart **Pie** yang disimpan dari Studio atau diunggah dari ALDs tidak lagi menampilkan label terpotong ("Minuman…") di
+  dashboard. Persentase kini ada di dalam cincin, nama kategori di legenda atas.
+
+**Perlu dilakukan setelah memperbarui:** chart Pie lama berubah setelah **disimpan ulang** (atau diunggah ulang).
+
+---
+
 ## 2026.12.19.57 · Angka gaya Indonesia dan legenda rapi
 
 **Diperbaiki**
