@@ -51,7 +51,7 @@
   catch (e) { induk = null; }
   // Halaman menu yang dibuka langsung (ketik alamat, bookmark, tab baru) dipindah ke cangkang agar menu & Beranda ada.
   // Dikecualikan: sematan/standalone, mode aplikasi Ruang Kerja, dan peramban otomatis (laporan terjadwal & uji).
-  const HALAMAN_MENU = /^\/(saya|ml|studio|studio-bebas|kueri|sqllab|katalog|jejak-data|pusat-kendali|asisten|panduan|berkas|kesehatan-kueri|lihat-sebagai|ulasan\/moderasi|sematkan|ruang-kerja|izin)\/?$|^\/(tablemodelview|dashboard|chart|savedqueryview|report|alert|rowlevelsecurity)\/list\/?$|^\/(users|roles)\/?$|^\/superset\/dashboard\/[^/]+\/?$|^\/explore\/?$|^\/(chart|dataset)\/add\/?$/;
+  const HALAMAN_MENU = /^\/(saya|ml|studio|studio-bebas|kueri|sqllab|katalog|jejak-data|pusat-kendali|asisten|panduan|berkas|kesehatan-kueri|lihat-sebagai|ulasan\/moderasi|sematkan|ruang-kerja|izin)\/?$|^\/mulus\/[^/]+\/?$|^\/(tablemodelview|dashboard|chart|savedqueryview|report|alert|rowlevelsecurity)\/list\/?$|^\/(users|roles)\/?$|^\/superset\/dashboard\/[^/]+\/?$|^\/explore\/?$|^\/(chart|dataset)\/add\/?$/;
   if (!induk && window === window.top && !navigator.webdriver && HALAMAN_MENU.test(location.pathname)
       && !/[?&](standalone|embed|klasik)/.test(location.search)) {
     location.replace("/app/?p=" + encodeURIComponent(location.pathname + location.search + location.hash));
@@ -66,6 +66,72 @@
     new MutationObserver(sembunyikan).observe(document.body, {childList: true, subtree: true});
   }).catch(() => {});
   window.__spsBingkai = true;
+
+  // ---- Dashboard terasa mulus: chart lama tetap terlihat (memudar) selagi data baru dimuat ----
+  // Superset mengosongkan kartu menjadi indikator memuat lalu menggambar chart dari nol. Isi lama yang baru
+  // dilepas disalin (kanvas digambar ulang) menjadi "bayangan" di atas kartu, lalu memudar saat chart baru jadi.
+  if (location.pathname.startsWith("/superset/dashboard/")) {
+    const gaya = document.createElement("style");
+    gaya.textContent = `
+      .dashboard-component-chart-holder{position:relative;transition:box-shadow .25s ease,border-color .25s ease}
+      .dashboard:not(.dashboard--editing) .dashboard-component-chart-holder:hover{box-shadow:0 2px 4px rgba(20,20,30,.08),0 18px 44px -22px rgba(20,20,30,.35)}
+      .dashboard-component-chart-holder .slice_container{animation:sps-masuk .45s ease-out both}
+      .sps-bayang{position:absolute;pointer-events:none;overflow:hidden;z-index:5;opacity:.7;filter:saturate(.75);transition:opacity .45s ease}
+      .dashboard-component-chart-holder:has(> .sps-bayang) [data-test="loading-indicator"]{opacity:.25}
+      @keyframes sps-masuk{from{opacity:.15;transform:translateY(6px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce){.dashboard-component-chart-holder .slice_container{animation:none}.sps-bayang{transition:none}}`;
+    document.head.append(gaya);
+    const salin = simpul => {
+      const tiru = simpul.cloneNode(true);
+      const asal = [...(simpul.matches("canvas") ? [simpul] : simpul.querySelectorAll("canvas"))];
+      const baru = [...(tiru.matches("canvas") ? [tiru] : tiru.querySelectorAll("canvas"))];
+      asal.forEach((c, i) => { if (c.width && c.height) try { baru[i].getContext("2d").drawImage(c, 0, 0); } catch (e) { /* kanvas peta */ } });
+      tiru.removeAttribute("data-test"); tiru.querySelectorAll("[data-test],[id]").forEach(n => { n.removeAttribute("data-test"); n.removeAttribute("id"); });
+      tiru.querySelectorAll("[_echarts_instance_]").forEach(n => n.removeAttribute("_echarts_instance_"));
+      return tiru;
+    };
+    const tunggu = kartu => {
+      const mulai = Date.now();
+      const periksa = () => {
+        const bayang = kartu.querySelector(":scope > .sps-bayang");
+        if (!bayang) return;
+        if (!kartu.querySelector('[data-test="loading-indicator"]') || Date.now() - mulai > 8000) {
+          bayang.style.opacity = "0"; setTimeout(() => bayang.remove(), 480);
+        } else setTimeout(periksa, 80);
+      };
+      setTimeout(periksa, 120);
+    };
+    new MutationObserver(daftar => {
+      for (const m of daftar) {
+        const kartu = m.target.nodeType === 1 && m.target.closest(".dashboard-component-chart-holder");
+        if (!kartu || m.target.closest(".sps-bayang") || kartu.querySelector(":scope > .sps-bayang")) continue;
+        const lama = [...m.removedNodes].find(n => n.nodeType === 1 && (n.matches("canvas,svg,table,.superset-legacy-chart-big-number") || n.querySelector("canvas,table,.header-line")));
+        if (!lama || !kartu.querySelector('[data-test="loading-indicator"]')) continue;
+        const wadah = m.target.getBoundingClientRect(), induk = kartu.getBoundingClientRect();
+        if (!wadah.width || !wadah.height) continue;
+        const bayang = document.createElement("div");
+        bayang.className = "sps-bayang"; bayang.setAttribute("aria-hidden", "true");
+        bayang.style.cssText = `left:${wadah.left - induk.left}px;top:${wadah.top - induk.top}px;width:${wadah.width}px;height:${wadah.height}px`;
+        bayang.append(salin(lama)); kartu.append(bayang); tunggu(kartu);
+      }
+    }).observe(document.body, {childList: true, subtree: true});
+  }
+
+  // ---- Tombol "Mode Halus" di kepala dashboard ----
+  const cocok = location.pathname.match(/^\/superset\/dashboard\/([^/]+)\/?$/);
+  if (cocok) {
+    const teks = ({id: "✦ Mode Halus", en: "✦ Smooth mode", ja: "✦ スムーズモード"})[document.documentElement.lang.slice(0, 2)] || "✦ Mode Halus";
+    const pasang = () => {
+      const tempat = document.querySelector('[data-test="dashboard-header-container"] .right-button-panel');
+      if (!tempat || tempat.querySelector(".sps-mode-halus")) return;
+      const a = document.createElement("a");
+      a.className = "sps-mode-halus ant-btn ant-btn-default"; a.href = `/mulus/${cocok[1]}`; a.textContent = teks;
+      a.style.marginRight = "8px";
+      tempat.prepend(a);
+    };
+    new MutationObserver(pasang).observe(document.body, {childList: true, subtree: true});
+    pasang();
+  }
 
   // ---- Klik kanan chart di dashboard -> "Telusuri ke dashboard lain…" ----
   // Butir ditambahkan ke menu klik kanan bawaan chart. Saat dipilih: nilai yang diklik dijadikan klik-filter

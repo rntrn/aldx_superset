@@ -164,7 +164,7 @@ def _format_unduh() -> str:
         return ""
 
 
-_BUKA_DASHBOARD = re.compile(r"^/superset/dashboard/([^/]+)/?$")
+_BUKA_DASHBOARD = re.compile(r"^/(?:superset/dashboard|mulus)/([^/]+)/?$")     # termasuk Mode Halus
 
 
 def _judul_dashboard(kunci: str) -> str:

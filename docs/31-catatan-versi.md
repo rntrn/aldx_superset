@@ -10,6 +10,26 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.61 · Dashboard lebih mulus
+
+**Baru**
+- **Dashboard biasa:** saat disaring, angka dan chart lama tetap terlihat memudar sampai yang baru siap (tidak
+  lagi kosong), chart muncul halus, dan kartu terangkat saat disentuh.
+- **✦ Mode Halus** (tombol di kepala dashboard): filter seketika untuk ukuran jumlah/hitung/terkecil/terbesar,
+  angka dan chart bergerak dari nilai lama ke baru, klik irisan/batang/provinsi untuk menyaring, kartu bisa
+  diseret dan diubah lebarnya (tersimpan di browser Anda), mode presentasi, dan tema gelap.
+
+**Batasan Mode Halus**
+- Jenis chart: angka besar, pie/donat, garis/batang/area/titik, treemap, peta provinsi, peta titik. Jenis lain, atau
+  chart dengan persentase kontribusi, rata bergerak, atau pembanding waktu, ditandai "belum didukung".
+- Filter yang ada: pilihan nilai. Filter rentang waktu/angka hanya di dashboard biasa.
+- Tidak ada unduhan. Hak akses dashboard, dataset, dan per baris sama dengan dashboard biasa.
+
+**Untuk tim TI:** tidak ada perubahan database, API, atau format `.ald`/`.aldx`; ALDs, ALDm, dan SwarmAI tidak
+perlu diubah. Tekan `Ctrl + F5` sekali setelah memperbarui.
+
+---
+
 ## 2026.12.19.60 · Musik pada video pengenalan
 
 **Baru**

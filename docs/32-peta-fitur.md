@@ -15,6 +15,7 @@ Status: ✅ ada · 🆕 baru diadopsi (November 2026) · ⏳ kandidat berikutnya
 | **Telusuri ke dashboard lain** antar halaman dengan filter terbawa | 🆕 | tombol **Telusuri** atau **klik kanan chart** di dashboard ([25 §2b](25-berkas-filter-global-ulasan.md)) |
 | **N teratas** | 🆕 | Studio › *N teratas* |
 | Klik-filter antar-chart, lihat detail baris, telusur per dimensi | ✅ | dashboard |
+| **Mode Halus**: filter seketika, angka & chart beranimasi, kartu diseret/diubah lebar, mode presentasi, tema gelap | 🆕 | tombol **✦ Mode Halus** di kepala dashboard ([31](31-catatan-versi.md)) |
 | Ramalan, tren, garis acuan, anomali | ✅ | Studio › Analitik ([17](17-katalog-chart-peta-prediksi.md)) |
 | Ekstrak ke mesin kolom | ✅ | ALDx Engine ([13](13-sps-engine-ekstrak.md)) |
 | Lapisan semantik: metrik didefinisikan sekali, dipakai semua | ✅/🆕 | definisi tersimpan di **dataset**: dipakai semua chart, Explore & pengguna |
