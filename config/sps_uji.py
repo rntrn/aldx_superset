@@ -1503,7 +1503,20 @@ def jalankan_semua() -> None:
             except sandi.GalatBerkas:
                 continue
             raise RuntimeError("berkas salah sandi / diubah tidak ditolak")
-        return "AES-256-GCM, scrypt, HMAC"
+        import io
+        import zipfile
+
+        from sps_berkas import paket
+        for manifes in ("{rusak", "[]"):
+            z = io.BytesIO()
+            with zipfile.ZipFile(z, "w") as f:
+                f.writestr("manifest.json", manifes)
+            try:
+                paket._buka_zip(sandi.bungkus(z.getvalue(), "ald"), None)
+            except sandi.GalatBerkas:
+                continue
+            raise RuntimeError(f"manifes rusak tidak ditolak: {manifes}")
+        return "AES-256-GCM, scrypt, HMAC, manifes rusak ditolak"
 
     @uji("Halaman", "Kesehatan kueri, ekspor PowerPoint & SSO (tanpa penyedia)")
     def _():

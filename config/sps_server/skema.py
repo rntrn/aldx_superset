@@ -94,7 +94,7 @@ DAFTAR: list[Atur] = [
          "",
          "Permintaan lebih lama dari ini diputus gateway. Harus > timeout chart & SQL Lab.",
          30, 3600, "detik"),
-    Atur("web.daur_ulang", "proses", "Daur ulang proses web setiap", "angka", 1000, TERAPKAN,
+    Atur("web.daur_ulang", "proses", "Daur ulang proses web setiap", "angka", 10000, TERAPKAN,
          "",
          "Proses dimulai ulang setelah sekian permintaan agar memori tetap bersih. 0 = tidak.",
          0, 100000, "permintaan"),

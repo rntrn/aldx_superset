@@ -59,7 +59,8 @@ upstream superset_web {{
     zone superset_web 64k;
     least_conn;
 {servers}
-    keepalive 32;
+    # Tanpa "keepalive" (sambungan tidak dipakai ulang): server web mendaur ulang prosesnya, dan permintaan POST
+    # yang lewat sambungan lama milik proses itu gagal 502. Membuka sambungan baru di jaringan Docker murah.
 }}
 
 server {{

@@ -10,6 +10,21 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.63 · Temuan audit 12 peran
+
+**Diperbaiki**
+- Permintaan yang sesekali gagal 502 saat banyak pengguna bekerja bersamaan (sambungan lama ke proses web yang sedang
+  didaur ulang). Bawaan *Daur ulang proses web* juga dinaikkan dari 1000 ke 10000 permintaan.
+- Berkas `.ald`/`.aldx` yang isinya rusak (data bukan Parquet, manifes rusak) kini ditolak dengan pesan yang jelas, bukan
+  kesalahan server.
+
+**Perlu dilakukan setelah memperbarui**
+- Pemasang: jalankan pembaruan seperti biasa. Bila memasang dari kode, jalankan juga `scripts\terapkan-server.ps1` agar
+  pengaturan gateway yang baru dipakai.
+- Bila *Daur ulang proses web* pernah disimpan di Pusat Kendali Server, nilainya tidak berubah sendiri.
+
+---
+
 ## 2026.12.19.62 · Asisten AI tidak lagi salah menuduh model lambat
 
 **Diperbaiki**
