@@ -550,10 +550,21 @@
   const kirimJson = (alamat, isi) => fetch(alamat, {method: "POST", credentials: "same-origin",
     headers: {"Content-Type": "application/json", "X-CSRFToken": AWAL.csrf}, body: isi});
   const jedaMs = ms => new Promise(r => setTimeout(r, ms));
-  // Bukan JSON = permintaan diputus di tengah jalan (biasanya model terlalu lama, atau server dimulai ulang).
-  const bacaJson = r => r.json().catch(() => ({error: [502, 503, 504].includes(r.status)
+  // Bukan JSON = permintaan diputus di tengah jalan. 504 = melewati batas waktu gateway (model terlalu lama);
+  // 502/503 = server web tidak bisa dihubungi (biasanya sedang dimulai ulang), bukan salah model.
+  const bacaJson = r => r.json().catch(() => ({error: r.status === 504
     ? t("Server memutus permintaan karena model AI terlalu lama menjawab. Pakai model yang lebih cepat atau pecah permintaan menjadi langkah lebih kecil.")
-    : `${t("Jawaban server tidak terbaca")} (HTTP ${r.status})`}));
+    : [502, 503].includes(r.status) ? t("Server sedang tidak bisa dihubungi (mungkin baru dimulai ulang). Coba lagi sebentar lagi.")
+      : `${t("Jawaban server tidak terbaca")} (HTTP ${r.status})`}));
+  // Menanyakan status hanya membaca: gangguan sesaat (server dimulai ulang, jaringan putus) diulang sampai ~1 menit.
+  async function bacaStatus(id) {
+    for (let coba = 1; ; coba++) {
+      const r = await fetch(`/asisten/api/chat/status/${id}`, {credentials: "same-origin"}).catch(() => null);
+      if (r && ![502, 503, 504].includes(r.status)) return bacaJson(r);
+      if (coba >= 30) return r ? bacaJson(r) : {error: t("Server sedang tidak bisa dihubungi (mungkin baru dimulai ulang). Coba lagi sebentar lagi.")};
+      await jedaMs(2000);
+    }
+  }
 
   // Mode latar (sps_ai/latar.py): pertanyaan berjalan di server, panel menanyakan statusnya tiap 1,5 detik
   // -> langkah tampil langsung, tidak terikat timeout web, bisa dibatalkan. null = server tanpa mode latar.
@@ -567,7 +578,7 @@
     let tampil = 0;
     for (;;) {
       await jedaMs(1500);
-      const s = await bacaJson(await fetch(`/asisten/api/chat/status/${awal.id}`, {credentials: "same-origin"}));
+      const s = await bacaStatus(awal.id);
       if (s.error) throw new Error(s.error);
       (s.peristiwa || []).slice(tampil).forEach(x => jejak.insertAdjacentHTML("beforeend", `<span>${ik("centang", 13)}${esc(t(x.teks))}</span>`));
       tampil = (s.peristiwa || []).length;
