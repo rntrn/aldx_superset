@@ -18,7 +18,7 @@ import sps_versi_aplikasi
 from sps_identitas import tema
 
 HTML = Path(__file__).with_name("login.html")
-VIDEO = Path("/app/superset/static/assets/images/sps/iklan/aldx-iklan.mp4")      # branding/iklan/
+VIDEO = Path("/app/superset/static/assets/images/sps/pengenalan/aldx-pengenalan.mp4")      # branding/pengenalan/
 PESAN = {  # pesan bawaan Flask-AppBuilder -> bahasa Indonesia
     "Invalid login. Please try again.": "Nama pengguna atau password salah. Coba lagi.",
     "Too many login attempts. Please try again later.": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
