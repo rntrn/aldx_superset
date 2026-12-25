@@ -10,6 +10,13 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.60 · Musik pada video pengenalan
+
+**Baru**
+- Video di halaman login diberi musik latar. Video tetap mulai tanpa suara; nyalakan lewat tombol speaker di video.
+
+---
+
 ## 2026.12.19.59 · Video pengenalan dan penjelasan fitur
 
 **Baru**

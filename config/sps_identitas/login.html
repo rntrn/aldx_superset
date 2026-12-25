@@ -148,8 +148,8 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
 </main>
 <section class="kanvas{% if video %} ada-video{% endif %}" aria-label="{{ n.nama_aplikasi }}">
   {% if video %}<figure class="ubin u-video" style="--u:0">
-    <video id="kenalan" src="/static/assets/images/sps/pengenalan/aldx-pengenalan.mp4?v={{ v }}" muted loop playsinline preload="metadata"
-      poster="/static/assets/images/sps/pengenalan/aldx-pengenalan.jpg?v={{ v }}"
+    <video id="kenalan" src="/static/assets/images/sps/pengenalan/aldx-pengenalan.mp4?v={{ video_v }}" muted loop playsinline preload="metadata"
+      poster="/static/assets/images/sps/pengenalan/aldx-pengenalan.jpg?v={{ video_v }}"
       controls controlslist="nodownload" disablepictureinpicture aria-label="Video pengenalan {{ n.nama_aplikasi }}"></video>
   </figure>{% endif %}
   <div class="ubin u-slogan" style="--u:0">
