@@ -6,6 +6,7 @@
 //                            dengan jumlah milik sistem & sorotan "langkah berikutnya"
 //   3. Lanjutkan             yang terakhir Anda buka (log aktivitas Superset)
 //   4. Dashboard             favorit & terbaru
+//   5. Fitur ALDx            penjelasan tiap fitur; hanya yang boleh dipakai pengguna ini
 (function () {
   "use strict";
   const $ = s => document.querySelector(s);
@@ -86,6 +87,33 @@
   // Hanya langkah yang boleh dikerjakan pengguna ini (pengguna baca-saja tidak melihat bagian ini).
   const langkahSaya = () => LANGKAH.filter(l => SPS.bisa(l.izin));
 
+  const FITUR = [
+    {kelompok: "Siapkan data", daftar: [
+      {izin: "Hubungkan data", ikon: "sambung", judul: "Hubungkan data", ket: "Sambungkan database kantor atau unggah berkas Excel, CSV, dan Access. Data tetap berada di dalam jaringan Anda.", alamat: "/pusat-kendali/?tab=hubungkan"},
+      {izin: "Persiapan data", ikon: "siapkan", judul: "Persiapan data", ket: "Bersihkan data kotor, gabungkan beberapa tabel, dan buat kolom hitungan dengan langkah-langkah yang bisa dilihat ulang.", alamat: "/studio/?tab=prep"},
+    ]},
+    {kelompok: "Olah dan pahami", daftar: [
+      {izin: "Studio Visual", ikon: "studio", judul: "Studio Visual", ket: "Seret kolom ke Kolom dan Baris, lalu chart langsung jadi. Ada simulasi, ramalan, garis rata-rata, dan peta Indonesia.", alamat: "/studio/"},
+      {izin: "Asisten AI", ikon: "ai", judul: "Asisten AI ald", ket: "Tanya data dengan bahasa sehari-hari, minta dibuatkan chart, atau minta penjelasan dari halaman yang sedang dibuka.", ai: true},
+      {izin: "Studio Visual", ikon: "studio", judul: "Lab ML", ket: "Prediksi angka, tebak kategori, kelompokkan, atau cari kejanggalan dengan menyusun kotak dan garis, tanpa kode.", alamat: "/ml/"},
+    ]},
+    {kelompok: "Sajikan dan bagikan", daftar: [
+      {izin: "Dashboards", ikon: "dashboard", judul: "Dashboard", ket: "Satukan angka penting, grafik, dan filter dalam satu halaman. Bisa dikomentari dan disematkan ke web kantor.", alamat: "/dashboard/list/"},
+      {izin: "Story", ikon: "story", judul: "Story", ket: "Rangkai beberapa dashboard menjadi presentasi berurutan yang siap ditayangkan saat rapat.", alamat: "/asisten/?tab=story"},
+      {izin: "Berkas ALDx", ikon: "simpan", judul: "Berkas .ald / .aldx dan ALDs", ket: "Bawa hasil kerja antar komputer, atau olah di aplikasi desktop ALDs lalu terbitkan kembali ke ALDx.", alamat: "/berkas/"},
+    ]},
+  ];
+  // Kartu penjelasan fitur, dikelompokkan sesuai alur kerja.
+  function fiturSaya() {
+    const kelompok = FITUR.map(k => ({...k, daftar: k.daftar.filter(f => SPS.bisa(f.izin))})).filter(k => k.daftar.length);
+    if (!kelompok.length) return "";
+    return `<section class="fitur-beranda"><div class="judul-bagian"><h2>${esc(t("Apa saja yang bisa dilakukan di ALDx"))}</h2></div>
+      ${kelompok.map(k => `<h3>${esc(t(k.kelompok))}</h3><div class="fitur-kisi">${k.daftar.map(f => `
+        <a href="#" class="fitur-kartu" ${f.ai ? 'data-ai="1"' : `data-alamat="${f.alamat}"`}>
+          <span class="ikon-bulat">${ik(f.ikon)}</span><span class="teks"><b>${esc(t(f.judul))}</b><small>${esc(t(f.ket))}</small></span></a>`).join("")}</div>`).join("")}
+    </section>`;
+  }
+
   // Empat contoh pertanyaan, disesuaikan peran: pembuat (bisa Studio), pembaca saja, dan Admin.
   function contohSaya() {
     const p = window.SPS_AWAL.pengguna, bisaBuat = SPS.bisa("Studio Visual");
@@ -120,9 +148,12 @@
         <section><div class="judul-bagian"><h2>${esc(t("Dashboard"))}</h2><a href="#" id="semuaDashboard">${esc(t("Lihat semua"))} →</a></div>
           <div class="daftar" id="dashboardBeranda"><div class="kerangka-muat"></div><div class="kerangka-muat"></div></div></section>
       </div>
+      ${fiturSaya()}
       ${ai ? `<section class="kartu-wawasan" id="wawasanBeranda"><b>${esc(t("Wawasan"))}</b>
         <small>${esc(t("Perubahan penting pada data Anda akan muncul di sini (segera hadir)."))}</small></section>` : ""}
       <footer class="versi-beranda" id="versiBeranda"></footer></div>`;
+    pasangTautan(".fitur-beranda");
+    document.querySelectorAll(".fitur-kartu[data-ai]").forEach(a => a.onclick = e => { e.preventDefault(); SPS.ai.tanya(""); });
     $("#formTanya").onsubmit = e => { e.preventDefault(); cari($("#masukanTanya").value); };
     if (ai) $("#tombolAi").onclick = () => SPS.ai.tanya($("#masukanTanya").value.trim());
     document.querySelectorAll("[data-contoh]").forEach(b => b.onclick = () => SPS.ai.tanya(b.dataset.contoh));

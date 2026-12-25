@@ -85,7 +85,18 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
 .u-bulat circle:nth-of-type(2){fill:var(--sps-utama);animation-delay:-2s}
 @keyframes geser{from{transform:translateX(0)}to{transform:translateX(80px)}}
 
+/* Video pengenalan (branding/iklan/): mengisi dua pertiga atas, slogan di bawahnya. */
+.u-iklan{grid-area:1/1/5/7;margin:0;background:#0B0B0D;display:grid;place-items:center}
+.u-iklan video{width:100%;height:100%;object-fit:contain}
+.ada-iklan .u-slogan{grid-area:5/1/7/5;padding:clamp(16px,2vw,32px)}
+.ada-iklan .u-slogan .slogan{font-size:clamp(20px,2.2vw,32px)}
+.ada-iklan .u-batang{grid-area:5/5/7/7}
+.ada-iklan .u-titik,.ada-iklan .u-donat,.ada-iklan .u-garis,.ada-iklan .u-bulat,.ada-iklan .u-kotak{display:none}
+
 @media (max-width:900px){
+  .kanvas.ada-iklan{order:1;height:auto;display:block;padding:8px}
+  .u-iklan{aspect-ratio:16/9}
+  .ada-iklan .u-slogan,.ada-iklan .u-batang{display:none}
   body{display:flex;flex-direction:column}
   .kanvas{order:-1;height:200px;position:static;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;padding:8px}
   .u-slogan{grid-area:1/1/3/5;padding:18px}
@@ -135,7 +146,12 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
   </form>
   <div class="kaki">{{ kaki }} · <span title="Versi ALDx terpasang">{{ versi_aldx }}</span></div>
 </main>
-<section class="kanvas" aria-label="{{ n.nama_aplikasi }}">
+<section class="kanvas{% if video %} ada-iklan{% endif %}" aria-label="{{ n.nama_aplikasi }}">
+  {% if video %}<figure class="ubin u-iklan" style="--u:0">
+    <video id="iklan" src="/static/assets/images/sps/iklan/aldx-iklan.mp4?v={{ v }}" muted loop playsinline preload="metadata"
+      poster="/static/assets/images/sps/iklan/aldx-iklan.jpg?v={{ v }}"
+      controls controlslist="nodownload" disablepictureinpicture aria-label="Video pengenalan {{ n.nama_aplikasi }}"></video>
+  </figure>{% endif %}
   <div class="ubin u-slogan" style="--u:0">
     {% if n.nama_perusahaan %}<span class="perusahaan">{{ n.nama_perusahaan }}</span>{% endif %}
     <p class="slogan">{{ n.slogan }}</p>
@@ -188,6 +204,14 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
       if (e.name !== "NotAllowedError") { galat.textContent = e.message; galat.hidden = false; }
     }
   });
+  var iklan = document.getElementById("iklan");     // tanpa suara & hormati "kurangi gerakan"
+  if (iklan && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    iklan.muted = true; iklan.play().catch(function () {});
+    var ulang = 0;                                    // server sedang dinyalakan ulang: coba muat lagi
+    iklan.addEventListener("error", function () {
+      if (ulang++ < 3) setTimeout(function () { iklan.load(); iklan.play().catch(function () {}); }, 4000 * ulang);
+    });
+  }
   var pw = document.getElementById("password"), lihat = document.getElementById("lihat");
   lihat.addEventListener("click", function () {
     var tampil = pw.type === "password";

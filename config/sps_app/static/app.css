@@ -229,6 +229,14 @@ kbd {
 .lebar { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
 .sapa h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); font-weight: 700; letter-spacing: -.02em; }
 .sapa p { margin: 4px 0 0; color: var(--teks-2); }
+.fitur-beranda h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--teks-3); }
+.fitur-kisi { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.fitur-kartu { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--garis); border-radius: 12px;
+  background: var(--kertas); color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+.fitur-kartu:hover, .fitur-kartu:focus-visible { border-color: var(--aksen); transform: translateY(-2px); }
+.fitur-kartu .teks { display: grid; gap: 4px; min-width: 0; }
+.fitur-kartu small { font-size: 12.5px; line-height: 1.55; color: var(--teks-3); }
+@media (prefers-reduced-motion: reduce) { .fitur-kartu { transition: none; } .fitur-kartu:hover { transform: none; } }
 .versi-beranda { margin: 28px 0 8px; font-size: 12px; color: var(--teks-3); text-align: center; }
 .versi-beranda code { font: 11.5px ui-monospace, monospace; background: var(--latar); padding: 1px 5px; border-radius: 4px; }
 .versi-beranda a { color: var(--aksen-teks, var(--aksen)); }
