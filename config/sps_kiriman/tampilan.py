@@ -203,6 +203,15 @@ def api_status(kid: int):
     return jsonify(id=kid, status=u["status"], alasan=u["alasan"] or "", nama=u["nama"])
 
 
+@bp.route("/kiriman/api/mode")
+def api_mode():
+    """Status Mode rahasia untuk klien yang masuk lewat web (cookie) atau token API."""
+    from sps_kiriman.jalur import _pengguna, mode_rahasia
+    if _pengguna() is None:
+        return jsonify(error="Silakan login"), 401
+    return jsonify(rahasia=mode_rahasia())
+
+
 @bp.route("/kiriman/rahasia.js")
 def skrip():
     return Response((FOLDER / "rahasia.js").read_bytes(), mimetype="application/javascript",

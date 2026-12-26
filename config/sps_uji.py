@@ -754,6 +754,8 @@ def jalankan_semua() -> None:
         with current_app.test_client() as c:
             if c.get("/robots.txt").status_code != 200 or c.get("/kiriman/rahasia.js").status_code != 200:
                 raise RuntimeError("robots.txt / rahasia.js tidak tersedia")
+            if c.get("/kiriman/api/mode").status_code != 401:
+                raise RuntimeError("status Mode rahasia terbuka tanpa login")
             if c.get("/kiriman/").status_code not in (302, 401):
                 raise RuntimeError("halaman kiriman terbuka tanpa login")
         return f"{data.jumlah_menunggu()} unggahan menunggu"

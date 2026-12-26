@@ -45,6 +45,9 @@ Pendaftaran dan persetujuan tetap seperti [44](44-sambungan-alds.md). Semua di b
       data ALDx; matikan bagikan dan salin; tanda air.
 - [ ] Simpan status `rahasia` terakhir; saat luring anggap aktif.
 
+Klien yang masuk lewat web (cookie sesi) atau token API, bukan token perangkat, membaca status Mode rahasia dari
+`GET /kiriman/api/mode`, yang menghasilkan `{"rahasia": true|false}`. Jangan menebaknya dari isi halaman.
+
 ## 3. SwarmAI (nama dan sandi)
 
 | Langkah | Alamat |
