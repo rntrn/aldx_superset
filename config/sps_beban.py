@@ -55,14 +55,20 @@ def permintaan_chart(s: requests.Session, alamat: str, dashboard: str) -> list[d
     r = s.get(f"{alamat}/api/v1/dashboard/{dashboard}/charts", timeout=60)
     if r.status_code != 200:
         raise SystemExit(f"Dashboard '{dashboard}' tidak ditemukan / tidak boleh dibuka ({r.status_code}).")
-    hasil = []
+    hasil, dilewati = [], []
     for c in r.json()["result"]:
         detail = s.get(f"{alamat}/api/v1/chart/{c['id']}", timeout=60).json().get("result", {})
         qc = detail.get("query_context")
         if qc:
             hasil.append({"nama": c.get("slice_name"), "qc": json.loads(qc)})
+        else:
+            dilewati.append(c.get("slice_name") or str(c["id"]))
     if not hasil:
-        raise SystemExit("Dashboard tidak punya chart dengan query_context (buka & simpan chart sekali).")
+        raise SystemExit(f"Tidak ada chart yang bisa diuji di dashboard '{dashboard}': query chart belum tersimpan. "
+                         "Buka tiap chart, klik Simpan, lalu ulangi.")
+    if dilewati:   # hasil uji hanya mewakili chart yang diuji: katakan terus terang
+        print(f"PERHATIAN: {len(dilewati)} dari {len(dilewati) + len(hasil)} chart TIDAK diuji (belum disimpan ulang): "
+              + ", ".join(dilewati[:8]) + (" ..." if len(dilewati) > 8 else ""), flush=True)
     return hasil
 
 

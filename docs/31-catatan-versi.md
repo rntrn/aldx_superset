@@ -10,6 +10,17 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.67 · Temuan audit 12 peran
+
+**Diperbaiki**
+- Uji beban kini menyebut chart mana yang tidak ikut diuji, dan memberi petunjuk bila tidak ada satu pun yang bisa diuji.
+- Dokumen ukuran server: jatah memori `beat` yang benar adalah 384 MB.
+
+**Perlu dilakukan setelah memperbarui**
+- Bila server dipasang dengan versi lama dan `.env` masih berisi `BEAT_MEM=256m`, jalankan `scripts\terapkan-server.ps1`.
+
+---
+
 ## 2026.12.19.66 · Tampilan cerah Tinta & Sakura kembali
 
 **Berubah**
