@@ -120,6 +120,12 @@ def simpan(perubahan: dict[str, Any], oleh: str) -> list[str]:
         c.execute(delete(ATUR).where(ATUR.c.kunci == "_versi"))
         c.execute(insert(ATUR).values(kunci="_versi", nilai=json.dumps(str(sekarang)), diubah=sekarang, oleh=oleh))
     log.info("ALDx server: %s mengubah %s", oleh, berubah)
+    # Pengaturan keamanan juga masuk jejak audit utama, bukan hanya Riwayat pengaturan.
+    for k in berubah:
+        if k.startswith("keamanan."):
+            import sps_audit
+            sps_audit.catat("keamanan", "Ubah pengaturan keamanan", skema.PETA[k].label,
+                            {"lama": lama[k], "baru": baru[k]}, oleh)
     return berubah
 
 

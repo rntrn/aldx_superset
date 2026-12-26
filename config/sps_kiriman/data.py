@@ -436,6 +436,20 @@ def kirim(user, jenis: str, objek_id: int, orang: list[str], peran: list[str], p
     return did
 
 
+def _dataset_kiriman(jenis: str, objek_id: int) -> list:
+    """Dataset yang hak bacanya ikut diberikan oleh kiriman objek ini."""
+    o, _ = objek(jenis, objek_id)
+    if o is None:
+        return []
+    if jenis == "dataset":
+        return [o]
+    if jenis == "chart":
+        return [o.datasource] if o.datasource is not None else []
+    if jenis == "dashboard":
+        return list({s.datasource for s in o.slices if s.datasource is not None})
+    return []
+
+
 def cabut(user, did: int) -> None:
     """Tandai dicabut dan lepas hak yang diberikan oleh kiriman, bila tidak ada kiriman aktif lain untuk objek itu."""
     from superset import security_manager as sm
@@ -445,26 +459,28 @@ def cabut(user, did: int) -> None:
         raise ValueError("Kiriman itu tidak ada atau bukan milik Anda.")
     db.session.execute(update(DISTRIBUSI).where(DISTRIBUSI.c.id == did).values(dicabut=True))
     penerima = [x for (x,) in db.session.execute(select(PENERIMA.c.username).where(PENERIMA.c.distribusi_id == did))]
-    lain = {x for (x,) in db.session.execute(
-        select(PENERIMA.c.username).join(DISTRIBUSI, DISTRIBUSI.c.id == PENERIMA.c.distribusi_id)
-        .where(DISTRIBUSI.c.jenis == r["jenis"], DISTRIBUSI.c.objek_id == r["objek_id"], DISTRIBUSI.c.dicabut.is_(False),
-               DISTRIBUSI.c.id != did))}
+    # Role "Kiriman dataset N" dipakai bersama kiriman dataset, chart, dan dashboard di atasnya: pemegang yang
+    # tersisa dihitung PER DATASET dari semua kiriman aktif, bukan hanya dari objek yang sama.
+    aktif = db.session.execute(
+        select(DISTRIBUSI.c.jenis, DISTRIBUSI.c.objek_id, PENERIMA.c.username)
+        .join(PENERIMA, PENERIMA.c.distribusi_id == DISTRIBUSI.c.id)
+        .where(DISTRIBUSI.c.dicabut.is_(False), DISTRIBUSI.c.id != did)).all()
+    lain = {n for j, i, n in aktif if (j, i) == (r["jenis"], r["objek_id"])}
     lepas = set(penerima) - lain
-    o, _ = objek(r["jenis"], r["objek_id"])
-    datasets = []
-    if o is not None and r["jenis"] == "dataset":
-        datasets = [o]
-    elif o is not None and r["jenis"] == "chart" and o.datasource is not None:
-        datasets = [o.datasource]
-    elif o is not None and r["jenis"] == "dashboard":
-        datasets = list({s.datasource for s in o.slices if s.datasource is not None})
-    nama_peran = [f"{AWALAN_PERAN}{d.id}" for d in datasets]
-    if r["jenis"] == "dashboard":
-        nama_peran.append(f"Bagikan dashboard {r['objek_id']}")
-    for n in lepas:
+    dipegang = {}                                  # id dataset -> penerima kiriman aktif lain
+    for j, i, n in aktif:
+        for d in _dataset_kiriman(j, i):
+            dipegang.setdefault(d.id, set()).add(n)
+    datasets = _dataset_kiriman(r["jenis"], r["objek_id"])
+    for n in set(penerima):
         u = sm.find_user(username=n)
-        if u is not None:
-            u.roles = [x for x in u.roles if x.name not in nama_peran]
+        if u is None:
+            continue
+        buang = {f"{AWALAN_PERAN}{d.id}" for d in datasets if n not in dipegang.get(d.id, ())}
+        if r["jenis"] == "dashboard" and n in lepas:
+            buang.add(f"Bagikan dashboard {r['objek_id']}")
+        if buang:
+            u.roles = [x for x in u.roles if x.name not in buang]
     if r["jenis"] == "story":
         from sps_saya.bagikan import BAGI
         db.session.execute(delete(BAGI).where(BAGI.c.jenis == "story", BAGI.c.objek_id == r["objek_id"],
