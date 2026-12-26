@@ -253,6 +253,7 @@ def uji_alur_graf(hal: Page) -> str:
     f = bingkai(hal, "/studio/")
     # Di cangkang /app/ tab internal Studio disembunyikan (nav.tab tidak kelihatan); ?tab=prep sudah mengaktifkan Persiapan data.
     f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.wait_for_function("() => window.alurGraf", timeout=TUNGGU_MS)   # penangan tombol baru terpasang sesudah Studio siap
     f.click('#modeAlur button[data-mode="graf"]')
     f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
     jumlah = lambda: f.locator("#agDunia .agNode").count()  # noqa: E731
@@ -568,6 +569,7 @@ def uji_status_node(hal: Page) -> str:
     hal.goto(f"{URL}/studio/?tab=prep")
     f = bingkai(hal, "/studio/")
     f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.wait_for_function("() => window.alurGraf", timeout=TUNGGU_MS)   # penangan tombol baru terpasang sesudah Studio siap
     f.click('#modeAlur button[data-mode="graf"]')
     f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
     # h1 belum pernah dipilih/dipratinjau -> titik "belum" (abu)
@@ -594,6 +596,7 @@ def uji_zona_kanvas(hal: Page) -> str:
     hal.goto(f"{URL}/studio/?tab=prep")
     f = bingkai(hal, "/studio/")
     f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.wait_for_function("() => window.alurGraf", timeout=TUNGGU_MS)   # penangan tombol baru terpasang sesudah Studio siap
     f.click('#modeAlur button[data-mode="graf"]')
     f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
     f.click('.agTambah[data-jenis="bersihkan"]')            # disisipkan: s1 -> b1 -> h1
@@ -639,6 +642,7 @@ def uji_ml_prediksi(hal: Page) -> str:
     hal.goto(f"{URL}/studio/?tab=prep")
     f = bingkai(hal, "/studio/")
     f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.wait_for_function("() => window.alurGraf", timeout=TUNGGU_MS)   # penangan tombol baru terpasang sesudah Studio siap
     f.click('#modeAlur button[data-mode="graf"]')
     f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
     f.click('#agDunia .agNode[data-id="h1"]')
@@ -672,6 +676,7 @@ def uji_node_sql(hal: Page) -> str:
     hal.goto(f"{URL}/studio/?tab=prep")
     f = bingkai(hal, "/studio/")
     f.wait_for_selector('#modeAlur button[data-mode="graf"]', timeout=TUNGGU_MS)
+    f.wait_for_function("() => window.alurGraf", timeout=TUNGGU_MS)   # penangan tombol baru terpasang sesudah Studio siap
     f.click('#modeAlur button[data-mode="graf"]')
     f.wait_for_selector("#agDunia .agNode", timeout=TUNGGU_MS)
     # + SQL dari node Sumber terpilih (s1): otomatis tersambung & tercatat di node_masuk

@@ -9,7 +9,7 @@
     en: {muat: "Loading…", seketika: "cards filter instantly", semua: "All", hapus: "Clear filters", susun: "Reset layout", presentasi: "▶ Present", tema: "Dark/light", lebar: "Width", tak: "This chart type is not supported in Smooth mode yet.", kosong: "No data for this filter.", gagal: "Could not load data.", biasa: "Other filter types (e.g. time range) are only on the regular dashboard.", kembali: "Regular dashboard"},
     ja: {muat: "読み込み中…", seketika: "枚のカードは即時に絞り込み", semua: "すべて", hapus: "絞り込み解除", susun: "配置を戻す", presentasi: "▶ 発表", tema: "ダーク/ライト", lebar: "幅", tak: "この種類のグラフはスムーズモード未対応です。", kosong: "該当データがありません。", gagal: "データを読み込めません。", biasa: "その他のフィルター（期間など）は通常のダッシュボードのみです。", kembali: "通常のダッシュボード"},
   }[B.bahasa] || {};
-  const PALET = ["#E11D74", "#0F9488", "#4F63D8", "#B23A5E", "#F59E0B", "#8B47C9", "#2D7DD2", "#64748B"];
+  const PALET = ["#9A3585", "#7F9200", "#3568D4", "#C77400", "#008A6E", "#B23A5E", "#2E86C1", "#5F6B7A"];
   const BATAS_KUBUS = 10000;
   const el = (tag, atr = {}, ...anak) => { const n = document.createElement(tag); for (const k in atr) k === "kelas" ? n.className = atr[k] : n.setAttribute(k, atr[k]); n.append(...anak); return n; };
 
@@ -216,7 +216,7 @@
       const g = await petaSiap(), nama = Object.fromEntries(g.features.map(x => [x.properties.ISO, x.properties.NAME_1]));
       const nilai = data.map(r => +r[m]);
       o = {tooltip: {trigger: "item", formatter: p => `${echarts.format.encodeHTML(String(nama[p.name] || p.name))}<br><b>${angka(p.value)}</b>`},
-           visualMap: {min: Math.min(0, ...nilai), max: Math.max(...nilai), left: 0, bottom: 0, formatter: angka, inRange: {color: ["#fde3ef", "#e11d74", "#7a0f3f"]}},
+           visualMap: {min: Math.min(0, ...nilai), max: Math.max(...nilai), left: 0, bottom: 0, formatter: angka, inRange: {color: ["#f6e6f1", "#9a3585", "#4a1139"]}},
            series: [{type: "map", id: "s", map: "indonesia", nameProperty: "ISO", roam: true, selectedMode: false, label: {show: false}, itemStyle: {areaColor: gelap() ? "#2b2b34" : "#eeeef2"},
                      emphasis: {label: {show: false}}, data: data.map(r => ({name: r[k.dims[0]], value: r[m]}))}]};
     } else if (k.viz === "deck_scatter") {

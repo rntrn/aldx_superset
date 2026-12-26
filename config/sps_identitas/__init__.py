@@ -56,12 +56,13 @@ def siapkan() -> list[str]:
 
     Isi awal dipakai bila database belum punya identitas, atau SPS_IDENTITAS_TERAPKAN=1
     (diisi installer ketika admin mengubah halaman Identitas).
-      SPS_PRESET           netral (Tinta & Sakura) | neon | navy | hijau | marun | ungu | grafit
+      SPS_PRESET           netral (Ruang Nalar) | sakura | neon | navy | hijau | marun | ungu | grafit
       SPS_NAMA_APLIKASI, SPS_NAMA_PERUSAHAAN, SPS_HALAMAN_DEPAN
       SPS_LOGO             nama berkas di folder branding/ (mis. logo-kustom.png)
     """
     from sps_identitas import penyimpanan, skema
     penyimpanan.pastikan_tabel()
+    penyimpanan.patok_bawaan_lama()
     lama = penyimpanan.baca()
     if lama.get("teks_login") in skema.TEKS_LOGIN_USANG:            # bersihkan teks lama
         penyimpanan.simpan({"teks_login": skema.PETA["teks_login"].bawaan}, "sistem")

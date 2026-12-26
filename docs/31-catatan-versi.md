@@ -10,6 +10,20 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.65 · Identitas baru "Ruang Nalar"
+
+**Berubah**
+- Tampilan bawaan baru: warna manggis, latar daging manggis, mode gelap yang dipilih warnanya satu per satu, warna
+  grafik dan status baru, logo ALDx berbentuk lengkung berisi tiga batang, dan "dari rntrn" di login serta Beranda.
+- Ikon pintasan komputer dan sampul dokumentasi ikut berganti.
+- Tampilan bawaan lama tersedia sebagai preset **Tinta & Sakura**.
+
+**Perlu dilakukan setelah memperbarui**
+- Tidak ada. Tema yang sudah Anda ubah sendiri tetap seperti semula; untuk memakai tampilan baru, pilih preset
+  *Ruang Nalar* di Pusat Kendali > Identitas & Tema.
+
+---
+
 ## 2026.12.19.64 · Lab ML jalan di server kedua
 
 **Diperbaiki**

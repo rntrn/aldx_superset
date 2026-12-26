@@ -162,7 +162,7 @@ def md_ke_html(md: Path, dalam_paket: set[Path]) -> str:
 GAYA = """
 @import url("{font}");
 @page {{ size: A4; margin: 18mm 18mm 16mm 18mm; }}
-:root {{ --utama:#18181B; --abu:#3F3F46; --aksen:#E11D74; --aksen-muda:#FDE8F1; --teks:#27272A;
+:root {{ --utama:#6A1B52; --abu:#6B5264; --aksen:#A8447F; --aksen-muda:#F1E9EF; --teks:#2E0F27;
          --garis:#E4E4E7; --muda:#F4F4F5; }}
 * {{ box-sizing: border-box; }}
 body {{ font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif; color: var(--teks); font-size: 10.5pt;
@@ -200,13 +200,15 @@ hr {{ border: 0; border-top: 0.75pt solid var(--garis); margin: 14pt 0; }}
 .dok + .dok {{ break-before: page; }}
 .sampul {{ height: 255mm; display: flex; flex-direction: column; justify-content: flex-end; break-after: page;
            padding: 22mm 18mm 20mm; border-radius: 8pt; color: #fff; position: relative; overflow: hidden;
-           background: radial-gradient(circle at 88% 92%, rgba(225,29,116,.55), transparent 42%),
-                       linear-gradient(160deg, #0B0B0D 0%, #18181B 45%, #52525B 100%); }}
+           background: radial-gradient(circle at 88% 92%, rgba(198,227,91,.35), transparent 42%),
+                       linear-gradient(160deg, #1D0B18 0%, #2C1426 45%, #6A1B52 100%); }}
 .sampul img {{ border: 0; margin: 0; width: 48mm; position: absolute; top: 22mm; left: 18mm; }}
 .sampul h1 {{ color: #fff; font-size: 36pt; border-bottom: 3pt solid var(--aksen); margin: 0 0 10pt;
               padding-bottom: 10pt; }}
-.sampul .ket {{ font-size: 12pt; color: #E4E4E7; max-width: 150mm; }}
-.sampul .tgl {{ margin-top: 14mm; font-size: 10pt; color: #A1A1AA; }}
+.sampul .ket {{ font-size: 12pt; color: #F6EEF4; max-width: 150mm; }}
+.sampul .penerbit {{ margin-top: 6mm; font-size: 10pt; color: #C3AEBD; }}
+.sampul .penerbit img {{ position: static; width: auto; height: 5mm; margin: 0 0 0 2mm; vertical-align: -1mm; }}
+.sampul .tgl {{ margin-top: 14mm; font-size: 10pt; color: #C3AEBD; }}
 .isi {{ break-after: page; }}
 .isi h2 {{ margin-top: 0; }}
 .isi ol {{ padding-left: 16pt; }}
@@ -238,7 +240,8 @@ def halaman_html(berkas: Berkas) -> str:
         daftar = "".join(f'<li><a href="#{_id_dokumen(p)}">{html.escape(_judul(p))}</a></li>' for p in berkas.sumber)
         awal = (f'<section class="sampul"><img src="{logo}" alt="ALDx"><h1>{html.escape(berkas.judul)}</h1>'
                 f'<p class="ket">{html.escape(berkas.keterangan)}</p>'
-                f'<p class="tgl">Diperbarui {hari.day} {BULAN[hari.month - 1]} {hari.year}</p></section>'
+                f'<p class="tgl">Diperbarui {hari.day} {BULAN[hari.month - 1]} {hari.year}</p>'
+                f'<p class="penerbit">dari <img src="{(AKAR / "branding" / "logo-rntrn-putih.svg").as_uri()}" alt="rntrn"></p></section>'
                 f'<section class="isi"><h2>Isi</h2><ol>{daftar}</ol></section>')
     font = (AKAR / "branding" / "fonts" / "fonts.css").as_uri()
     return (f'<!doctype html><html lang="id"><head><meta charset="utf-8"><title>{html.escape(berkas.judul)}</title>'
