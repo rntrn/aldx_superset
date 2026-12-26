@@ -737,6 +737,29 @@ def jalankan_semua() -> None:
             raise RuntimeError(f"preset bawaan menyentuh {sorted(lebih)}")
         return f"{len(skema.PRESET)} preset; hanya warna, huruf, sudut, hiasan, animasi"
 
+    @uji("Komponen", "Jatah beat 1 GB & uji beban menyusun query chart yang belum disimpan")
+    def _():
+        import sps_beban
+        from sps_server import tuning
+        from sps_server.skema import AUTO
+
+        class _Otomatis(dict):
+            def __missing__(self, k):
+                return AUTO
+        a = tuning.alokasi_container(tuning.Perangkat(8, 16384), "utama", _Otomatis({"sumber.cadangan_persen": 15}))
+        if a["beat_ram_mb"] != 1024:
+            raise RuntimeError(f"jatah beat {a['beat_ram_mb']} MB")
+        q = sps_beban.query_perkiraan({"datasource": "7__table", "x_axis": "tanggal", "time_grain_sqla": "P1M",
+                                       "metrics": ["count"], "groupby": ["kota"],
+                                       "adhoc_filters": [{"expressionType": "SIMPLE", "clause": "WHERE",
+                                                          "subject": "kota", "operator": "IN", "comparator": ["A"]}]})
+        isi = q["queries"][0]
+        if q["datasource"] != {"id": 7, "type": "table"} or len(isi["columns"]) != 2 or len(isi["filters"]) != 1:
+            raise RuntimeError(f"susunan query salah: {q}")
+        if sps_beban.query_perkiraan({}) is not None:
+            raise RuntimeError("chart tanpa sumber data seharusnya dilewati")
+        return "beat 1024 MB; query perkiraan: sumber, butir waktu, filter"
+
     @uji("Studio", "Preset Lumen: kontras terbaca, huruf Inter lokal, token Superset terbangun")
     def _():
         from pathlib import Path as _P

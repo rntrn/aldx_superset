@@ -14,7 +14,7 @@
       6. -Terbitkan        : bangun & unggah installer online, offline, HapusTotal (installer\setup\terbitkan.ps1).
                              Inno Setup & GitHub CLI dipasang otomatis bila belum; login GitHub dibuka di browser.
 
-    Data, akun, dan .env TIDAK diubah. Bila satu langkah gagal, skrip berhenti dan menjelaskan apa yang harus dilakukan.
+    Data, akun, dan isian .env TIDAK diubah; hanya blok SERVER (jatah CPU/RAM) yang dihitung ulang. Bila satu langkah gagal, skrip berhenti dan menjelaskan apa yang harus dilakukan.
     Catatan lengkap tersimpan di installer\log\sinkron-<waktu>.log.
 
 .PARAMETER Cabang
@@ -148,12 +148,15 @@ if (-not (Test-Path "$Akar\docs\31-catatan-versi.md")) {
 }
 
 # ---------- 3. Terapkan ----------
-Langkah "Terapkan ke Docker (data & .env tidak diubah)"
+Langkah "Terapkan ke Docker (data & isian .env tidak diubah)"
 # Paket baru di docker\ (mis. pustaka Lab ML) baru terpasang setelah image dibangun ulang.
 if ($sebelum -ne $sesudah -and (git diff --name-only $sebelum $sesudah -- docker)) {
     Jalankan "membangun image gagal" { docker compose build superset } "cek ruang disk, lalu ulangi."
 }
 Jalankan "menyalakan layanan gagal" { & $PS -NoProfile -ExecutionPolicy Bypass -File "$Akar\scripts\start.ps1" } "lihat scripts\logs.ps1, atau jalankan PASANG.cmd untuk perbaikan."
+# Jatah CPU/RAM di blok SERVER .env dihitung oleh versi lama; hitung ulang agar mengikuti versi yang baru diambil.
+Jalankan "menyelaraskan jatah server gagal" { & $PS -NoProfile -ExecutionPolicy Bypass -File "$Akar\scripts\terapkan-server.ps1" } "lihat pesan di atas, lalu jalankan scripts\terapkan-server.ps1."
+Ok "jatah server di .env selaras dengan versi ini"
 # Konfigurasi di config\ di-mount ke container: restart agar kode Python & halaman baru terbaca.
 Jalankan "restart web & backgrounder gagal" { docker compose restart superset superset-worker superset-beat } "lihat scripts\logs.ps1"
 Info "menunggu web sehat..."

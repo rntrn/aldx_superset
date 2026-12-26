@@ -32,7 +32,8 @@ from sps_server.skema import AUTO
 
 MB_PER_PROSES_WEB = 700
 MB_PER_PROSES_WORKER = 450
-MB_BEAT = 384
+MB_BEAT = 1024        # batas container beat
+MB_BEAT_PAKAI = 384   # yang disisihkan dari pembagian RAM (pemakaian nyata beat ~250 MB), agar web tidak menyusut
 CGROUP = Path("/sys/fs/cgroup")
 
 
@@ -102,7 +103,7 @@ def alokasi_container(host: Perangkat, peran: str, atur: dict[str, Any]) -> dict
         redis = _pilih(atur["sumber.redis_ram_mb"], _batas(tersedia * 0.10, 256, 2048))
         engine = _pilih(atur["sumber.engine_ram_mb"], _batas(tersedia * 0.25, 1024, 16384))
         metadb = _pilih(atur["sumber.metadb_ram_mb"], _batas(tersedia * 0.06, 512, 1024))
-        tersedia -= redis + engine + metadb + MB_BEAT
+        tersedia -= redis + engine + metadb + MB_BEAT_PAKAI
     web = _pilih(atur["sumber.web_ram_mb"], int(tersedia * 0.6))
     worker = _pilih(atur["sumber.worker_ram_mb"], int(tersedia * 0.4))
     web_cpu = _pilih(atur["sumber.web_cpu"], _batas(round(host.cpu * 0.6), 1, 128))
@@ -111,7 +112,7 @@ def alokasi_container(host: Perangkat, peran: str, atur: dict[str, Any]) -> dict
     if web < 1024:
         catatan.append(f"RAM web hanya {web} MB (< 1 GB): naikkan memori Docker Desktop "
                        "(Settings → Resources) minimal 6 GB.")
-    if web + worker + redis + engine + metadb + (MB_BEAT if peran == "utama" else 0) > host.ram_mb:
+    if web + worker + redis + engine + metadb + (MB_BEAT_PAKAI if peran == "utama" else 0) > host.ram_mb:
         catatan.append("Total jatah RAM melebihi RAM Docker; container bisa dimatikan sistem (OOM).")
     return {"web_ram_mb": web, "worker_ram_mb": worker, "redis_ram_mb": redis,
             "engine_ram_mb": engine, "metadb_ram_mb": metadb,

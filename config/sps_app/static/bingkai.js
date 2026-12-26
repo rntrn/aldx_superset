@@ -163,6 +163,10 @@
   const VERSI = new URL(document.currentScript.src).searchParams.get("v") || "";
   const halamanSps = !document.getElementById("app");
   document.documentElement.classList.add("sps-bingkai");
+  // Mode gelap (pilihan yang sama dengan Superset; mengganti tema memuat ulang bingkai): untuk gaya sisipan di bawah.
+  const modeTema = (() => { try { return localStorage.getItem("superset-theme-mode"); } catch (e) { return null; } })();
+  if (modeTema === "dark" || (modeTema === "system" && matchMedia("(prefers-color-scheme: dark)").matches))
+    document.documentElement.classList.add("sps-gelap");
 
   // ---- Studio Visual = satu-satunya tempat membangun & mengedit chart ----
   //   /chart/add, /chart/list            -> Studio (chart baru / daftar chart ada di Studio)
@@ -217,6 +221,11 @@
     html.sps-bingkai .superset-button-secondary:not(:disabled){background:#fff!important;color:var(--sps-utama,#18181B)!important;
       border:1px solid var(--sps-utama,#18181B)!important}
     html.sps-bingkai .superset-button-secondary:not(:disabled):hover{background:var(--sps-utama-muda,#E8E8E8)!important}
+    html.sps-bingkai.sps-gelap .superset-button-secondary:not(:disabled){background:transparent!important;color:#F4F4F5!important;
+      border-color:rgba(255,255,255,.35)!important}
+    html.sps-bingkai.sps-gelap .superset-button-secondary:not(:disabled):hover{background:rgba(255,255,255,.1)!important}
+    /* Ikon titik tiga memakai warna utama (hampir hitam): tak terlihat di latar gelap */
+    html.sps-bingkai.sps-gelap [data-test="actions-trigger"] svg{color:rgba(255,255,255,.85)!important}
     /* Tombol tambahan ALDx di kepala dashboard (Riwayat versi, Tata ponsel): ukuran sama dengan tombol Superset */
     html.sps-bingkai .sps-versi, html.sps-bingkai .sps-ponsel-atur, html.sps-bingkai .sps-filter-tambah{height:32px;padding:0 14px;border-radius:var(--sps-sudut,8px);
       font:600 13px/30px var(--sps-font,inherit);cursor:pointer;white-space:nowrap}

@@ -10,6 +10,22 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.68 · Beat 1 GB dan jatah server selaras otomatis
+
+**Berubah**
+- Jatah memori `beat` (penjadwal) menjadi 1 GB.
+- `aldx perbarui` sekarang menghitung ulang jatah CPU/RAM server, sehingga nilai lama di `.env` tidak tertinggal.
+- Uji beban juga menguji chart yang belum pernah disimpan (misalnya chart latihan), dengan query susunan.
+
+**Diperbaiki**
+- Mode gelap: tombol di kepala dashboard tidak lagi putih polos, dan ikon titik tiga terlihat.
+
+**Perlu dilakukan setelah memperbarui**
+- Bila memperbarui dengan `aldx perbarui` atau installer: tidak ada. Bila memakai `git pull` manual, atau pada node
+  tambahan: jalankan `scripts\terapkan-server.ps1` (node tambahan: tambahkan `-Tambahan`).
+
+---
+
 ## 2026.12.19.67 · Temuan audit 12 peran
 
 **Diperbaiki**

@@ -255,7 +255,7 @@ services:
     environment:
       <<: *superset-env
       NODE_LAYANAN: beat
-    mem_limit: ${BEAT_MEM:-384m}
+    mem_limit: ${BEAT_MEM:-1g}
     depends_on:
       redis:
         condition: service_healthy

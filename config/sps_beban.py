@@ -50,22 +50,64 @@ def masuk(alamat: str, akun: str, password: str) -> requests.Session:
     return s
 
 
+KUNCI_KOLOM = ("groupby", "columns", "series", "entity", "groupbyRows", "groupbyColumns", "all_columns")
+KUNCI_METRIK = ("metrics", "metric", "metric_2", "percent_metrics", "size", "x", "y")
+
+
+def _daftar(v) -> list:
+    return v if isinstance(v, list) else [v] if v else []
+
+
+def query_perkiraan(fd: dict) -> dict | None:
+    """Chart yang belum pernah disimpan lewat layar (mis. chart latihan) tidak punya query_context: susun query
+    yang setara bebannya dari pengaturan chart (form_data). None = tidak bisa disusun."""
+    try:
+        sumber, jenis = str(fd["datasource"]).split("__")
+    except (KeyError, ValueError):
+        return None
+    kolom, metrik = [], []
+    sumbu = fd.get("x_axis")
+    if isinstance(sumbu, str):       # sumbu waktu dikelompokkan menurut butir waktunya, seperti di layar
+        kolom.append({"label": sumbu, "sqlExpression": sumbu, "columnType": "BASE_AXIS", "expressionType": "SQL",
+                      "timeGrain": fd.get("time_grain_sqla")} if fd.get("time_grain_sqla") else sumbu)
+    for k in KUNCI_KOLOM:
+        kolom += [x for x in _daftar(fd.get(k)) if x not in kolom and x != sumbu]
+    for k in KUNCI_METRIK:
+        metrik += [x for x in _daftar(fd.get(k)) if x not in metrik]
+    if not kolom and not metrik:
+        return None
+    saring = [{"col": f["subject"], "op": f["operator"], "val": f.get("comparator")}
+              for f in fd.get("adhoc_filters") or []
+              if f.get("expressionType") == "SIMPLE" and f.get("clause", "WHERE") == "WHERE"
+              and f.get("operator") != "TEMPORAL_RANGE"]
+    return {"datasource": {"id": int(sumber), "type": jenis},
+            "queries": [{"columns": kolom, "metrics": metrik, "filters": saring, "orderby": [],
+                         "time_range": fd.get("time_range") or "No filter",
+                         "row_limit": int(fd.get("row_limit") or 1000)}]}
+
+
 def permintaan_chart(s: requests.Session, alamat: str, dashboard: str) -> list[dict]:
     """Isi permintaan data tiap chart di dashboard (query_context tersimpan chart)."""
     r = s.get(f"{alamat}/api/v1/dashboard/{dashboard}/charts", timeout=60)
     if r.status_code != 200:
         raise SystemExit(f"Dashboard '{dashboard}' tidak ditemukan / tidak boleh dibuka ({r.status_code}).")
-    hasil, dilewati = [], []
+    hasil, dilewati, perkiraan = [], [], 0
     for c in r.json()["result"]:
         detail = s.get(f"{alamat}/api/v1/chart/{c['id']}", timeout=60).json().get("result", {})
         qc = detail.get("query_context")
         if qc:
             hasil.append({"nama": c.get("slice_name"), "qc": json.loads(qc)})
+        elif susunan := query_perkiraan(c.get("form_data") or {}):
+            hasil.append({"nama": c.get("slice_name"), "qc": susunan})
+            perkiraan += 1
         else:
             dilewati.append(c.get("slice_name") or str(c["id"]))
     if not hasil:
-        raise SystemExit(f"Tidak ada chart yang bisa diuji di dashboard '{dashboard}': query chart belum tersimpan. "
+        raise SystemExit(f"Tidak ada chart yang bisa diuji di dashboard '{dashboard}'. "
                          "Buka tiap chart, klik Simpan, lalu ulangi.")
+    if perkiraan:
+        print(f"Catatan: {perkiraan} chart belum pernah disimpan; bebannya diuji dengan query susunan dari "
+              "pengaturan chart (tanpa ramalan/pengolahan lanjutan).", flush=True)
     if dilewati:   # hasil uji hanya mewakili chart yang diuji: katakan terus terang
         print(f"PERHATIAN: {len(dilewati)} dari {len(dilewati) + len(hasil)} chart TIDAK diuji (belum disimpan ulang): "
               + ", ".join(dilewati[:8]) + (" ..." if len(dilewati) > 8 else ""), flush=True)
