@@ -49,22 +49,22 @@ ISIAN: tuple[Isian, ...] = (
     Isian("nama_aplikasi", "Nama aplikasi", "nama", "teks", "ALDx",
           "Tampil di judul tab, navbar & halaman login.", maks=40),
     Isian("nama_perusahaan", "Nama perusahaan / instansi", "nama", "teks", "", maks=80),
-    Isian("slogan", "Slogan", "nama", "teks", "Ruang Nalar. Teknologi Ramah. Naungi.", "Baris kecil di halaman login.", maks=80),
+    Isian("slogan", "Slogan", "nama", "teks", "Satu tempat untuk semua data", "Baris kecil di halaman login.", maks=80),
     Isian("teks_login", "Sapaan halaman login", "nama", "teks", "Masuk dengan email atau akun kantor Anda.", maks=120),
     Isian("teks_kaki", "Teks kaki halaman login", "nama", "teks", "© {tahun} {perusahaan}",
           "{tahun} dan {perusahaan} diganti otomatis.", maks=120),
     Isian("halaman_depan", "Halaman pertama setelah login", "nama", "jalur", "/app/",
           "/app/ = Beranda. Bisa juga alamat dashboard, mis. /superset/dashboard/latihan/", maks=200),
-    # Bawaan "Ruang Nalar" (pedoman identitas rntrn): ungu manggis, latar daging manggis, hijau kelopak untuk penanda.
-    # Kontras di atas latar: utama 10,5:1; putih di atas aksen 5,4:1. Hijau kelopak (3,4:1) tidak dipakai untuk teks.
-    Isian("warna_utama", "Warna utama", "warna", "warna", "#6A1B52", "Tombol utama, menu aktif, judul."),
-    Isian("warna_aksen", "Warna aksen", "warna", "warna", "#A8447F", "Sorotan, fokus, langkah berikutnya."),
-    Isian("warna_aksen2", "Warna aksen kedua", "warna", "warna", "#6F9412",
-          "Pendamping aksen: titik logo, garis & sorotan kedua. Bukan untuk teks."),
-    Isian("warna_latar", "Warna latar halaman", "warna", "warna", "#FBF8FA"),
+    # Bawaan "Tinta & Sakura": hitam tinta -> abu -> putih, semburat pink. Kontras: putih di atas utama 17,7:1,
+    # putih di atas aksen 4,5:1 (WCAG AA). Gradasi abu dibuat otomatis dari warna utama (tema.palet).
+    Isian("warna_utama", "Warna utama", "warna", "warna", "#18181B", "Tombol utama, menu aktif, judul."),
+    Isian("warna_aksen", "Warna aksen", "warna", "warna", "#E11D74", "Sorotan, fokus, langkah berikutnya."),
+    Isian("warna_aksen2", "Warna aksen kedua", "warna", "warna", "#71717A",
+          "Pendamping aksen: garis & sorotan kedua (mis. garis data di halaman login). Pakai bila tema punya dua aksen."),
+    Isian("warna_latar", "Warna latar halaman", "warna", "warna", "#F4F4F5"),
     Isian("font", "Huruf", "tampilan", "pilihan", "Plus Jakarta Sans", opsi=tuple(FONT)),
-    Isian("sudut", "Sudut kotak & tombol", "tampilan", "pilihan", "halus", opsi=tuple(SUDUT)),
-    Isian("hiasan", "Motif hiasan", "tampilan", "pilihan", "polos",
+    Isian("sudut", "Sudut kotak & tombol", "tampilan", "pilihan", "lembut", opsi=tuple(SUDUT)),
+    Isian("hiasan", "Motif hiasan", "tampilan", "pilihan", "tinta",
           "Motif di halaman login & header halaman ALDx.", opsi=HIASAN),
     Isian("animasi", "Animasi halus", "tampilan", "ya_tidak", True,
           "Latar login bergerak pelan, chart & kartu muncul lembut. "
@@ -89,35 +89,28 @@ def bawaan() -> dict[str, Any]:
 # dan logo tetap milik admin. Setiap preset menyebut keempat warna, agar tidak mewarisi sisa preset sebelumnya.
 KUNCI_TAMPILAN = ("warna_utama", "warna_aksen", "warna_aksen2", "warna_latar", "font", "sudut", "hiasan", "animasi")
 PRESET: dict[str, dict[str, Any]] = {
-    # "netral" = tampilan bawaan Ruang Nalar (dulu ikut mengosongkan nama perusahaan -> ditolak validasi).
-    "netral": {"label": "Ruang Nalar / bawaan (ungu manggis + hijau kelopak)",
+    # "netral" = tampilan bawaan Tinta & Sakura (dulu ikut mengosongkan nama perusahaan -> ditolak validasi).
+    "netral": {"label": "Tinta & Sakura / bawaan (hitam, abu, putih + pink)",
                **{i.kunci: i.bawaan for i in ISIAN if i.kunci in KUNCI_TAMPILAN}},
-    "sakura": {"label": "Tinta & Sakura (hitam, abu, putih + pink)", "warna_utama": "#18181B", "warna_aksen": "#E11D74",
-               "warna_aksen2": "#71717A", "warna_latar": "#F4F4F5", "sudut": "lembut", "hiasan": "tinta"},
     # Neon: ±70% gelap, ±15% cyan, ±10% pink, sisanya putih. Dua aksen punya wilayah sendiri, tidak dicampur.
     # Lumen: tampilan baru (Fase 1): kanvas abu sangat terang, tinta hampir hitam, satu aksen pink, sudut 12 px.
     "lumen": {"label": "Lumen (terang, bersih, satu aksen pink)", "warna_utama": "#1D1D1F", "warna_aksen": "#E11D74",
               "warna_aksen2": "#6E6E73", "warna_latar": "#F5F5F7", "font": "Inter (Lumen)", "sudut": "halus",
               "hiasan": "polos", "animasi": True},
     "neon": {"label": "Neon malam (gelap, pink + cyan)", "warna_utama": "#11161D", "warna_aksen": "#FF2E8A",
-             "warna_aksen2": "#22D3EE", "warna_latar": "#EEF3F6", "hiasan": "polos", "sudut": "lembut", "font": "Plus Jakarta Sans", "animasi": True},
+             "warna_aksen2": "#22D3EE", "warna_latar": "#EEF3F6", "hiasan": "polos"},
     "navy": {"label": "Navy & biru (klasik)", "warna_utama": "#1E2A44", "warna_aksen": "#4F7CF7", "warna_aksen2": "#38BDF8",
-             "warna_latar": "#F5F6F8", "hiasan": "polos", "sudut": "lembut", "font": "Plus Jakarta Sans", "animasi": True},
+             "warna_latar": "#F5F6F8", "hiasan": "polos"},
     "hijau": {"label": "Hijau segar", "warna_utama": "#0F6E56", "warna_aksen": "#F4B400", "warna_aksen2": "#5FB49C",
-              "warna_latar": "#F3F7F5", "hiasan": "titik", "sudut": "lembut", "font": "Plus Jakarta Sans", "animasi": True},
+              "warna_latar": "#F3F7F5", "hiasan": "titik"},
     "marun": {"label": "Merah marun", "warna_utama": "#7A1F2B", "warna_aksen": "#E0A100", "warna_aksen2": "#B07A72",
-              "warna_latar": "#F8F4F4", "hiasan": "garis", "sudut": "lembut", "font": "Plus Jakarta Sans", "animasi": True},
+              "warna_latar": "#F8F4F4", "hiasan": "garis"},
     "ungu": {"label": "Ungu modern", "warna_utama": "#4B2E83", "warna_aksen": "#19B5A5", "warna_aksen2": "#9B8AFB",
-             "warna_latar": "#F5F4FA", "hiasan": "gelombang", "sudut": "lembut", "font": "Plus Jakarta Sans", "animasi": True},
+             "warna_latar": "#F5F4FA", "hiasan": "gelombang"},
     "grafit": {"label": "Grafit & toska", "warna_utama": "#263238", "warna_aksen": "#26A69A", "warna_aksen2": "#78909C",
-               "warna_latar": "#F3F5F6", "hiasan": "titik", "sudut": "lembut", "font": "Plus Jakarta Sans", "animasi": True},
+               "warna_latar": "#F3F5F6", "hiasan": "titik"},
 }
 
-
-# Tampilan bawaan sebelum 2026.12.19.65. Tema yang sudah diubah admin hanya menyimpan isian yang berbeda dari bawaan,
-# jadi sisanya dipatok ke nilai ini saat diperbarui agar tidak tercampur dengan warna bawaan baru.
-BAWAAN_LAMA = {"warna_utama": "#18181B", "warna_aksen": "#E11D74", "warna_aksen2": "#71717A", "warna_latar": "#F4F4F5", "sudut": "lembut",
-               "hiasan": "tinta"}
 
 # Teks lama yang dibersihkan otomatis saat build-dashboards (kembali ke teks bawaan).
 TEKS_LOGIN_USANG: tuple[str, ...] = ()

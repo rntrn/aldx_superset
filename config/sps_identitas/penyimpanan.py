@@ -52,29 +52,9 @@ def ada_isian(e=None) -> bool:
     e = e or pusat.engine()
     pastikan_tabel(e)
     with e.connect() as c:
+        # "_nalar" = penanda internal peninggalan versi .65, bukan isian admin.
         return bool(c.execute(select(func.count()).select_from(NILAI)
                               .where(NILAI.c.kunci != "_nalar")).scalar())
-
-
-def patok_bawaan_lama(e=None) -> list[str]:
-    """Sekali saja saat pindah ke identitas Ruang Nalar: bila admin pernah menyimpan warna sendiri, isian yang dulu
-    mengikuti bawaan disimpan dengan nilai bawaan lama, supaya tampilannya tidak berubah. Penanda "_nalar" mencegah
-    tema yang dibuat sesudahnya ikut dipatok."""
-    e = e or pusat.engine()
-    pastikan_tabel(e)
-    kurang: list[str] = []
-    with e.begin() as c:
-        ada = {r.kunci: r.diubah for r in c.execute(select(NILAI.c.kunci, NILAI.c.diubah))}
-        if "_nalar" in ada:
-            return []
-        warna = [ada[k] for k in ada if k.startswith("warna_")]
-        if warna:
-            kurang = [k for k in skema.BAWAAN_LAMA if k not in ada]
-            for k in kurang:
-                c.execute(insert(NILAI).values(kunci=k, nilai=json.dumps(skema.BAWAAN_LAMA[k]),
-                                               diubah=max(warna), oleh="sistem"))
-        c.execute(insert(NILAI).values(kunci="_nalar", nilai="null", diubah=datetime.now(), oleh="sistem"))
-    return kurang
 
 
 def versi(e=None) -> str:

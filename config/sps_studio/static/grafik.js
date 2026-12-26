@@ -17,7 +17,7 @@
 
 (() => {
   const ABU = "#A1A1AA", TEKS = "#52525B", GARIS = "#E4E4E7", SUMBU = "#D4D4D8";   // abu netral (tema Tinta & Sakura)
-  const RUNTUN = ["#F6E6F1", "#E3A3CF", "#9A3585", "#4A1139"];        // = skema aldxRuntun di Superset
+  const RUNTUN = ["#FCE4EF", "#F28CB8", "#E11D74", "#7A0F3F"];        // = skema aldxRuntun di Superset
   const instans = new Set();
   window.addEventListener("resize", Studio.tunda(() => instans.forEach(c => c.resize()), 120));
 

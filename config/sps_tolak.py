@@ -18,18 +18,18 @@ _HTML = """<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name
 *{{box-sizing:border-box}}html,body{{height:100%;margin:0}}
 body{{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:48px clamp(24px,7vw,96px);color:#fff;
   font-family:var(--sps-font,'Plus Jakarta Sans','Segoe UI',Arial,sans-serif);position:relative;overflow:hidden;
-  background:linear-gradient(155deg,var(--sps-utama-gelap,#121214),var(--sps-utama,#6A1B52) 55%,var(--sps-utama-terang,#4A4A4F) 140%)}}
+  background:linear-gradient(155deg,var(--sps-utama-gelap,#121214),var(--sps-utama,#18181B) 55%,var(--sps-utama-terang,#4A4A4F) 140%)}}
 .logo{{position:absolute;top:32px;left:clamp(24px,7vw,96px);height:36px}}
 .kode{{font-size:clamp(120px,24vw,320px);font-weight:800;line-height:.8;letter-spacing:-.06em;margin:0;position:relative;
   display:inline-block;color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.85)}}
-.kode::after{{content:"";position:absolute;left:-6%;right:-10%;top:52%;height:.06em;background:var(--sps-aksen,#A8447F);
-  transform:rotate(-14deg);box-shadow:0 0 30px var(--sps-aksen,#A8447F)}}
+.kode::after{{content:"";position:absolute;left:-6%;right:-10%;top:52%;height:.06em;background:var(--sps-aksen,#E11D74);
+  transform:rotate(-14deg);box-shadow:0 0 30px var(--sps-aksen,#E11D74)}}
 h1{{font-size:clamp(24px,3vw,38px);margin:40px 0 10px;letter-spacing:-.02em}}
 p{{max-width:560px;color:rgba(255,255,255,.72);line-height:1.6;margin:0 0 30px;font-size:16px}}
 .aksi{{display:flex;gap:12px;flex-wrap:wrap}}
 a{{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;padding:13px 20px;
   border-radius:var(--sps-sudut,8px);border:1.5px solid rgba(255,255,255,.4);color:#fff}}
-a.utama{{background:var(--sps-aksen,#A8447F);border-color:var(--sps-aksen,#A8447F);color:var(--sps-teks-aksen,#fff)}}
+a.utama{{background:var(--sps-aksen,#E11D74);border-color:var(--sps-aksen,#E11D74);color:var(--sps-teks-aksen,#fff)}}
 a:hover,a:focus-visible{{outline:none;border-color:#fff}}
 </style></head><body>
 <img class="logo" src="/identitas/berkas/logo_putih" alt="">

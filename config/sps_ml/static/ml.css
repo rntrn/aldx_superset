@@ -8,7 +8,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border-bottom:1
 th{position:sticky;top:0;background:#fff}
 pre{background:#18181B;color:#F4F4F5;border-radius:8px;padding:12px;overflow:auto;max-height:340px;white-space:pre-wrap;margin:0}
 .angka{display:flex;gap:18px;flex-wrap:wrap}.angka b{display:block;font-size:20px}
-.pita{height:8px;border-radius:4px;background:var(--sps-aksen,#A8447F)}
+.pita{height:8px;border-radius:4px;background:var(--sps-aksen,#E11D74)}
 #hasil{display:flex;flex-direction:column;gap:12px}
 main{max-width:1500px}
 [hidden]{display:none!important}
@@ -21,7 +21,7 @@ main{max-width:1500px}
 #aturNode select,#aturNode input[type=number]{width:100%;box-sizing:border-box}
 .pilihan.tegak{flex-direction:column;gap:3px;max-height:260px;overflow:auto;flex-wrap:nowrap}
 .j-data{--w:#2563EB}.j-kolom{--w:#0891B2}.j-bersihkan{--w:#0D9488}.j-bagi{--w:#475569}.j-model{--w:#7C3AED}
-.j-evaluasi{--w:#059669}.j-prediksi{--w:#9A3585}.j-klaster{--w:#D97706}.j-anomali{--w:#DC2626}
+.j-evaluasi{--w:#059669}.j-prediksi{--w:#E11D74}.j-klaster{--w:#D97706}.j-anomali{--w:#DC2626}
 .ikon{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--w,#64748B);color:#fff}
 .ikon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bingkai-papan{overflow:auto;height:600px;border:1px solid #E4E4E7;border-radius:14px;background:linear-gradient(135deg,#F8FAFC,#F5F3FF 55%,#FDF2F8)}
