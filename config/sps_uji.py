@@ -737,6 +737,29 @@ def jalankan_semua() -> None:
             raise RuntimeError(f"preset bawaan menyentuh {sorted(lebih)}")
         return f"{len(skema.PRESET)} preset; hanya warna, huruf, sudut, hiasan, animasi"
 
+    @uji("Komponen", "Kiriman: persetujuan menyala, penyetuju, perayap, halaman & skrip terdaftar")
+    def _():
+        from types import SimpleNamespace as N
+
+        from sps_kiriman import data, jalur
+
+        orang = lambda *p: N(roles=[N(name=x) for x in p])
+        if data.perlu_persetujuan(orang("Admin")) or data.perlu_persetujuan(orang("Pengatur Data")):
+            raise RuntimeError("penyetuju seharusnya langsung")
+        if not data.perlu_persetujuan(orang("Pengguna", "Penyusun Data")):
+            raise RuntimeError("pengguna biasa seharusnya menunggu")
+        if not jalur._PERAYAP.search("Mozilla/5.0 (compatible; GPTBot/1.0)") or jalur._PERAYAP.search("swarmai-klien"):
+            raise RuntimeError("pola perayap salah")
+        from flask import current_app
+        with current_app.test_client() as c:
+            if c.get("/robots.txt").status_code != 200 or c.get("/kiriman/rahasia.js").status_code != 200:
+                raise RuntimeError("robots.txt / rahasia.js tidak tersedia")
+            if c.get("/kiriman/api/mode").status_code != 401:
+                raise RuntimeError("status Mode rahasia terbuka tanpa login")
+            if c.get("/kiriman/").status_code not in (302, 401):
+                raise RuntimeError("halaman kiriman terbuka tanpa login")
+        return f"{data.jumlah_menunggu()} unggahan menunggu"
+
     @uji("Komponen", "Jatah beat 1 GB & uji beban menyusun query chart yang belum disimpan")
     def _():
         import sps_beban

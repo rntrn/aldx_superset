@@ -241,6 +241,9 @@ DAFTAR: list[Atur] = [
     Atur("keamanan.login_kunci_menit", "gateway", "Lama akun terkunci", "angka", 15, LANGSUNG,
          "", "Selama terkunci, password benar pun ditolak. Admin bisa membuka lebih cepat di tab Riwayat.",
          1, 1440, "menit"),
+    Atur("keamanan.mode_rahasia", "gateway", "Mode rahasia", "ya_tidak", False, LANGSUNG,
+         "", "Tanda air bernama di layar, cetak dan salin dimatikan, perayap ditolak, data tidak disimpan cache. "
+         "Peramban tidak bisa melarang tangkapan layar; aplikasi ponsel/desktop bisa."),
     Atur("keamanan.audit_simpan_hari", "gateway", "Simpan jejak audit", "angka", 365, LANGSUNG,
          "", "Login, unduh data, ekspor/impor, perubahan pengguna & hak akses. Lebih tua dihapus otomatis.",
          30, 3650, "hari"),

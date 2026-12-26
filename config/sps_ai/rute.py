@@ -36,6 +36,7 @@ POLA: tuple[tuple[str, str], ...] = (
     (r"/dashboard/list", "dashboard"),
     (r"/superset/dashboard/", "lihat-dashboard"),
     (r"/ruang-kerja", "ruangkerja"),
+    (r"/kiriman", "kiriman"),
     (r"/asisten/?\?(.*&)?tab=story", "story"),
     (r"/asisten", "asisten"),
     (r"/report/", "langganan"),

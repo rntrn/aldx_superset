@@ -34,6 +34,7 @@
     "lihat-dashboard": {peran: "analis", contoh: ["Ringkas dashboard ini dalam 5 poin", "Apa yang janggal atau perlu ditindaklanjuti di dashboard ini?"]},
     "story": {peran: "analis", contoh: ["Buat story dari dashboard ini", "Bagaimana menyusun story yang jelas?"]},
     "studiobebas": {peran: "panduan", contoh: ["Apa bedanya halaman ini dengan Susun dashboard?", "Bagaimana cara memakai halaman ini?"]},
+    "kiriman": {peran: "panduan", contoh: ["Bagaimana menyetujui unggahan?", "Bagaimana mengirim dashboard ke tim saya?"]},
     "ruangkerja": {peran: "panduan", contoh: ["Apa gunanya Ruang Kerja?", "Bagaimana cara memakai halaman ini?"]},
     "langganan": {peran: "panduan", contoh: ["Bagaimana mengirim laporan ini tiap Senin?", "Bagaimana cara memakai halaman ini?"]},
     "peringatan": {peran: "panduan", contoh: ["Bagaimana membuat peringatan saat penjualan turun?", "Bagaimana cara memakai halaman ini?"]},

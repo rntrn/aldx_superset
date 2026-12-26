@@ -67,6 +67,11 @@ def daftar(kata: str = "") -> list[dict]:
     return [{**d, "chart": jumlah.get(d["id"], 0)} for d in alat.daftar_dataset(kata, MAKS_DAFTAR)]
 
 
+def _asal(dataset_id: int) -> list[dict]:
+    from sps_kiriman import data
+    return data.asal_dataset(dataset_id)
+
+
 def jejak(dataset_id: int) -> dict:
     from superset import db, security_manager as sm
     from superset.models.slice import Slice
@@ -96,7 +101,8 @@ def jejak(dataset_id: int) -> dict:
                         "pemilik": sorted(f"{o.first_name or ''} {o.last_name or ''}".strip() or o.username for o in t.owners),
                         "url": f"/explore/?datasource_type=table&datasource_id={t.id}"},
             "sumber": sumber, "chart": charts,
-            "dashboard": sorted(dashboards.values(), key=lambda d: d["judul"].lower()), "tersembunyi": tersembunyi}
+            "dashboard": sorted(dashboards.values(), key=lambda d: d["judul"].lower()), "tersembunyi": tersembunyi,
+            "asal": _asal(dataset_id)}
 
 
 def _tabel_ditulis() -> dict[str, tuple[str, int]]:
