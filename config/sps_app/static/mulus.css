@@ -1,4 +1,4 @@
-:root{--latar:#f4f4f7;--kartu:#fff;--teks:#1d1d22;--redup:#6b6b76;--garis:#e6e6ec;--aksen:#e11d74;--bayang:0 1px 2px #1d1d220d,0 10px 30px -18px #1d1d2233}
+:root{--latar:#f4f4f7;--kartu:#fff;--teks:#1d1d22;--redup:#6b6b76;--garis:#e6e6ec;--aksen:var(--sps-utama,#6a1b52);--bayang:0 1px 2px #1d1d220d,0 10px 30px -18px #1d1d2233}
 html.gelap{--latar:#101014;--kartu:#1a1a20;--teks:#f2f2f6;--redup:#a3a3b0;--garis:#2b2b34;--bayang:0 10px 30px -18px #000}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--latar);color:var(--teks);font:14px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;padding:0 18px 40px}

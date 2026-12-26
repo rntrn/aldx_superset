@@ -34,8 +34,8 @@ def _palet() -> list[str]:
 def _petakan_palet_lama(warna: dict[str, str]) -> tuple[dict[str, str], bool]:
     """Warna dari palet versi sebelumnya -> warna di posisi yang sama pada palet baru.
     Warna pilihan pembuat dashboard (bukan anggota palet lama) tidak diubah."""
-    from sps_studio.lembar import WARNA, WARNA_LAMA
-    peta = {lama.lower(): baru for lama, baru in zip(WARNA_LAMA, WARNA)}
+    from sps_studio.lembar import PALET_LAMA, WARNA
+    peta = {lama.lower(): baru for palet in PALET_LAMA for lama, baru in zip(palet, WARNA)}
     hasil = {k: peta.get(str(v).lower(), v) for k, v in warna.items()}
     return hasil, hasil != warna
 

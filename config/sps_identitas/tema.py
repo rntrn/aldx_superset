@@ -49,9 +49,14 @@ def kontras(a: str, b: str) -> float:
     return (x + .05) / (y + .05)
 
 
+# Identitas Ruang Nalar: warna gelap dan penanda dipilih satu per satu di pedoman, bukan hasil campuran.
+MANGGIS = "#6A1B52"
+NALAR_PENANDA = "#C6E35B"      # "pucuk": titik & penanda di atas latar gelap
+
+
 def warna_tautan(p: dict[str, str]) -> str:
     """Tautan: warna utama; bila utama hampir hitam, pakai aksen (bila terbaca di putih, >= 4,5:1) atau abu turunannya."""
-    if terang(p["utama"]) >= .05:
+    if terang(p["utama"]) >= .02:
         return p["utama"]
     return p["aksen"] if kontras(p["aksen"], "#FFFFFF") >= 4.5 else p["utama_terang"]
 
@@ -64,9 +69,10 @@ def teks_di_atas(hex_: str) -> str:
 def palet(n: dict[str, Any]) -> dict[str, str]:
     u, a = n["warna_utama"], n["warna_aksen"]
     a2 = n.get("warna_aksen2") or a
-    return {"utama": u, "utama_gelap": campur(u, "#000000", .25), "utama_terang": campur(u, "#FFFFFF", .22),
+    nalar = u.upper() == MANGGIS
+    return {"penanda": NALAR_PENANDA if nalar else campur(a2, "#FFFFFF", .45), "utama": u, "utama_gelap": campur(u, "#000000", .25), "utama_terang": campur(u, "#FFFFFF", .22),
             "utama_muda": campur(u, "#FFFFFF", .9), "aksen": a, "aksen_muda": campur(a, "#FFFFFF", .82),
-            "aksen_terang": campur(a, "#FFFFFF", .25),          # aksen untuk teks di latar gelap (kontras >= 4,5:1)
+            "aksen_terang": "#E3A3CF" if nalar else campur(a, "#FFFFFF", .25),          # aksen untuk teks di latar gelap (kontras >= 4,5:1)
             "aksen2": a2, "aksen2_muda": campur(a2, "#FFFFFF", .82),
             "teks_utama": teks_di_atas(u), "teks_aksen": teks_di_atas(a), "latar": n["warna_latar"]}
 
@@ -96,6 +102,7 @@ def token_superset(n: dict[str, Any], versi: str, dasar: dict[str, Any]) -> dict
             "fontFamily": skema.FONT[n["font"]],
             "borderRadius": skema.SUDUT[n["sudut"]],
             "colorBgLayout": n["warna_latar"],
+            **({"colorTextBase": "#2E0F27"} if p["utama"].upper() == MANGGIS else {}),
             "motion": bool(n["animasi"])}
 
 
@@ -103,6 +110,8 @@ def token_gelap(token: dict[str, Any]) -> dict[str, Any]:
     """Token mode gelap: buang warna latar terang agar algoritma gelap Superset yang menentukan latar & teks."""
     gelap = {k: v for k, v in token.items() if k not in ("colorBgLayout", "colorBgBase", "colorTextBase")}
     gelap["colorEditorSelection"] = "#5c4d1a"
+    if str(token.get("colorPrimary", "")).upper() == MANGGIS:
+        gelap.update(colorPrimary="#A8447F", colorLink="#E3A3CF", colorBgBase="#1D0B18", colorTextBase="#F6EEF4")
     return gelap
 
 
@@ -150,6 +159,11 @@ def css(n: dict[str, Any], versi: str) -> str:
 .dashboard-component-chart-holder,.sps-muncul{animation:sps-muncul .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes sps-muncul{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.dashboard-component-chart-holder,.sps-muncul{animation:none!important}}""" if n["animasi"] else ""
+    nalar = """
+html:root:not([data-tema="gelap"]):not(.gelap){--teks:#2E0F27;--teks-2:#6B5264;--garis:#EADFE6;--garis-kuat:#D9CBD5;--redup:#6B5264}
+html:root[data-tema="gelap"],html:root.gelap{--latar:#1D0B18;--kertas:#2C1426;--kartu:#2C1426;--kaca:rgba(44,20,38,.82);
+  --garis:#4A2C42;--garis-kuat:#62405A;--teks:#F6EEF4;--teks-2:#C3AEBD;--teks-3:#AE97A8;--redup:#C3AEBD;--aksen:#A8447F;--aksen-teks:#E3A3CF}
+html:root[data-tema="gelap"] .atas{background:rgba(29,11,24,.85)}""" if p["utama"].upper() == MANGGIS else ""
     return f"""/* ALDx identitas v{versi} — dibuat otomatis dari Pusat Kendali > Identitas & Tema. */
 @import url("{STATIS}/fonts/fonts.css?v={versi}");
 :root{{
@@ -163,24 +177,24 @@ def css(n: dict[str, Any], versi: str) -> str:
 .sps-hiasan{{background-image:var(--sps-pola);background-size:var(--sps-pola-ukuran);background-repeat:repeat-x;
   background-position:0 100%}}
 {animasi}
+{nalar}
 """
 
 
 # --- SVG otomatis -----------------------------------------------------------------------------
-# Tanda "Tebasan": huruf A tajam yang condong (ambisi, cepat) dibelah sayatan warna aksen yang naik ke kanan
-# dan menembus bingkai (presisi, tumbuh, futuristik). Geometri pada kisi 40x40, terbaca sampai 16 px.
-_HURUF_A = "M7.5 32.5 L20 10 L32.5 32.5"
-_SAYATAN = "M13 26.6 L39.5 19.9"
+# Tanda ALDx (pedoman Ruang Nalar): lengkung naungan yang sama dengan huruf n pada logo rntrn, berisi tiga batang
+# grafik. Produk lain memakai lengkung yang sama dengan isi berbeda. Kisi 40x40, terbaca sampai 16 px.
+_LENGKUNG = "M16 180V30M16 104A58 58 0 0 1 132 104V180"
+_BATANG = "M45 180V150H60V180ZM66.5 180V132H81.5V180ZM88 180V114H103V180Z"
 
 
 def _tanda(p: dict[str, str], putih: bool = False) -> str:
-    """Tanda (mark) 40x40. putih=True (untuk latar gelap): kotak putih, huruf warna utama."""
-    kotak, huruf = ("#FFFFFF", p["utama"]) if putih else (p["utama"], p["teks_utama"])
+    """Tanda (mark) 40x40. putih=True (untuk latar gelap): kotak putih, lengkung warna utama."""
+    kotak, garis, isi = (("#FFFFFF", p["utama"], p["aksen2"]) if putih
+                         else (p["utama"], p["teks_utama"], p["penanda"]))
     return (f'<rect width="40" height="40" rx="10" fill="{kotak}"/>'
-            f'<path d="{_HURUF_A}" fill="none" stroke="{huruf}" stroke-width="4" stroke-linejoin="miter" '
-            f'stroke-miterlimit="10"/>'
-            f'<path d="{_SAYATAN}" stroke="{kotak}" stroke-width="6.2"/>'          # celah: A tampak terbelah
-            f'<path d="{_SAYATAN}" stroke="{p["aksen"]}" stroke-width="3.4"/>')
+            f'<g transform="translate(8.6 3.8) scale(.154)"><path d="{_LENGKUNG}" fill="none" stroke="{garis}" '
+            f'stroke-width="32"/><path d="{_BATANG}" fill="{isi}"/></g>')
 
 
 def svg_logo(n: dict[str, Any], putih: bool = False) -> str:

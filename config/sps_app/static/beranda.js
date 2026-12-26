@@ -225,7 +225,7 @@
         : `<span class="status-versi ok">✓ ${esc(t("Versi terbaru"))}</span>`)
       : `<span class="status-versi">${esc(t(tr.pesan || ""))}</span>`;
     // Versi terpasang = tautan ke rilis tetapnya di GitHub (tag v<VERSI>: installer, sidik SHA-256, catatan versi).
-    el.innerHTML = `ALDx <a href="${esc(v.rilis)}" target="_blank" rel="noopener" title="${esc(t("Rilis versi ini di GitHub"))}"><b>v${esc(v.versi)}</b></a>${v.commit ? ` · <code title="${esc(t("Kode terpasang"))}${v.tanggal ? " " + esc(v.tanggal) : ""}">${esc(v.commit.slice(0, 7))}</code>` : ""} · ${status}`;
+    el.innerHTML = `ALDx <a href="${esc(v.rilis)}" target="_blank" rel="noopener" title="${esc(t("Rilis versi ini di GitHub"))}"><b>v${esc(v.versi)}</b></a>${v.commit ? ` · <code title="${esc(t("Kode terpasang"))}${v.tanggal ? " " + esc(v.tanggal) : ""}">${esc(v.commit.slice(0, 7))}</code>` : ""} · ${status} · ${esc(t("dari"))} <img src="/static/assets/images/sps/logo-rntrn${document.documentElement.dataset.tema === "gelap" ? "-putih" : ""}.svg" alt="rntrn" style="height:13px;vertical-align:-2px">`;
   }
   function pasangTautan(sel) {
     document.querySelectorAll(`${sel} [data-alamat]`).forEach(a => a.onclick = e => { e.preventDefault(); SPS.buka(a.dataset.alamat); });

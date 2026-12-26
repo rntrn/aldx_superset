@@ -737,6 +737,27 @@ def jalankan_semua() -> None:
             raise RuntimeError(f"preset bawaan menyentuh {sorted(lebih)}")
         return f"{len(skema.PRESET)} preset; hanya warna, huruf, sudut, hiasan, animasi"
 
+    @uji("Studio", "Tema lama dipatok sekali; tema sesudahnya tidak")
+    def _():
+        from datetime import datetime as _W
+        from sqlalchemy import create_engine, insert
+        from sps_identitas import penyimpanan as P
+        e = create_engine("sqlite://")
+        P.pastikan_tabel(e)
+        with e.begin() as c:
+            c.execute(insert(P.NILAI).values(kunci="warna_aksen", nilai='"#123456"', diubah=_W(2027, 3, 1), oleh="uji"))
+        dipatok = P.patok_bawaan_lama(e)
+        if "warna_utama" not in dipatok or P.baca(e)["warna_utama"] != "#18181B" or P.baca(e)["warna_aksen"] != "#123456":
+            raise RuntimeError(f"tema lama berubah: {dipatok}")
+        baru = create_engine("sqlite://")
+        if P.patok_bawaan_lama(baru) or P.ada_isian(baru):
+            raise RuntimeError("pemasangan baru dianggap sudah punya identitas")
+        with baru.begin() as c:
+            c.execute(insert(P.NILAI).values(kunci="warna_utama", nilai='"#0F6E56"', diubah=_W(2027, 3, 1), oleh="uji"))
+        if P.patok_bawaan_lama(baru):
+            raise RuntimeError("tema yang dibuat sesudah pindah ikut dipatok")
+        return "warna admin lama tetap; penanda sekali jalan"
+
     @uji("Studio", "Preset Lumen: kontras terbaca, huruf Inter lokal, token Superset terbangun")
     def _():
         from pathlib import Path as _P

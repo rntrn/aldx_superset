@@ -141,7 +141,7 @@ body.rel .nav a.tujuan[data-tujuan="kelola"] { margin-top: auto; }
   line-height: 15px; color: var(--teks-2); border: 1px solid var(--garis-kuat); border-radius: 999px; padding: 0 4px; }
 .tab-tujuan a.aktif .langkah { color: var(--aksen-teks); border-color: currentColor; }
 /* Label kelompok = lencana berwarna (bukan menu): tidak bisa diklik, dan tab di kelompoknya bergaris warna sama. */
-.tab-tujuan .warna-0 { --w: #2563EB; } .tab-tujuan .warna-1 { --w: #0D9488; } .tab-tujuan .warna-2 { --w: #D97706; }
+.tab-tujuan .warna-0 { --w: var(--sps-utama, #6A1B52); } .tab-tujuan .warna-1 { --w: #9A3585; } .tab-tujuan .warna-2 { --w: #8F5A00; }
 .tab-tujuan .pemisah-tab { align-self: center; flex: none; margin: 0 4px 0 14px; padding: 3px 10px; font-size: 10px; font-weight: 800; letter-spacing: .06em;
   text-transform: uppercase; border-radius: 999px; background: var(--w); color: #fff; cursor: default; user-select: none; }
 .tab-tujuan .pemisah-tab:first-child { margin-left: 0; }
@@ -664,7 +664,7 @@ body.ai-buka .isi > iframe:not(.memuat), body.ai-buka .isi > #beranda { opacity:
 .atur-ulasan{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:12px}
 .sunting-ulasan{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font-size:11px;padding:0 4px}
 .pilih-bagi{display:flex;gap:8px;align-items:baseline;padding:4px 0;cursor:pointer}
-.rinci-bagi{border-left:3px solid var(--sps-aksen,#E11D74);padding-left:10px;margin:6px 0;display:flex;flex-direction:column;gap:6px}
+.rinci-bagi{border-left:3px solid var(--sps-aksen,#A8447F);padding-left:10px;margin:6px 0;display:flex;flex-direction:column;gap:6px}
 .rinci-bagi label{margin-right:8px;white-space:nowrap}
 .rinci-bagi input[type=text]{font:inherit;padding:6px 8px;border:1px solid #D4D4D8;border-radius:6px;background:transparent;color:inherit}
 .tutup-bagi{background:none;border:0;cursor:pointer;color:inherit}

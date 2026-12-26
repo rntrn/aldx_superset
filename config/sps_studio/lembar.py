@@ -29,17 +29,18 @@ AGREGAT = ("SUM", "AVG", "COUNT", "COUNT_DISTINCT", "MIN", "MAX")
 BARIS = "__baris__"
 LABEL_BARIS = "Jumlah baris"
 SKEMA_WARNA = "aldxWarna"         # didaftarkan di superset_config (EXTRA_CATEGORICAL_COLOR_SCHEMES)
-# Palet kategori "Tinta & Sakura": pink sebagai warna pertama, lalu batu permata gelap yang elegan.
-# Lolos validator dataviz (terang & gelap #18181B): pisah buta warna ΔE 14, normal ΔE 18,5, kontras >= 3:1.
+# Palet kategori "Ruang Nalar": lima warna grafik pedoman identitas (dipakai berurutan), lalu tiga pelengkap.
+# Lima warna pertama lolos uji buta warna untuk seri yang bersebelahan.
 # Urutan TETAP (bagian dari keamanan buta warna), jangan diputar.
-WARNA = ["#E11D74", "#5062D8", "#0F9488", "#8B47C9", "#B7791F", "#B03A62", "#2E86C1", "#6B8E23"]
+WARNA = ["#9A3585", "#7F9200", "#3568D4", "#C77400", "#008A6E", "#B23A5E", "#2E86C1", "#5F6B7A"]
 # Palet tambahan "Neon" (cyan & pink lebih dulu), lolos validator yang sama; dipilih di chart: Color scheme > ALDx Neon.
 SKEMA_NEON = "aldxNeon"
 WARNA_NEON = ["#0891B2", "#DB2777", "#7C3AED", "#059669", "#2563EB", "#D97706", "#BE185D", "#65A30D"]
-SKEMA_RUNTUN = "aldxRuntun"        # satu hue (pink) terang -> gelap, untuk peta panas
-RUNTUN = ["#FCE4EF", "#F28CB8", "#E11D74", "#7A0F3F"]
+SKEMA_RUNTUN = "aldxRuntun"        # satu hue (manggis) terang -> gelap, untuk peta panas
+RUNTUN = ["#F6E6F1", "#E3A3CF", "#9A3585", "#4A1139"]
 # Palet versi sebelumnya: warna kategori yang tersimpan di dashboard lama dipetakan ke palet baru (sps_warna.py).
-WARNA_LAMA = ["#2a5bb8", "#e0a100", "#1baf7a", "#eb6834", "#6250d6", "#e87ba4", "#008300", "#e34948"]
+PALET_LAMA = (["#2a5bb8", "#e0a100", "#1baf7a", "#eb6834", "#6250d6", "#e87ba4", "#008300", "#e34948"],
+              ["#E11D74", "#5062D8", "#0F9488", "#8B47C9", "#B7791F", "#B03A62", "#2E86C1", "#6B8E23"])   # Tinta & Sakura
 TANDA_ANALITIK = ("garis", "area", "batang")   # ramalan/tren/anomali: satu dimensi berurutan
 MAKS_SERI_ANALITIK = 8                          # analitik per Warna: hanya 8 nilai warna terbesar yang dihitung
 KALKULASI = ("persen_total", "kumulatif", "yoy")
