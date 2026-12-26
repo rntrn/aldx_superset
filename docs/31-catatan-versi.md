@@ -16,6 +16,8 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 - Mencabut kiriman chart atau dashboard tidak lagi mencabut akses dataset yang diberikan lewat kiriman lain.
 - Batas percobaan login per alamat IP kini berlaku di halaman login dan API login; sebelumnya tidak membatasi.
   Hanya percobaan yang gagal yang dihitung.
+- Pesan "Forbidden" diganti penjelasan: apa yang kurang dan siapa yang bisa memberikannya.
+- Perubahan pengaturan keamanan, termasuk Mode rahasia, kini tercatat di jejak audit.
 
 **Perlu dilakukan setelah memperbarui**
 - Bila ada penerima yang kehilangan akses dataset karena pencabutan sebelumnya, kirim ulang dataset itu.

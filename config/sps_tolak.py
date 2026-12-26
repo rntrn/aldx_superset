@@ -49,8 +49,17 @@ def halaman_tolak(pesan: str, kode: int = 403):
     return halaman_galat(kode, "Halaman ini tidak tersedia untuk akun Anda", pesan)
 
 
+def alasan_tolak(peran: set[str], unduhan: bool) -> str:
+    """Pesan pengganti "Forbidden": apa yang kurang dan siapa yang bisa memberikannya."""
+    if not peran & {"Admin", "Pengguna"}:
+        return "Akun Anda belum punya role Pengguna. Minta Admin menambahkannya di Kelola › Pengguna."
+    if unduhan:
+        return "Anda belum punya izin mengunduh data ini. Minta izin unduh kepada Admin (Kelola › Izin unduh)."
+    return "Akun Anda tidak punya hak untuk bagian ini. Minta Admin menambahkannya."
+
+
 def daftarkan(app) -> None:
-    """404 bermerek untuk browser. Handler per kode didahulukan Flask di atas handler HTTPException Superset."""
+    """403 yang menjelaskan sebabnya, dan 404 bermerek untuk browser. Handler per kode didahulukan Flask di atas handler HTTPException Superset."""
     from flask import jsonify, request
 
     def tidak_ditemukan(galat):
@@ -62,3 +71,21 @@ def daftarkan(app) -> None:
         return jsonify(errors=[{"message": str(galat), "error_type": "GENERIC_BACKEND_ERROR", "level": "error"}]), 404
 
     app.register_error_handler(404, tidak_ditemukan)
+
+    @app.after_request
+    def jelaskan_tolak(resp):
+        polos = resp.status_code == 403 and resp.is_json and resp.get_json(silent=True) == {"message": "Forbidden"}
+        # Flask-AppBuilder mengalihkan pengguna yang SUDAH login ke /login/ bila haknya kurang.
+        alih = (resp.status_code == 302 and request.method == "GET" and request.path != "/login/"
+                and resp.headers.get("Location", "").startswith("/login/"))
+        if not (polos or alih):
+            return resp
+        from flask_login import current_user
+        if not current_user.is_authenticated:
+            return resp
+        unduhan = "/export" in request.path or request.args.get("format") in ("csv", "xlsx")
+        pesan = alasan_tolak({r.name for r in current_user.roles}, unduhan)
+        if polos:
+            resp.set_data(jsonify(message=pesan).get_data())
+            return resp
+        return app.make_response(halaman_tolak(pesan))

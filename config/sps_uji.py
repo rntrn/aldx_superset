@@ -842,6 +842,57 @@ def jalankan_semua() -> None:
             db.session.commit()
         return f"{maks} gagal per menit per alamat; yang berhasil bebas"
 
+    @uji("Komponen", "403 menjelaskan sebabnya; unduh jejak audit dan ubah pengaturan keamanan tercatat")
+    def _():
+        from flask import current_app
+
+        from concurrent.futures import ThreadPoolExecutor
+
+        import sps_audit
+        from sps_server import penyimpanan
+        from sps_tolak import alasan_tolak
+
+        if "role Pengguna" not in alasan_tolak({"Analis"}, True) or "izin unduh" not in alasan_tolak({"Pengguna"}, True):
+            raise RuntimeError("pesan 403 tidak sesuai")
+        admin = next((u for u in sm.get_all_users() if u.is_active and any(r.name == "Admin" for r in u.roles)), None)
+        if admin is None:
+            return "dilewati: belum ada Admin"
+        app = current_app._get_current_object()
+        nama = f"uji_tolak_{secrets.token_hex(3)}"
+        akun = sm.add_user(nama, "Uji", "Tolak", f"{nama}@uji.lokal", [sm.find_role("Analis") or sm.add_role("Analis")],
+                           password=secrets.token_urlsafe(16))
+
+        def minta(u, url):
+            def satu():                                 # utas baru: konteks & sesi db sendiri, tidak mengganggu uji lain
+                c = app.test_client()
+                with c.session_transaction(base_url="https://localhost") as s:
+                    s["_user_id"], s["_fresh"] = str(u), True
+                return c.get(url, base_url="https://localhost")
+            with ThreadPoolExecutor(1) as utas:
+                return utas.submit(satu).result()
+
+        id_akun, id_admin = akun.id, admin.id
+        kunci = "keamanan.login_maks_gagal"
+        asal = penyimpanan.nilai_semua()[kunci]
+        try:
+            r = minta(id_akun, "/api/v1/dashboard/")
+            if r.status_code != 403 or "role Pengguna" not in r.get_data(as_text=True):
+                raise RuntimeError(f"403: {r.status_code} {r.get_data(as_text=True)[:80]}")
+            awal = max((b["id"] for b in sps_audit.daftar(batas=1)), default=0)
+            if minta(id_admin, "/pusat-kendali/api/audit?format=csv").status_code != 200:
+                raise RuntimeError("unduh jejak audit gagal")
+            penyimpanan.simpan({kunci: asal + 1}, "uji-otomatis")
+            penyimpanan.simpan({kunci: asal}, "uji-otomatis")
+            aksi = {b["aksi"] for b in sps_audit.daftar(batas=50) if b["id"] > awal}
+            kurang = {"Unduh jejak audit", "Ubah pengaturan keamanan"} - aksi
+            if kurang:
+                raise RuntimeError(f"tidak tercatat: {sorted(kurang)}")
+        finally:
+            akun.roles = []
+            db.session.delete(akun)
+            db.session.commit()
+        return "pesan jelas, keduanya ada di jejak audit"
+
     @uji("Komponen", "Data live ALDs: rute ada, tanpa token ditolak, badan tidak sah ditolak")
     def _():
         from flask import current_app
