@@ -22,6 +22,7 @@ import secrets
 import sys
 import time
 import traceback
+from contextlib import contextmanager
 
 HASIL: list[tuple[str, str, bool, str]] = []
 
@@ -3085,45 +3086,61 @@ def jalankan_semua() -> None:
                 db.session.commit()
             simpan.hapus(nomor)
 
-    # ---- Sambungan ALDs (desktop)
+    # ---- Sambungan ALDs (desktop). Akun sementara: akun asli bisa sedang tersambung, sehingga perannya memang tetap.
+    @contextmanager
+    def akun_sambungan():
+        nama = f"uji_alds_{secrets.token_hex(3)}"
+        akun = sm.add_user(nama, "Uji", "ALDs", f"{nama}@uji.lokal", [sm.find_role("Pengguna")],
+                           password=secrets.token_urlsafe(16))
+        try:
+            yield akun.id
+        finally:
+            db.session.rollback()
+            u = sm.get_user_by_id(akun.id)
+            u.roles = []
+            db.session.delete(u)
+            db.session.commit()
+
     @uji("Keamanan", "sambungan ALDs: token hanya setelah disetujui, mati saat dicabut")
     def _():
         from sps_desktop import data as D
-        pid, kunci = D.daftar_baru({"username": "uji-otomatis", "perangkat": "uji"}, "uji-otomatis")
-        try:
-            assert D.status(pid, "kunci-salah") is None, "kunci salah diterima"
-            assert D.status(pid, kunci) == {"status": "menunggu"}
-            D.putuskan(pid, "disetujui", "uji", 1)
-            assert any(r.name == D.PERAN_ALDS for r in sm.get_user_by_id(1).roles), "peran ALDs tidak diberikan"
-            token = D.status(pid, kunci)["token"]
-            assert D.pemilik_token(token).user_id == 1
-            baru = D.status(pid, kunci)["token"]
-            assert D.pemilik_token(token) is None, "token lama masih berlaku"
-            D.putuskan(pid, "dicabut", "uji")
-            assert D.pemilik_token(baru) is None, "token masih berlaku setelah dicabut"
-            assert all(r.name != D.PERAN_ALDS for r in sm.get_user_by_id(1).roles), "peran ALDs tertinggal"
-        finally:
-            db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
-            db.session.commit()
+        with akun_sambungan() as uid:
+            pid, kunci = D.daftar_baru({"username": "uji-otomatis", "perangkat": "uji"}, "uji-otomatis")
+            try:
+                assert D.status(pid, "kunci-salah") is None, "kunci salah diterima"
+                assert D.status(pid, kunci) == {"status": "menunggu"}
+                D.putuskan(pid, "disetujui", "uji", uid)
+                assert any(r.name == D.PERAN_ALDS for r in sm.get_user_by_id(uid).roles), "peran ALDs tidak diberikan"
+                token = D.status(pid, kunci)["token"]
+                assert D.pemilik_token(token).user_id == uid
+                baru = D.status(pid, kunci)["token"]
+                assert D.pemilik_token(token) is None, "token lama masih berlaku"
+                D.putuskan(pid, "dicabut", "uji")
+                assert D.pemilik_token(baru) is None, "token masih berlaku setelah dicabut"
+                assert all(r.name != D.PERAN_ALDS for r in sm.get_user_by_id(uid).roles), "peran ALDs tertinggal"
+            finally:
+                db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
+                db.session.commit()
 
     @uji("Keamanan", "sambungan ALDs: putus dari ALDs mencabut di server, hanya dengan kunci yang benar")
     def _():
         from flask import current_app
         from sps_desktop import data as D
-        pid, kunci = D.daftar_baru({"username": "uji-putus", "perangkat": "uji"}, "uji-putus")
-        klien = current_app.test_client()
-        try:
-            D.putuskan(pid, "disetujui", "uji", 1)
-            token = D.status(pid, kunci)["token"]
-            r = klien.delete(f"/desktop/api/daftar/{pid}", headers={"Authorization": "Bearer salah"})
-            assert r.status_code == 401 and D.pemilik_token(token) is not None, f"kunci salah: {r.status_code}"
-            r = klien.delete(f"/desktop/api/daftar/{pid}", headers={"Authorization": "Bearer " + kunci})
-            assert r.status_code == 200, f"{r.status_code} {r.data[:200]}"
-            assert D.satu(pid).status == "dicabut" and D.pemilik_token(token) is None
-            assert all(x.name != D.PERAN_ALDS for x in sm.get_user_by_id(1).roles), "peran ALDs tertinggal"
-        finally:
-            db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
-            db.session.commit()
+        with akun_sambungan() as uid:
+            pid, kunci = D.daftar_baru({"username": "uji-putus", "perangkat": "uji"}, "uji-putus")
+            klien = current_app.test_client()
+            try:
+                D.putuskan(pid, "disetujui", "uji", uid)
+                token = D.status(pid, kunci)["token"]
+                r = klien.delete(f"/desktop/api/daftar/{pid}", headers={"Authorization": "Bearer salah"})
+                assert r.status_code == 401 and D.pemilik_token(token) is not None, f"kunci salah: {r.status_code}"
+                r = klien.delete(f"/desktop/api/daftar/{pid}", headers={"Authorization": "Bearer " + kunci})
+                assert r.status_code == 200, f"{r.status_code} {r.data[:200]}"
+                assert D.satu(pid).status == "dicabut" and D.pemilik_token(token) is None
+                assert all(x.name != D.PERAN_ALDS for x in sm.get_user_by_id(uid).roles), "peran ALDs tertinggal"
+            finally:
+                db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
+                db.session.commit()
 
     @uji("Keamanan", "tautan sematan tidak mengeluarkan pengguna yang sedang masuk")
     def _():
