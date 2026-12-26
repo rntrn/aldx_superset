@@ -777,6 +777,19 @@ def jalankan_semua() -> None:
             pass
         return "4 rute menolak tanpa token"
 
+    @uji("Cangkang", "Menu yang meminjam izin Pusat Kendali membuka halamannya sendiri (tetap)")
+    def _():
+        import re as _re
+        from pathlib import Path as _P
+        d = next(c for c in (_P("/app/pythonpath/sps_app"), _P(__file__).resolve().parent / "sps_app") if c.exists())
+        js = (d / "static/app.js").read_text(encoding="utf-8")
+        nav = js[js.index("const NAV = ["):js.index("const TUJUAN = [")]
+        salah = [i for i, a, isi in _re.findall(r'\{id: "(\w+)".*?alamat: "([^"?]+)", izin: "Pusat Kendali Server"(.*?)\}', nav, _re.S)
+                 if a != "/pusat-kendali/" and "tetap: true" not in isi]
+        if salah:
+            raise RuntimeError(f"menu akan membuka Pusat Kendali: {salah}")
+        return "Sambungan ALDs, Lihat sebagai, dan lainnya benar"
+
     @uji("Komponen", "Jatah beat 1 GB & uji beban menyusun query chart yang belum disimpan")
     def _():
         import sps_beban
