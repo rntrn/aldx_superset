@@ -118,10 +118,10 @@ _TOKENS = {
     "brandLogoMargin": "14px 0",
     "brandLogoHeight": "28px",
     "brandSpinnerSvg": None,
-    "colorWarning": "#8F5A00",
-    "colorError": "#B42318",
-    "colorSuccess": "#1F7A4D",
-    "colorInfo": "#1F5FA8",
+    "colorWarning": "#F2B705",
+    "colorError": "#e04355",
+    "colorSuccess": "#5ac189",
+    "colorInfo": "#66bcfe",
     # Font Plus Jakarta Sans (gratis, OFL) disimpan lokal di branding/fonts/ -> tanpa internet.
     "fontUrls": ["/static/assets/images/sps/fonts/fonts.css"],
     "fontFamilyCode": "'IBM Plex Mono', 'Courier New', monospace",
@@ -327,13 +327,13 @@ D3_TIME_FORMAT = {
 # Skema warna kategori (sama dengan pratinjau Studio Visual; config/sps_studio/lembar.py).
 # Dashboard/chart versi sebelumnya dialihkan ke skema ini oleh sps_warna.py (build-dashboards & tugas malam).
 EXTRA_CATEGORICAL_COLOR_SCHEMES = [
-    {"id": SKEMA_WARNA, "description": "Palet ALDx Ruang Nalar (aman buta warna)", "label": "ALDx",
+    {"id": SKEMA_WARNA, "description": "Palet ALDx Tinta & Sakura (aman buta warna)", "label": "ALDx",
      "isDefault": True, "colors": WARNA},
     {"id": SKEMA_NEON, "description": "Palet ALDx Neon: cyan & pink (aman buta warna)", "label": "ALDx Neon",
      "colors": WARNA_NEON},
 ]
 EXTRA_SEQUENTIAL_COLOR_SCHEMES = [
-    {"id": SKEMA_RUNTUN, "description": "Manggis terang ke gelap", "label": "ALDx Manggis",
+    {"id": SKEMA_RUNTUN, "description": "Pink terang ke gelap", "label": "ALDx Pink",
      "isDiverging": False, "isDefault": True, "colors": RUNTUN},
 ]
 

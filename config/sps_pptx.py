@@ -102,7 +102,7 @@ TEMA = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<a:clrScheme name="ALDx"><a:dk1><a:srgbClr val="1F2933"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>'
         '<a:dk2><a:srgbClr val="1F4E79"/></a:dk2><a:lt2><a:srgbClr val="F4F6F9"/></a:lt2>'
         + "".join(f'<a:accent{i}><a:srgbClr val="{w}"/></a:accent{i}>' for i, w in
-                  enumerate(("9A3585", "7F9200", "3568D4", "C77400", "008A6E", "5F6B7A"), 1)) +
+                  enumerate(("E11D74", "1F4E79", "0F9488", "F2A900", "8B47C9", "5F6B7A"), 1)) +
         '<a:hlink><a:srgbClr val="1F4E79"/></a:hlink><a:folHlink><a:srgbClr val="8B47C9"/></a:folHlink></a:clrScheme>'
         '<a:fontScheme name="ALDx"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont>'
         '<a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>'

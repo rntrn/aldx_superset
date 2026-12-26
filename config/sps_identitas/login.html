@@ -11,7 +11,7 @@
    Tanpa gradasi & kaca buram. Semua warna dari /identitas/tema.css, jadi berlaku untuk setiap preset. */
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font-family:var(--sps-font);color:#2E0F27;background:#fff;min-height:100vh;
+body{font-family:var(--sps-font);color:#18181B;background:#fff;min-height:100vh;
   display:grid;grid-template-columns:minmax(400px,38%) minmax(0,1fr)}
 
 .panel{display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:32px clamp(24px,4vw,64px);min-height:100vh}
@@ -19,15 +19,15 @@ body{font-family:var(--sps-font);color:#2E0F27;background:#fff;min-height:100vh;
 .kartu{width:100%;max-width:380px;margin:0 auto;animation:naik .55s cubic-bezier(.16,1,.3,1) backwards}
 @keyframes naik{from{opacity:0;transform:translateY(14px)}}
 .kartu h2{font-size:44px;line-height:1.05;margin:0;color:var(--sps-utama);font-weight:700;letter-spacing:-.025em}
-.kartu .sapa{margin:10px 0 28px;color:#4A2C42;font-size:15px;line-height:1.55}
-label{display:block;font-size:13px;font-weight:600;margin:0 0 6px;color:#2E0F27}
+.kartu .sapa{margin:10px 0 28px;color:#3F3F46;font-size:15px;line-height:1.55}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 6px;color:#18181B}
 .kolom{position:relative;margin-bottom:18px}
-input[type=text],input[type=password]{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:1.5px solid #D9CBD5;
-  border-radius:var(--sps-sudut);background:#fff;color:#2E0F27;transition:border-color .15s,box-shadow .15s}
+input[type=text],input[type=password]{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:1.5px solid #C9C9CF;
+  border-radius:var(--sps-sudut);background:#fff;color:#18181B;transition:border-color .15s,box-shadow .15s}
 input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px color-mix(in srgb,var(--sps-aksen) 28%,transparent)}
-.lihat{position:absolute;right:8px;bottom:8px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#4A2C42;
+.lihat{position:absolute;right:8px;bottom:8px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#3F3F46;
   cursor:pointer;padding:7px 8px;border-radius:6px}
-.lihat:hover,.lihat:focus-visible{background:#F1E9EF;color:#2E0F27;outline:none}
+.lihat:hover,.lihat:focus-visible{background:#F1F1F3;color:#18181B;outline:none}
 .capslock{display:none;font-size:12px;color:#B45309;margin:-10px 0 14px}
 .tombol{width:100%;margin-top:6px;font:inherit;font-weight:700;font-size:15px;padding:14px 18px;border:1.5px solid var(--sps-utama);
   cursor:pointer;border-radius:var(--sps-sudut);background:var(--sps-utama);color:var(--sps-teks-utama);display:flex;align-items:center;
@@ -45,14 +45,15 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
   animation:goyang .45s ease}
 @keyframes goyang{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .tombol[hidden]{display:none}
-.tombol-sso{justify-content:center;text-decoration:none;margin:10px 0 0;background:#fff;color:#2E0F27}
-.tombol-sso:hover,.tombol-sso:focus-visible{background:#2E0F27;border-color:#2E0F27;color:#fff}
-.atau{display:flex;align-items:center;gap:10px;margin:18px 0 14px;color:#6B5264;font-size:12px}
-.atau::before,.atau::after{content:"";flex:1;height:1px;background:#EADFE6}
-.klasik{display:inline-block;margin-top:22px;font-size:12px;color:#6B5264;text-decoration:none;border-bottom:1px solid transparent}
+.tombol-sso{justify-content:center;text-decoration:none;margin:10px 0 0;background:#fff;color:#18181B}
+.tombol-sso:hover,.tombol-sso:focus-visible{background:#18181B;border-color:#18181B;color:#fff}
+.atau{display:flex;align-items:center;gap:10px;margin:18px 0 14px;color:#52525B;font-size:12px}
+.atau::before,.atau::after{content:"";flex:1;height:1px;background:#E4E4E7}
+.klasik{display:inline-block;margin-top:22px;font-size:12px;color:#52525B;text-decoration:none;border-bottom:1px solid transparent}
 .klasik:hover,.klasik:focus-visible{color:var(--sps-aksen);border-bottom-color:currentColor;outline:none}
-.kaki{font-size:12px;color:#6B5264}
-.penerbit{display:flex;align-items:center;gap:7px;font-size:12px;color:#6B5264;margin-bottom:6px}.penerbit img{height:15px}
+.kaki{font-size:12px;color:#71717A}
+
+.penerbit{display:flex;align-items:center;gap:7px;font-size:12px;margin-bottom:6px;opacity:.75}.penerbit img{height:15px}
 
 /* ---------- Mosaik data (hiasan; sengaja tanpa angka agar tidak terbaca sebagai data nyata) ---------- */
 .kanvas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:12px;
@@ -66,7 +67,7 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
 .u-batang{grid-area:1/5/3/7;background:#fff}
 .u-titik{grid-area:3/5/4/7;background:color-mix(in srgb,var(--sps-aksen) 22%,#fff)}
 .u-donat{grid-area:4/1/7/3;background:color-mix(in srgb,var(--sps-aksen) 48%,var(--sps-utama))}
-.u-garis{grid-area:4/3/6/7;background:#F1E9EF}
+.u-garis{grid-area:4/3/6/7;background:#F4F4F5}
 .u-bulat{grid-area:6/3/7/5;background:var(--sps-aksen)}
 .u-kotak{grid-area:6/5/7/7;background:#fff}
 .perusahaan{display:block;font-size:14px;font-weight:700;margin-bottom:12px}
@@ -87,7 +88,7 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
 @keyframes geser{from{transform:translateX(0)}to{transform:translateX(80px)}}
 
 /* Video pengenalan (branding/pengenalan/): mengisi dua pertiga atas, slogan di bawahnya. */
-.u-video{grid-area:1/1/5/7;margin:0;background:#1D0B18}
+.u-video{grid-area:1/1/5/7;margin:0;background:#0B0B0D}
 .u-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}   /* tidak boleh melebihi ubinnya */
 .ada-video .u-slogan{grid-area:5/1/7/5;padding:clamp(16px,2vw,32px)}
 .ada-video .u-slogan .slogan{font-size:clamp(20px,2.2vw,32px)}
@@ -108,30 +109,17 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 {% if not n.animasi %}*,*::before,*::after{animation:none!important}{% endif %}
-/* Pembuka: logo penerbit rntrn, sekali per sesi browser, klik untuk melewati. */
-.pembuka{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:22px;background:#1D0B18;color:#F6EEF4;
-  cursor:pointer;animation:tutup .35s ease 1.75s forwards}
-.pembuka p{margin:0;font-size:14px;color:#C3AEBD;animation:muncul .4s ease .95s backwards}
-.sudah-buka .pembuka{display:none}
-.rntrn{width:min(240px,56vw);height:auto;overflow:visible}
-.rntrn path{fill:none;stroke:currentColor;stroke-width:32;stroke-dasharray:1 1;animation:tulis .5s cubic-bezier(.4,0,.2,1) calc(var(--i) * 90ms) backwards}
-.rntrn circle{fill:#C6E35B;animation:turun .45s cubic-bezier(.3,1.5,.5,1) .85s backwards}
-@keyframes tulis{from{stroke-dashoffset:1;opacity:0}8%{opacity:1}}
-@keyframes turun{from{transform:translateY(-150px);opacity:0}}
-@keyframes muncul{from{opacity:0}}
-@keyframes tutup{to{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.pembuka{display:none}}
-{% if not n.animasi %}.pembuka{display:none}{% endif %}
 .siap{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:18px;color:#fff;
   background:var(--sps-utama);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .siap.jalan{opacity:1;visibility:visible;transition:opacity .3s .25s,visibility 0s .25s}
-.siap:not(.jalan) .rntrn *{animation:none}
+.siap span{display:flex;align-items:flex-end;gap:8px;height:56px}
+.siap i{width:11px;height:100%;border-radius:6px;background:var(--sps-aksen);transform-origin:bottom;animation:batang 1s cubic-bezier(.45,0,.55,1) infinite}
+.siap i:nth-child(1){animation-delay:-.45s;opacity:.45}.siap i:nth-child(2){animation-delay:-.3s;opacity:.65}.siap i:nth-child(3){animation-delay:-.15s;opacity:.82}
+@keyframes batang{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
 .siap b{font-size:18px;font-weight:600}
 </style>
-<script nonce="{{ csp_nonce() }}">try{if(sessionStorage.getItem("aldx_buka")){document.documentElement.className="sudah-buka"}else{sessionStorage.setItem("aldx_buka","1")}}catch(e){}</script>
 </head>
 <body>
-<div class="pembuka" id="pembuka" aria-hidden="true"><svg class="rntrn" viewBox="0 -20 740 200" role="img" aria-label="rntrn"><path pathLength="1" style="--i:0" d="M16 180V30M16 104A58 58 0 0 1 74 46H96"/><path pathLength="1" style="--i:1" d="M152 180V30M152 104A58 58 0 0 1 268 104V180"/><path pathLength="1" style="--i:2" d="M356 -20V122A42 42 0 0 0 398 164H420M316 46H420"/><path pathLength="1" style="--i:3" d="M472 180V30M472 104A58 58 0 0 1 530 46H552"/><path pathLength="1" style="--i:4" d="M608 180V30M608 104A58 58 0 0 1 724 104V180"/><circle cx="666" cy="157" r="23"/></svg><p>Ruang Nalar. Teknologi Ramah. Naungi.</p></div>
 <main class="panel">
   <img class="logo" src="/identitas/berkas/logo?v={{ v }}" alt="{{ n.nama_aplikasi }}">
   <form class="kartu" method="post" action="{{ aksi }}" id="formMasuk" autocomplete="on">
@@ -182,21 +170,19 @@ input:focus{outline:none;border-color:var(--sps-utama);box-shadow:0 0 0 3px colo
     <circle cx="100" cy="100" r="56" stroke="var(--sps-aksen)" pathLength="100" stroke-dasharray="28 100" stroke-dashoffset="-54"/>
     <circle cx="100" cy="100" r="56" stroke="rgba(255,255,255,.35)" pathLength="100" stroke-dasharray="14 100" stroke-dashoffset="-84"/></g></svg></div>
   <div class="ubin u-garis" style="--u:4" aria-hidden="true"><svg viewBox="0 0 400 200" preserveAspectRatio="none">
-    <path stroke="#D9CBD5" stroke-width="3" d="M24 160 L96 132 L168 146 L240 104 L312 116 L376 74"/>
+    <path stroke="#C9C9CF" stroke-width="3" d="M24 160 L96 132 L168 146 L240 104 L312 116 L376 74"/>
     <path stroke="var(--sps-aksen)" stroke-width="7" d="M24 140 L96 150 L168 98 L240 112 L312 56 L376 34"/></svg></div>
   <div class="ubin u-bulat" style="--u:5" aria-hidden="true"><svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid meet">
     <circle cx="60" cy="40" r="24"/><circle cx="60" cy="40" r="12"/></svg></div>
   <div class="ubin u-kotak" style="--u:6" aria-hidden="true"><svg viewBox="0 0 200 80" preserveAspectRatio="none">
     <path fill="var(--sps-utama)" d="M0 80 A80 80 0 0 1 80 0 L80 80 Z"/><path fill="var(--sps-aksen)" d="M80 0 A80 80 0 0 1 160 80 L80 80 Z"/>
-    <rect x="164" y="0" width="36" height="80" fill="#D9CBD5"/></svg></div>
+    <rect x="164" y="0" width="36" height="80" fill="#C9C9CF"/></svg></div>
 </section>
 
-<div class="siap" id="siap" role="status"><svg class="rntrn" viewBox="0 -20 740 200" role="img" aria-label="rntrn"><path pathLength="1" style="--i:0" d="M16 180V30M16 104A58 58 0 0 1 74 46H96"/><path pathLength="1" style="--i:1" d="M152 180V30M152 104A58 58 0 0 1 268 104V180"/><path pathLength="1" style="--i:2" d="M356 -20V122A42 42 0 0 0 398 164H420M316 46H420"/><path pathLength="1" style="--i:3" d="M472 180V30M472 104A58 58 0 0 1 530 46H552"/><path pathLength="1" style="--i:4" d="M608 180V30M608 104A58 58 0 0 1 724 104V180"/><circle cx="666" cy="157" r="23"/></svg><b>Menyiapkan ruang kerja…</b></div>
+<div class="siap" id="siap" role="status"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Menyiapkan ruang kerja…</b></div>
 
 <script nonce="{{ csp_nonce() }}">
 (function () {
-  var buka = document.getElementById("pembuka");
-  buka.addEventListener("click", function () { buka.style.display = "none"; });
   // Login cepat (passkey): hanya muncul bila diizinkan server dan browser mendukung di alamat ini.
   var cepat = document.getElementById("tombolCepat"), galat = document.getElementById("galatCepat");
   var ip = /^[0-9.]+$|^\[/.test(location.hostname);

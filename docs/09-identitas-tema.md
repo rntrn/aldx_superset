@@ -48,8 +48,7 @@ di Windows (aturan aksesibilitas `prefers-reduced-motion`).
 
 | Preset | Warna utama / aksen | Motif |
 |---|---|---|
-| `netral` | **Ruang Nalar** (bawaan): manggis `#6A1B52` / manggis muda `#A8447F`, latar `#FBF8FA` | polos — juga **mengembalikan semua isian ke bawaan** |
-| `sakura` | **Tinta & Sakura** (bawaan lama): hitam `#18181B` / pink `#E11D74`, latar `#F4F4F5` | tinta |
+| `netral` | **Tinta & Sakura**: hitam `#18181B` / pink `#E11D74`, latar `#F4F4F5` | tinta — juga **mengembalikan semua isian ke bawaan** |
 | `lumen` | **Lumen** (tampilan baru): tinta `#1D1D1F` / pink `#E11D74`, latar `#F5F5F7`, huruf Inter, sudut 12 px | polos |
 | `neon` | **Neon malam**: gelap `#11161D` / pink `#FF2E8A` + aksen kedua cyan `#22D3EE` | polos |
 | `navy` | navy `#1E2A44` / biru `#4F7CF7` (tampilan bawaan versi sebelumnya) | polos |
@@ -58,28 +57,27 @@ di Windows (aturan aksesibilitas `prefers-reduced-motion`).
 | `ungu` | `#4B2E83` / `#19B5A5` | gelombang |
 | `grafit` | `#263238` / `#26A69A` | titik |
 
-Semua preset, termasuk **Ruang Nalar** (`netral`), hanya mengganti **tampilan**: warna utama, aksen, aksen kedua,
+Semua preset, termasuk **Tinta & Sakura** (`netral`), hanya mengganti **tampilan**: warna utama, aksen, aksen kedua,
 latar, huruf, sudut, motif, dan animasi. Nama aplikasi, nama perusahaan, teks, dan logo Anda tetap. Setiap preset
 menetapkan keempat warnanya, sehingga tidak ada sisa warna dari preset sebelumnya.
 
-### Ruang Nalar (bawaan)
+### Tinta & Sakura (bawaan)
 
-Mengikuti pedoman identitas rntrn (*Ruang Nalar. Teknologi Ramah. Naungi.*), idenya dari buah manggis.
+Gradasi **hitam → abu → putih** dengan **semburat pink**, proporsi 60-30-10:
 
-| Peran | Terang | Gelap |
+| Porsi | Peran | Warna |
 |---|---|---|
-| Latar halaman | Daging `#FBF8FA` | Malam `#1D0B18` |
-| Panel & kartu | putih, Kabut `#F1E9EF` | Bilik `#2C1426` |
-| Teks utama | Kulit `#2E0F27` | Susu `#F6EEF4` |
-| Tombol & tautan | Manggis `#6A1B52` | `#A8447F`, tautan `#E3A3CF` |
-| Titik logo & penanda | Kelopak `#6F9412` | Pucuk `#C6E35B` |
+| ±60% | latar & permukaan | putih `#FFFFFF`, latar `#F4F4F5`, abu muda turunan utama (`--sps-utama-muda`) |
+| ±30% | struktur: navbar gelap, tombol utama, judul, panggung login | hitam tinta `#18181B`, gelap `#121214`, abu `#4A4A4F` (`--sps-utama-terang`) |
+| ±10% | sorotan: fokus, tautan, langkah berikutnya, titik logo, motif | pink `#E11D74`; di latar gelap `#E85697` (`--sps-aksen-terang`) |
 
-Hijau kelopak hanya untuk titik dan penanda, tidak untuk teks. Warna status dipisah dari warna merek: berhasil
-`#1F7A4D`, perhatian `#8F5A00`, bahaya `#B42318`, informasi `#1F5FA8`. Seri grafik: `#9A3585`, `#7F9200`, `#3568D4`,
-`#C77400`, `#008A6E` (dipakai berurutan; [12 §1](12-studio-visual.md)).
+Kontras (WCAG): putih di atas hitam 17,7:1; pink di atas putih 4,5:1 (AA); pink terang di atas hitam 5,5:1.
+Tautan memakai pink hanya bila kontrasnya ≥ 4,5:1 (`tema.warna_tautan()`); preset lain tidak berubah.
+Palet **chart** ikut tema: pink lebih dulu, lalu batu permata gelap yang tetap aman buta warna ([12 §1](12-studio-visual.md)).
 
-**Logo ALDx**: lengkung naungan yang sama dengan huruf n pada logo rntrn, berisi tiga batang grafik. Logo penerbit
-**rntrn** tampil kecil di halaman login, Beranda, dan sampul dokumentasi.
+**Logo "Tebasan"**: huruf A tajam yang condong ke depan dibelah sayatan warna aksen yang naik ke kanan dan menembus
+bingkai, melambangkan ambisi, kecepatan, presisi. Tanda yang sama dipakai untuk logo otomatis setiap preset, ikon tab,
+dan animasi pemuatan (sayatan melesat).
 
 ### Neon malam
 
@@ -95,8 +93,8 @@ judul), *Warna aksen* (sorotan, fokus), *Warna aksen kedua* (pendamping), dan *W
 berubah langsung sebelum disimpan. Teks di atas setiap warna dipilih otomatis (putih atau gelap, yang paling
 kontras), jadi kombinasi apa pun tetap terbaca.
 
-Saat diperbarui, instalasi yang temanya belum pernah diubah otomatis memakai tampilan Ruang Nalar. Tema yang sudah Anda
-ubah tetap seperti semula; pilih preset **netral** di tab ini untuk memakai tampilan baru.
+Instalasi yang sudah berjalan tidak berubah otomatis: pilih preset **netral** di tab ini untuk memakai tampilan baru,
+atau **navy** untuk kembali ke tampilan lama.
 
 Logo ALDx tersedia sebagai berkas di `branding\` (`logo-aldx.svg`, `logo-aldx-putih.svg`, `favicon-aldx.svg`) untuk
 dipakai lewat `statis:`. Logo perusahaan Anda bisa diunggah di tab ini kapan saja. Bila berkas logo `statis:` tidak ditemukan, logo dibuat otomatis dari nama & warna (tidak ada gambar rusak).

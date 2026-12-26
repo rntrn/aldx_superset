@@ -201,7 +201,7 @@
   // ---------------- Hasil ----------------
   const tabel = t => `<div class="gulir" data-tanpa-terjemah><table><tr>${t.kolom.map(k => `<th>${esc(k)}</th>`).join("")}</tr>` +
     t.baris.map(b => `<tr>${b.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("") + `</table></div>`;
-  const WARNA = ["#2563EB", "#9A3585", "#059669", "#D97706", "#7C3AED", "#0891B2", "#DC2626", "#4B5563", "#65A30D", "#9333EA", "#0D9488", "#B45309"];
+  const WARNA = ["#2563EB", "#E11D74", "#059669", "#D97706", "#7C3AED", "#0891B2", "#DC2626", "#4B5563", "#65A30D", "#9333EA", "#0D9488", "#B45309"];
 
   function sebar(titik, anomali) {
     if (!titik || !titik.length) return "";

@@ -5,8 +5,8 @@
 
 **Dari data mentah ke dashboard, ramalan, dan jawaban AI, dalam satu aplikasi yang Anda miliki sendiri.**
 
-![Versi](https://img.shields.io/github/v/tag/rntrn/aldx_superset?filter=v*&label=versi&color=6A1B52)
-![Rilis terakhir](https://img.shields.io/github/release-date/rntrn/aldx_superset?label=rilis%20terakhir&color=6A1B52)
+![Versi](https://img.shields.io/github/v/tag/rntrn/aldx_superset?filter=v*&label=versi&color=E11D74)
+![Rilis terakhir](https://img.shields.io/github/release-date/rntrn/aldx_superset?label=rilis%20terakhir&color=E11D74)
 ![Apache Superset](https://img.shields.io/badge/Apache%20Superset-6.1-1F4E79)
 ![Docker](https://img.shields.io/badge/Docker-siap%20pakai-0F9488)
 ![Bahasa](https://img.shields.io/badge/bahasa-ID%20%C2%B7%20EN%20%C2%B7%20%E6%97%A5%E6%9C%AC%E8%AA%9E-6B7280)

@@ -10,6 +10,18 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.66 · Tampilan cerah Tinta & Sakura kembali
+
+**Berubah**
+- Warna ungu (manggis) diganti kembali ke **Tinta & Sakura**: putih, hitam, dan pink, berikut logo, ikon, dan palet
+  chart sebelumnya. Chart yang sudah berwarna Ruang Nalar dipetakan otomatis ke palet ini.
+- Dari identitas rntrn yang tersisa hanya logo perusahaan: "dari rntrn" di login, Beranda, dan sampul dokumentasi.
+
+**Perlu dilakukan setelah memperbarui**
+- Tidak ada. Tema yang sudah Anda ubah sendiri tetap seperti semula.
+
+---
+
 ## 2026.12.19.65 · Identitas baru "Ruang Nalar"
 
 **Berubah**
