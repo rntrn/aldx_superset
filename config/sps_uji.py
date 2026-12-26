@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import secrets
 import sys
 import time
 import traceback
@@ -759,6 +760,87 @@ def jalankan_semua() -> None:
             if c.get("/kiriman/").status_code not in (302, 401):
                 raise RuntimeError("halaman kiriman terbuka tanpa login")
         return f"{data.jumlah_menunggu()} unggahan menunggu"
+
+    @uji("Komponen", "Kiriman: mencabut kiriman chart tidak mencabut akses dari kiriman dataset terpisah")
+    def _():
+        from superset.models.slice import Slice
+
+        from sps_kiriman import data
+
+        chart = next((s for s in db.session.query(Slice) if s.datasource is not None), None)
+        admin = next((u for u in sm.get_all_users() if u.is_active and any(r.name == "Admin" for r in u.roles)), None)
+        if chart is None or admin is None:
+            return "dilewati: belum ada chart atau Admin"
+        ds, peran = chart.datasource, f"{data.AWALAN_PERAN}{chart.datasource.id}"
+        peran_sudah_ada = sm.find_role(peran) is not None
+        nama = [f"uji_cabut_{secrets.token_hex(3)}" for _ in range(2)]
+        akun = [sm.add_user(n, "Uji", "Cabut", f"{n}@uji.lokal", [sm.find_role("Pengguna")],
+                            password=secrets.token_urlsafe(16)) for n in nama]
+        kiriman = []
+        try:
+            punya = lambda u: any(r.name == peran for r in sm.find_user(username=u).roles)
+            with override_user(admin):
+                kiriman.append(data.kirim(admin, "dataset", ds.id, [nama[0]], [], ""))
+                kiriman.append(data.kirim(admin, "chart", chart.id, nama, [], ""))
+                data.cabut(admin, kiriman[1])
+                if not punya(nama[0]) or punya(nama[1]):
+                    raise RuntimeError(f"setelah cabut chart: A={punya(nama[0])} B={punya(nama[1])}")
+                data.cabut(admin, kiriman[0])
+                if punya(nama[0]):
+                    raise RuntimeError("akses tetap ada setelah semua kiriman dicabut")
+        finally:
+            db.session.rollback()
+            db.session.execute(data.PENERIMA.delete().where(data.PENERIMA.c.distribusi_id.in_(kiriman or [0])))
+            db.session.execute(data.DISTRIBUSI.delete().where(data.DISTRIBUSI.c.id.in_(kiriman or [0])))
+            for u in akun:
+                u.roles = []
+                db.session.delete(u)
+            db.session.commit()
+            if not peran_sudah_ada and (r := sm.find_role(peran)) is not None:
+                db.session.delete(r)
+                db.session.commit()
+        return "akses dataset tetap selama masih ada kiriman aktif"
+
+    @uji("Komponen", "Login: percobaan gagal dibatasi di POST /login/ dan API, login berhasil tidak dihitung")
+    def _():
+        import re as _re
+
+        from flask import current_app
+
+        if not current_app.config.get("AUTH_RATE_LIMITED"):
+            return "dilewati: pembatas login mati"
+        maks = int(current_app.config["AUTH_RATE_LIMIT"].split()[0])
+        alamat = lambda: f"198.{18 + secrets.randbelow(2)}.{secrets.randbelow(256)}.{secrets.randbelow(254) + 1}"
+        for jalur in ("/login/", "/api/v1/security/login"):
+            asal = {"REMOTE_ADDR": alamat()}
+            with current_app.test_client() as c:
+                kode = []
+                for i in range(maks + 2):
+                    isi = {"username": f"tidak_ada_{secrets.token_hex(4)}", "password": "salah", "provider": "db"}
+                    if jalur == "/login/":
+                        # https: cookie sesi ber-Secure saat HTTPS menyala, dan CSRF memeriksa Referer
+                        https = {"base_url": "https://localhost", "environ_base": asal}
+                        h = c.get("/login/", **https).get_data(as_text=True)
+                        t = _re.search(r'name="csrf_token"[^>]*?value="([^"]+)"', h)
+                        isi["csrf_token"] = t.group(1) if t else ""
+                        kode.append(c.post(jalur, data=isi, headers={"Referer": "https://localhost/login/"}, **https).status_code)
+                    else:
+                        kode.append(c.post(jalur, json=isi, environ_base=asal).status_code)
+                if kode[-1] != 429 or 429 in kode[:maks]:
+                    raise RuntimeError(f"{jalur}: {kode}")
+        nama, sandi, asal = f"uji_batas_{secrets.token_hex(3)}", secrets.token_urlsafe(16), {"REMOTE_ADDR": alamat()}
+        akun = sm.add_user(nama, "Uji", "Batas", f"{nama}@uji.lokal", [sm.find_role("Pengguna")], password=sandi)
+        try:
+            with current_app.test_client() as c:
+                kode = {c.post("/api/v1/security/login", json={"username": nama, "password": sandi, "provider": "db"},
+                               environ_base=asal).status_code for _ in range(maks + 3)}
+            if kode != {200}:
+                raise RuntimeError(f"login berhasil ikut dibatasi: {kode}")
+        finally:
+            akun.roles = []
+            db.session.delete(akun)
+            db.session.commit()
+        return f"{maks} gagal per menit per alamat; yang berhasil bebas"
 
     @uji("Komponen", "Data live ALDs: rute ada, tanpa token ditolak, badan tidak sah ditolak")
     def _():

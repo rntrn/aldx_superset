@@ -10,6 +10,18 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.72 · Cabut kiriman dan batas percobaan login
+
+**Diperbaiki**
+- Mencabut kiriman chart atau dashboard tidak lagi mencabut akses dataset yang diberikan lewat kiriman lain.
+- Batas percobaan login per alamat IP kini berlaku di halaman login dan API login; sebelumnya tidak membatasi.
+  Hanya percobaan yang gagal yang dihitung.
+
+**Perlu dilakukan setelah memperbarui**
+- Bila ada penerima yang kehilangan akses dataset karena pencabutan sebelumnya, kirim ulang dataset itu.
+
+---
+
 ## 2026.12.19.71 · Menu Sambungan ALDs dan Lihat sebagai
 
 **Diperbaiki**
