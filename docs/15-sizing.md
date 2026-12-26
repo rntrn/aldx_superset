@@ -33,7 +33,7 @@ RAM Docker
      ├─ redis   10%   (256 MB – 2 GB)
      ├─ engine  25%   (1 – 16 GB)
      ├─ metadb   6%   (512 MB – 1 GB)
-     ├─ beat    256 MB
+     ├─ beat    384 MB
      └─ sisanya: web 60% · backgrounder 40%
 ```
 
@@ -99,6 +99,9 @@ Angka di dokumen ini perkiraan. Buktikan di server Anda sendiri (di luar jam ker
 powershell -ExecutionPolicy Bypass -File scripts\uji-beban.ps1 -Akun admin@perusahaan.co.id -Pengguna 50 -Detik 120
 powershell -ExecutionPolicy Bypass -File scripts\uji-beban.ps1 -Akun admin@perusahaan.co.id -Pengguna 50 -TanpaCache
 ```
+
+Uji ini hanya memakai chart yang query-nya sudah tersimpan. Bila muncul *chart TIDAK diuji* (misalnya pada dashboard
+latihan), buka chart tersebut, klik **Simpan**, lalu ulangi.
 N pengguna maya membuka dashboard (bawaan `latihan`; `-Dashboard <slug/id>` untuk dashboard Anda), memuat semua
 chart-nya, membaca 2–6 detik, lalu mengulang. Keluaran: jumlah permintaan, gagal, **median & p95** waktu muat, dan
 kesimpulan **CUKUP** (p95 < 5 detik dan gagal < 1%) atau **KURANG** (lihat §4). `-TanpaCache` mengukur database
