@@ -10,6 +10,20 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.71 · Menu Sambungan ALDs dan Lihat sebagai
+
+**Diperbaiki**
+- Menu **Kelola › Sambungan ALDs**, **Lihat sebagai…**, dan **Moderasi ulasan** membuka halamannya sendiri, bukan Pusat
+  Kendali.
+
+**Baru**
+- Halaman Sambungan ALDs memuat petunjuk memercayai sertifikat HTTPS di komputer dan HP.
+
+**Perlu dilakukan setelah memperbarui**
+- Tidak ada.
+
+---
+
 ## 2026.12.19.70 · Data live untuk ALDs
 
 **Baru**
