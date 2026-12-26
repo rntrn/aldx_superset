@@ -760,6 +760,23 @@ def jalankan_semua() -> None:
                 raise RuntimeError("halaman kiriman terbuka tanpa login")
         return f"{data.jumlah_menunggu()} unggahan menunggu"
 
+    @uji("Komponen", "Data live ALDs: rute ada, tanpa token ditolak, badan tidak sah ditolak")
+    def _():
+        from flask import current_app
+        with current_app.test_client() as c:
+            for metode, jalur in (("get", "/desktop/api/live/1"), ("post", "/desktop/api/live/1/kueri"),
+                                  ("get", "/desktop/api/live/1/nilai?kolom=x"), ("post", "/desktop/api/live/terbit")):
+                r = getattr(c, metode)(jalur)
+                if r.status_code != 403:
+                    raise RuntimeError(f"{jalur} tanpa token: {r.status_code}")
+        from sps_desktop import live
+        try:
+            live.susun_berkas({"lembar": []})
+            raise RuntimeError("terbit tanpa lembar diterima")
+        except ValueError:
+            pass
+        return "4 rute menolak tanpa token"
+
     @uji("Komponen", "Jatah beat 1 GB & uji beban menyusun query chart yang belum disimpan")
     def _():
         import sps_beban

@@ -28,6 +28,20 @@ Pendaftaran dan persetujuan tetap seperti [44](44-sambungan-alds.md). Semua di b
 | `GET /desktop/api/data` | dataset yang boleh dibaca | `{"data":[...],"terpotong":bool,"rahasia":bool}` |
 | `GET /desktop/api/data/<id>` | isi dataset (Parquet), perlu izin unduh data | berkas, atau 403 berisi alasan |
 
+### Data live (versi 2026.12.19.70)
+
+ALDs menyusun chart tanpa menyalin data; kueri dijalankan ALDx dengan hak dan RLS akun yang dipautkan.
+
+| Alamat | Isi | Jawaban |
+|---|---|---|
+| `GET /desktop/api/live/<id>` | | `{id,nama,kolom:[{nama,jenis}],rahasia}`; jenis `angka`, `tanggal`, `teks`, `boolean` |
+| `POST /desktop/api/live/<id>/kueri` | spesifikasi lembar Studio | `{kolom:[label],baris:[[nilai]],rahasia}` |
+| `GET /desktop/api/live/<id>/nilai?kolom=X` | | `{nilai:[...]}`, terbanyak dulu, maksimal 300 |
+| `POST /desktop/api/live/terbit` | `{judul,catatan,lembar:[{id,dataset_id,spek}],dasbor:{kartu:[...]}}` | 200 `{status:"ok",alamat,dilewati}`, atau **202** menunggu |
+
+Melihat hasil bukan unduhan, jadi tidak perlu izin unduh. `terbit` perlu hak membuat chart dan dashboard, mengikuti
+aturan persetujuan, maksimal 20 lembar; `catatan` belum disimpan.
+
 `status` bernilai `menunggu`, `disetujui`, `ditolak`, atau `gagal`. Galat selalu `{"error": "..."}`.
 
 ### Yang dikerjakan ALDs (Windows)

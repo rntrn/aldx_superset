@@ -236,6 +236,9 @@ def _impor(r) -> dict:
                 sandi = _buka(isian["sandi"]) if isian.get("sandi") else None
                 return paket.impor(bytes(r["isi"]), sandi, isian.get("peta") or {}, isian.get("mode") or "salinan",
                                    isian.get("data", True))
+            if r["jalur"] == "live":
+                from sps_desktop import live
+                return live.buat(json.loads(bytes(r["isi"])))
             return impor_tabel(isian["database"], isian["formulir"], r["nama"], bytes(r["isi"]))
         finally:
             if lama is None:
@@ -281,6 +284,11 @@ def pratinjau(r, baris: int = 20) -> dict:
             return {"jenis": m.get("jenis"), "judul": m.get("judul"), "dibuat_oleh": m.get("dibuat_oleh"),
                     "dataset": [str(d.get("nama") or d.get("uuid")) for d in m.get("dataset", [])],
                     "isi_berkas": sorted(berkas)[:60]}
+        if r["jalur"] == "live":
+            d = json.loads(isi)
+            return {"jenis": "chart & dashboard di atas data server", "judul": d.get("judul"), "dibuat_oleh": r["oleh"],
+                    "dataset": isian.get("dataset") or [],
+                    "isi_berkas": [str((x.get("spek") or {}).get("judul") or x.get("id")) for x in d.get("lembar", [])]}
         import pandas as pd
         f = isian.get("formulir") or {}
         jenis = f.get("type")

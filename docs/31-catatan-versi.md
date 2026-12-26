@@ -10,6 +10,18 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.70 · Data live untuk ALDs
+
+**Baru**
+- ALDs bisa menyusun chart di atas dataset ALDx tanpa mengunduh datanya, lalu meneruskannya menjadi chart dan
+  dashboard yang tetap live. Hak dataset, RLS, dan aturan persetujuan berlaku. Lihat
+  [48](48-sambungan-aplikasi.md).
+
+**Perlu dilakukan setelah memperbarui**
+- Tidak ada.
+
+---
+
 ## 2026.12.19.69 · Kiriman data: persetujuan, pengiriman, pelacakan, Mode rahasia
 
 **Baru**
