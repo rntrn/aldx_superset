@@ -221,11 +221,11 @@ small{display:block;color:#555}.awas{color:#9a3412}.gulir{overflow-x:auto}</styl
 <details><summary><b>Sertifikat HTTPS: agar komputer dan HP memercayai server ini</b></summary>
 <p>ALDs dan ALDm menyambung lewat <code>https://</code>. Bila server memakai sertifikat buatan sendiri, tiap perangkat
 harus memercayainya sekali.</p><ul>
-<li><b>Komputer Windows:</b> salin berkas <code>server\tls\aldx.crt</code> dari folder ALDx di server, atau jalankan
-di komputer yang memuat folder ALDx:<br><code>scripts\percayai-sertifikat.ps1 -Alamat https://{{ alamat }}</code></li>
+<li><b>Komputer Windows:</b> salin berkas <code>server\\tls\\aldx.crt</code> dari folder ALDx di server, atau jalankan
+di komputer yang memuat folder ALDx:<br><code>scripts\\percayai-sertifikat.ps1 -Alamat https://{{ alamat }}</code></li>
 <li><b>HP Android:</b> kirim <code>aldx.crt</code> ke HP, lalu pasang sebagai <i>sertifikat CA</i> di Pengaturan.</li>
 <li><b>Server belum HTTPS:</b> isi <code>SPS_HTTPS=1</code> dan <code>SPS_HTTPS_NAMA</code> di <code>.env</code>, lalu
-jalankan <code>scripts\terapkan-server.ps1</code>.</li></ul></details>
+jalankan <code>scripts\\terapkan-server.ps1</code>.</li></ul></details>
 <p>Halaman ini berlaku untuk ALDs dan ALDm. Setujui hanya permintaan yang Anda kenal. Menyetujui berarti akun itu boleh mengunggah data, chart, dan dashboard dari ALDs (peran <b>ALDs</b>). Data unggahan hanya terlihat pengunggah dan Admin.</p>
 <div class="gulir"><table><tr><th>Diminta</th><th>Pengguna ALDs (isian sendiri)</th><th>Komputer</th><th>Status</th><th>Akun ALDx yang mirip</th><th>Tindakan</th></tr>
 {% for r in baris %}<tr><td>{{ r.dibuat.strftime("%d-%m-%Y %H:%M") }}<br>{{ r.alamat }}</td>
