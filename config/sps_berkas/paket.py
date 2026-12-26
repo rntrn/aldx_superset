@@ -492,7 +492,10 @@ def impor(data: bytes, kata_sandi: str | None, peta_koneksi: dict[str, int], mod
     log.info("ALDx berkas: %s mengimpor '%s' (%s, data=%d tabel)", pengimpor, manifest["judul"], mode, len(dibuat))
     sps_audit.catat("berkas", "Impor berkas", manifest["judul"],
                     {"mode": mode, "tabel_data": len(dibuat), "dibuat_oleh": manifest.get("dibuat_oleh")})
-    return {"jenis": manifest["jenis"], "judul": manifest["judul"], "tabel_data": len(dibuat), "dataset_dipakai": len(dipakai),
+    from superset.connectors.sqla.models import SqlaTable
+    uuid_ds = [_uuid.UUID(ganti.get(d["uuid"], d["uuid"])) for d in manifest.get("dataset", [])]
+    dataset_id = sorted(i for (i,) in db.session.query(SqlaTable.id).filter(SqlaTable.uuid.in_(uuid_ds)))
+    return {"jenis": manifest["jenis"], "dataset": dataset_id, "judul": manifest["judul"], "tabel_data": len(dibuat), "dataset_dipakai": len(dipakai),
             "dikunci_pengimpor": dikunci,
             "dilewati": dilewati + gagal_dasbor, "chart_studio": len(charts), "dashboard_studio": len(dasbor),
             "objek": [{"id": o.id, "nama": getattr(o, j["judul"]), "alamat": j["alamat"](o),

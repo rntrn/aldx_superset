@@ -128,5 +128,13 @@ def api_impor():
         peta = json.loads(request.form.get("peta") or "{}")
     except ValueError:
         raise GalatBerkas("Pilihan koneksi tujuan tidak valid.") from None
-    return jsonify(paket.impor(data, sandi, peta, request.form.get("mode", "salinan"),
-                               request.form.get("data", "1") == "1"))
+    from flask_login import current_user
+    from sps_kiriman import jalur
+    user = current_user._get_current_object()
+    isian = {"peta": peta, "mode": request.form.get("mode", "salinan"), "data": request.form.get("data", "1") == "1"}
+    nama = getattr(request.files.get("berkas"), "filename", "") or "berkas.aldx"
+    if tunda := jalur.gerbang_berkas(user, data, nama, sandi, isian, "web", ""):
+        return tunda
+    hasil = paket.impor(data, sandi, peta, isian["mode"], isian["data"])
+    jalur.riwayat_berkas(user, data, hasil, "web", "")
+    return jsonify(hasil)

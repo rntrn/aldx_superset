@@ -580,5 +580,18 @@
     "tips": [
       "Every use is recorded in the audit trail."
     ]
+  },
+  "kiriman": {
+    "judul": "Data deliveries",
+    "ringkas": "Upload approval, sending to people or teams, and tracking of opens and downloads.",
+    "langkah": [
+      "See items sent to you under Diterima.",
+      "Approvers: review pending uploads, then approve or reject.",
+      "To send: pick an item and recipients, then Kirim.",
+      "Track under Terkirim; revoke when needed."
+    ],
+    "tips": [
+      "Without roles or users, only you and Admins can open it."
+    ]
   }
 }

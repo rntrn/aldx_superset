@@ -10,6 +10,23 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.69 · Kiriman data: persetujuan, pengiriman, pelacakan, Mode rahasia
+
+**Baru**
+- Menu **Kiriman data**. Unggahan dari ALDs, ALDm, SwarmAI, dan web menunggu persetujuan Admin atau Pengatur Data.
+- Riwayat unggahan, dan asal unggahan di **Jejak data**.
+- Kirim dashboard, chart, story, atau dataset ke orang atau role; terlacak dibuka dan diunduh; bisa dicabut.
+- **Mode rahasia** (bawaan mati): tanda air, cetak dan salin dimatikan, perayap ditolak. Lihat
+  [47](47-kiriman-data.md).
+- Kontrak sambungan untuk ALDs, ALDm, dan SwarmAI: [48](48-sambungan-aplikasi.md).
+
+**Perlu dilakukan setelah memperbarui**
+- Tunjuk **Pengatur Data** di **Kelola › Izin unduh**.
+- Unggahan pengguna biasa sekarang **menunggu persetujuan**. Aplikasi pengirim perlu diperbarui agar menampilkan
+  status itu; SwarmAI versi lama akan melaporkan galat setelah mengunggah.
+
+---
+
 ## 2026.12.19.68 · Beat 1 GB dan jatah server selaras otomatis
 
 **Berubah**

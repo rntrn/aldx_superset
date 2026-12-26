@@ -39,6 +39,7 @@
      langkah: 4, cocok: /^\/(dashboard\/list|superset\/dashboard)/},
     {id: "ruangkerja", grup: "Dashboard & Story", label: "Ruang Kerja", ikon: "dashboard", alamat: "/ruang-kerja/", izin: "Ruang Kerja", cocok: /^\/ruang-kerja/},
     {id: "studiobebas", grup: "Dashboard & Story", label: "Studio Bebas", ikon: "studio", alamat: "/studio-bebas/", izin: "Studio Bebas", cocok: /^\/studio-bebas/},
+    {id: "kiriman", grup: "Dashboard & Story", label: "Kiriman data", ikon: "sambung", alamat: "/kiriman/", izin: "Dashboards", tetap: true, cocok: /^\/kiriman/},
     {id: "story", grup: "Dashboard & Story", label: "Story", ikon: "story", alamat: "/asisten/?tab=story", izin: "Story", langkah: 5},
     {id: "langganan", grup: "Dashboard & Story", label: "Langganan laporan", ikon: "riwayat", alamat: "/report/list/", izin: "Alerts & Report", tetap: true,
      cocok: /^\/report\//},
@@ -79,14 +80,14 @@
   const TUJUAN_ITEM = {beranda: "beranda", saya: "beranda", hubungkan: "data", dataset: "data", jejak: "data", katalog: "data", prep: "data", ekstrak: "data",
     kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis", ml: "analisis",
     studiobebas: "analisis", story: "analisis", asisten: "analisis",
-    dashboard: "dashboard", ruangkerja: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
+    dashboard: "dashboard", ruangkerja: "dashboard", kiriman: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
     panduan: "ai"};
   NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
   // Urutan & kelompok yang tampil (tab di atas isi dan menu ponsel): mengikuti alur kerja, satu kelompok satu maksud.
   const SUSUNAN = [["", ["beranda", "saya"]],
     ["Masukkan data", ["hubungkan", "dataset", "prep", "ekstrak"]], ["Telusuri", ["katalog", "jejak"]],
     ["Chart & dashboard", ["studio", "studiobebas", "asisten", "story"]], ["Kueri", ["kueri", "sqllab", "tersimpan"]], ["Prediksi", ["ml"]],
-    ["Lihat", ["dashboard", "ruangkerja"]], ["Kirim & bagikan", ["langganan", "peringatan", "berkas", "sematkan"]],
+    ["Lihat", ["dashboard", "ruangkerja"]], ["Kirim & bagikan", ["kiriman", "langganan", "peringatan", "berkas", "sematkan"]],
     ["Bantuan", ["panduan"]]];
   const URUT = {};
   SUSUNAN.forEach(([grup, ids]) => ids.forEach(id => { URUT[id] = Object.keys(URUT).length; NAV.find(n => n.id === id).grup = grup; }));

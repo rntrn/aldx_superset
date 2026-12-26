@@ -82,9 +82,16 @@ def api_terbit():
         return jsonify(error="Berkas terlalu besar."), 413
     with override_user(user):
         g._login_user = user  # sebagian modul ALDx membaca current_user (flask_login)
+        from sps_kiriman import jalur
+        sandi = request.headers.get("X-ALDs-Sandi") or None
+        aplikasi = "ALDm" if jalur.aplikasi_pengirim() == "ALDm" else "ALDs"
         try:
-            hasil = paket.impor(isi, request.headers.get("X-ALDs-Sandi") or None, {}, "salinan", True)
-        except GalatBerkas as exc:
+            isian = {"peta": {}, "mode": "salinan", "data": True}
+            if tunda := jalur.gerbang_berkas(user, isi, "unggahan.aldx", sandi, isian, aplikasi, r.perangkat):
+                return tunda
+            hasil = paket.impor(isi, sandi, {}, "salinan", True)
+            jalur.riwayat_berkas(user, isi, hasil, aplikasi, r.perangkat)
+        except (GalatBerkas, ValueError) as exc:
             return jsonify(error=str(exc)), 400
         sps_audit.catat("desktop", "Unggah dari ALDs", hasil["judul"], {"perangkat": r.perangkat}, oleh=user.username)
     return jsonify(hasil)
@@ -118,7 +125,51 @@ def api_data():
                  for t in db.session.query(SqlaTable).order_by(SqlaTable.table_name)
                  # ramalan__* = tabel bantu chart analitik, bukan data untuk dianalisis
                  if not t.table_name.startswith("ramalan__") and sm.can_access_datasource(t)]
-    return jsonify(data=boleh[:MAKS_DAFTAR], terpotong=len(boleh) > MAKS_DAFTAR)
+    from sps_kiriman import jalur
+    return jsonify(data=boleh[:MAKS_DAFTAR], terpotong=len(boleh) > MAKS_DAFTAR, rahasia=jalur.mode_rahasia())
+
+
+@bp.route("/api/terima")
+def api_terima():
+    """Kiriman dari atas untuk akun yang dipautkan."""
+    from sps_kiriman import data as kiriman, jalur
+
+    s = _penyambung()
+    if s is None:
+        return jsonify(error=DITOLAK), 403
+    baris = [{"id": k["id"], "jenis": k["jenis"], "objek_id": k["objek_id"], "judul": k["judul"],
+              "pesan": k["pesan"], "pengirim": k["pengirim"], "dibuat": k["dibuat"].isoformat(timespec="seconds"),
+              "dibuka": bool(k["dibuka"]), "alamat": k["alamat"]} for k in kiriman.daftar_diterima(s[1].username)]
+    return jsonify(kiriman=baris, rahasia=jalur.mode_rahasia())
+
+
+@bp.route("/api/terima/<int:kiriman_id>", methods=["POST"])
+def api_dibuka(kiriman_id: int):
+    """Aplikasi melapor kirimannya dibuka (atau disimpan: {"unduh": true}) supaya pengirim bisa melacak."""
+    from sps_kiriman import data as kiriman
+
+    s = _penyambung()
+    if s is None:
+        return jsonify(error=DITOLAK), 403
+    k = next((k for k in kiriman.daftar_diterima(s[1].username) if k["id"] == kiriman_id), None)
+    if k is None:
+        return jsonify(error="Kiriman tidak ditemukan."), 404
+    unduh = bool((request.get_json(silent=True) or {}).get("unduh"))
+    kiriman.tandai(s[1].username, [(k["jenis"], k["objek_id"])], unduh)
+    return jsonify(status="dicatat")
+
+
+@bp.route("/api/kiriman")
+def api_kiriman():
+    """Status unggahan akun yang dipautkan: menunggu, disetujui, ditolak (dengan alasan)."""
+    from sps_kiriman import data as kiriman
+
+    s = _penyambung()
+    if s is None:
+        return jsonify(error=DITOLAK), 403
+    return jsonify(unggahan=[{k: (str(v) if v is not None else "") for k, v in r.items()
+                              if k in ("id", "dibuat", "nama", "aplikasi", "status", "alasan", "diputus", "versi")}
+                             for r in kiriman.daftar_unggahan(s[1].id, 50)])
 
 
 @bp.route("/api/data/<int:dataset_id>")
@@ -151,6 +202,8 @@ def api_ambil(dataset_id: int):
             return jsonify(error="Data ini tidak bisa disalin (tipe kolom tidak didukung)."), 400
         if isi is None:
             return jsonify(error=f"Data tidak bisa diambil: {info['lewati']}."), 403
+        from sps_kiriman import data as kiriman
+        kiriman.tandai(user.username, [("dataset", dataset_id)], True)
         sps_audit.catat("desktop", "Ambil data ke ALDs", t.table_name,
                         {"perangkat": r.perangkat, "baris": info["baris"]}, oleh=user.username)
     return Response(isi, mimetype="application/octet-stream",

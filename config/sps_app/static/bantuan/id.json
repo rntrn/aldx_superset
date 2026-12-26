@@ -580,5 +580,18 @@
     "tips": [
       "Setiap pemakaian tercatat di jejak audit."
     ]
+  },
+  "kiriman": {
+    "judul": "Kiriman data",
+    "ringkas": "Persetujuan unggahan, pengiriman ke orang atau tim, pelacakan dibuka dan diunduh.",
+    "langkah": [
+      "Lihat kiriman untuk Anda di bagian Diterima.",
+      "Penyetuju: periksa unggahan yang menunggu, lalu Setujui atau Tolak.",
+      "Untuk mengirim: pilih objek dan penerima, lalu Kirim.",
+      "Pantau di Terkirim; Cabut bila perlu."
+    ],
+    "tips": [
+      "Tanpa peran atau pengguna, hanya Anda dan Admin yang bisa membuka."
+    ]
   }
 }

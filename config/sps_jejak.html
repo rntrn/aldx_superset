@@ -68,6 +68,8 @@ a.simpul:hover{border-color:var(--navy);background:var(--bg)}
         <b>${j.dashboard.length} dashboard</b>${j.tersembunyi ? ` (+ ${j.tersembunyi} chart milik orang lain yang tidak boleh Anda lihat)` : ""}.</p>
       <div class="alur">
         <div class="kolom"><h3>Sumber</h3>
+          ${(j.asal || []).map(a => `<div class="simpul"><b>${esc(a.nama)}</b><small>unggahan ke-${esc(a.versi)} · ${esc(a.aplikasi)}${a.perangkat ? " · " + esc(a.perangkat) : ""}<br>
+            oleh ${esc(a.oleh)}, ${esc(a.dibuat.slice(0, 16))}<br>disetujui ${esc(a.diputus_oleh)}<br>sidik ${esc(a.sidik.slice(0, 12))}</small></div>`).join("")}
           <div class="simpul"><b>${esc(s.database)}</b><small>database${s.skema ? " · skema " + esc(s.skema) : ""}</small></div>
           ${s.tabel.map(n => `<div class="simpul"><b>${esc(n)}</b><small>tabel${s.virtual ? " (dibaca oleh SQL dataset)" : ""}</small></div>`).join("")
             || '<p class="kosong">Dataset SQL; daftar tabel tidak terbaca.</p>'}</div>
