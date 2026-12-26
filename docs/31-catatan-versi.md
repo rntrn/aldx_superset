@@ -10,6 +10,16 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.73 · Uji sambungan ALDs
+
+**Diperbaiki**
+- Uji fungsi "sambungan ALDs" memakai akun sementara; tidak lagi gagal bila akun Admin sedang tersambung ke ALDs.
+
+**Perlu dilakukan setelah memperbarui**
+- Tidak ada.
+
+---
+
 ## 2026.12.19.72 · Cabut kiriman dan batas percobaan login
 
 **Diperbaiki**
