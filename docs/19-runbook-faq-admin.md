@@ -100,6 +100,11 @@ powershell -ExecutionPolicy Bypass -File scripts\cadangkan.ps1 -UjiPulih   # buk
 powershell -ExecutionPolicy Bypass -File scripts\jadwal-cadangan.ps1       # jadwal harian + uji pulih mingguan
 ```
 Status cadangan & uji pulih terakhir: Pusat Kendali › Status, kartu **Cadangan terakhir**.
+
+**Cadangan terenkripsi (bawaan).** Berkas cadangan berakhiran `.enc` (AES-256 dan tanda HMAC). Kuncinya `server\kunci-cadangan.key`,
+dibuat otomatis pada cadangan pertama. **Salin kunci itu ke tempat lain yang aman** (brankas, pengelola sandi), bukan di folder `backup\`
+dan bukan di salinan NAS: tanpa kunci, cadangan tidak bisa dipulihkan. `-Pulihkan` dan `-UjiPulih` membuka `.enc` sendiri
+(berkas yang diubah atau kunci yang salah ditolak). `-TanpaEnkripsi` menghasilkan cadangan polos seperti dulu.
 Simpan juga salinan **`.env`** di tempat aman (tanpa `SUPERSET_SECRET_KEY` yang sama, password
 koneksi yang tersimpan tidak bisa dibuka). Jadwal otomatis: [tutorial Level 5 §8](tutorial/level-5-admin-server.md#8-cadangan--pemulihan).
 

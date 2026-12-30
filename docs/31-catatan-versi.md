@@ -22,8 +22,14 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 - **Privasi AI saat pindah model**: percakapan yang dilanjutkan ke model cloud tanpa izin data tidak membawa angka dari
   jawaban sebelumnya; jawaban berangka diganti keterangan.
 
+- **Cadangan terenkripsi**: `scripts\cadangkan.ps1` kini menyimpan cadangan sebagai `.enc` (AES-256 + tanda HMAC) dengan
+  kunci `server\kunci-cadangan.key` yang dibuat otomatis dan tidak ikut disalin ke NAS. Pulih dan uji pulih membuka `.enc`
+  sendiri. Cadangan polos lama tetap bisa dipulihkan.
+
 **Perlu dilakukan setelah memperbarui**
 - Jalankan `scripts\terapkan-server.ps1` agar container `sps_antrean` menyala.
+- Setelah cadangan pertama, **salin `server\kunci-cadangan.key` ke tempat lain yang aman**. Tanpa kunci itu cadangan terenkripsi
+  tidak bisa dipulihkan.
 
 ---
 

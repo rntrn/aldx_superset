@@ -1923,6 +1923,27 @@ def jalankan_semua() -> None:
                 raise RuntimeError(f"ditolak karena alasan lain: {str(exc)[:160]}") from exc
         return "5 jenis memeriksa sertifikat; server tanpa TLS ditolak"
 
+    @uji("Keamanan", "Cadangan terenkripsi: skrip memakai enkripsi bawaan, kunci terpisah, uji pulih membuka .enc (S13)")
+    def _():
+        from pathlib import Path as _P
+        akar = next((p for p in (_P("/app"), _P(__file__).resolve().parent.parent) if (p / "scripts" / "cadangkan.ps1").exists()), None)
+        if akar is None:
+            return "dilewati: folder scripts tidak ada di instalasi ini"
+        skrip = (akar / "scripts" / "cadangkan.ps1").read_text(encoding="utf-8-sig")
+        pustaka = (akar / "scripts" / "_sandi-cadangan.ps1").read_text(encoding="utf-8-sig")
+        for perlu in ("Protect-BerkasCadangan", "Unprotect-BerkasCadangan", "Siapkan-Polos", "-TanpaEnkripsi", ".enc"):
+            if perlu not in skrip:
+                raise RuntimeError(f"cadangkan.ps1 tidak memuat {perlu}")
+        if "Remove-Item \"backup\\$nama\" -Force" not in skrip:
+            raise RuntimeError("berkas polos tidak dihapus setelah dienkripsi")
+        if "kunci-cadangan.key" in skrip.split("if ($Salin)")[1]:
+            raise RuntimeError("kunci ikut disalin ke lokasi kedua")
+        if "HMACSHA256" not in pustaka or "AES" not in pustaka or "tidak cocok" not in pustaka:
+            raise RuntimeError("pustaka enkripsi tidak lengkap")
+        if not (akar / "tests" / "cadangan" / "uji-enkripsi.ps1").exists():
+            raise RuntimeError("uji enkripsi tidak ada")
+        return "enkripsi bawaan, kunci tidak ikut disalin, uji bolak-balik tersedia"
+
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():
         e = ekstrak.daftar()
