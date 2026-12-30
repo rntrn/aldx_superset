@@ -32,7 +32,7 @@ from typing import Any
 from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table, Text, and_, column, delete, insert,
                         literal, literal_column, or_, select, text, update)
 
-from sps_engine import klien as K, tabel as T
+from sps_engine import klien as K, mutu, tabel as T
 
 log = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ EKSTRAK = Table(
     Column("durasi_detik", Integer), Column("baris_terakhir", Integer), Column("baris_total", Integer),
     Column("ukuran_byte", Integer), Column("chart_dipindah", Text), Column("dibuat", DateTime),
     Column("oleh", String(64)), Column("jendela_hari", Integer, default=JENDELA_BAWAAN), Column("denyut", DateTime),
-    Column("baris_sumber", Integer), Column("cek_sumber", DateTime),
+    Column("baris_sumber", Integer), Column("cek_sumber", DateTime), Column("aturan_mutu", Text), Column("mutu_ringkas", Text),
     Column("percobaan", Integer, default=0))
 LOG = Table(
     "sps_ekstrak_log", _meta,
@@ -96,7 +96,7 @@ def _engine_meta():
         ada = {c["name"] for c in inspect(db.engine).get_columns("sps_ekstrak")}
         for nama, tipe in (("jendela_hari", f"INTEGER DEFAULT {JENDELA_BAWAAN}"), ("denyut", "TIMESTAMP"),
                            ("percobaan", "INTEGER DEFAULT 0"), ("baris_sumber", "INTEGER"),
-                           ("cek_sumber", "TIMESTAMP")):                              # instalasi lama
+                           ("cek_sumber", "TIMESTAMP"), ("aturan_mutu", "TEXT"), ("mutu_ringkas", "TEXT")):                              # instalasi lama
             if nama not in ada:
                 with db.engine.begin() as c:
                     c.execute(text(f"ALTER TABLE sps_ekstrak ADD COLUMN {nama} {tipe}"))
@@ -111,7 +111,10 @@ def _baris(r) -> dict:
             d[k] = d[k].isoformat(sep=" ", timespec="seconds")
     d["jadwal"] = json.loads(d["jadwal"] or "{}")
     d["chart_dipindah"] = json.loads(d["chart_dipindah"] or "[]")
-    d["jumlah"] = status_cocok(d.get("baris_total"), d.get("baris_sumber"))
+    d["mutu"] = json.loads(d["aturan_mutu"]) if d.get("aturan_mutu") else None
+    d["mutu_teks"] = mutu.ke_teks(d["mutu"])
+    d["mutu_hasil"] = json.loads(d["mutu_ringkas"]) if d.get("mutu_ringkas") else None
+    d["jumlah"] = status_cocok(d.get("baris_total"), d.get("baris_sumber"), (d["mutu_hasil"] or {}).get("ditolak", 0))
     return d
 
 
@@ -524,7 +527,21 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
                 baris = T.ganti_rentang(k, db_engine, e["tabel"], nama_kolom, mulai_baca,
                                         lacak(_potongan(asal, sql)), tipe, _hitung_sumber(asal, sql))
         else:
-            baris, tipe = T.isi_penuh(k, db_engine, e["tabel"], lacak(_potongan(asal, sql)), _kolom_rls(asal))
+            cfg_mutu = json.loads(e["aturan_mutu"]) if e.get("aturan_mutu") else None
+            hasil_mutu: dict = {}
+
+            def _mutu(klien_, db_, sementara_):
+                return mutu.terapkan(klien_, db_, sementara_, e["tabel"] + "__ditolak", cfg_mutu, hasil_mutu)
+            try:
+                baris, tipe = T.isi_penuh(k, db_engine, e["tabel"], lacak(_potongan(asal, sql)), _kolom_rls(asal),
+                                          _mutu if cfg_mutu and cfg_mutu.get("aturan") else None)
+            except mutu.MutuGagal:
+                _ubah(ekstrak_id, mutu_ringkas=json.dumps(hasil_mutu))      # alasan gagal terbaca; hasil lama tetap dipakai
+                raise
+            if hasil_mutu:
+                _ubah(ekstrak_id, mutu_ringkas=json.dumps(hasil_mutu))
+            elif e.get("mutu_ringkas"):
+                _ubah(ekstrak_id, mutu_ringkas=None)
         ds = _daftarkan_dataset(e, asal, tipe)
         st = T.statistik(k, db_engine, e["tabel"])
         selesai = datetime.now()
@@ -558,12 +575,25 @@ def _jumlah_sumber(asal) -> int | None:
         return None
 
 
-def status_cocok(baris_total, baris_sumber) -> dict:
-    """Hasil banding jumlah baris ekstrak dengan sumber: cocok / beda N / belum dicek."""
+def status_cocok(baris_total, baris_sumber, ditolak: int = 0) -> dict:
+    """Hasil banding jumlah baris ekstrak dengan sumber: cocok / beda N / belum dicek. Baris yang ditolak aturan mutu
+    (dan ada di tabel karantina) dihitung sebagai bagian dari jumlah: sumber = ekstrak + ditolak."""
     if baris_sumber is None or baris_total is None:
         return {"cocok": None, "selisih": None}
-    selisih = int(baris_sumber) - int(baris_total)
+    selisih = int(baris_sumber) - int(baris_total) - int(ditolak or 0)
     return {"cocok": selisih == 0, "selisih": selisih}
+
+
+def ubah_mutu(ekstrak_id: int, teks: str) -> dict:
+    """Simpan aturan mutu (teks per baris). Teks kosong = tanpa aturan. Kolom diperiksa terhadap tabel ekstrak bila sudah ada."""
+    cfg = mutu.parse_teks(teks)
+    e = ambil(ekstrak_id)
+    if cfg["aturan"] and e["mode"] != "penuh":
+        raise mutu.AturanSalah("Aturan mutu berlaku untuk ekstrak mode Penuh. Ekstrak inkremental belum diperiksa.")
+    if cfg["aturan"] and T.ada(K.klien(), K.nama_db(), e["tabel"]):
+        mutu.periksa_kolom(cfg, set(T.tipe_tabel(K.klien(), K.nama_db(), e["tabel"])))
+    _ubah(ekstrak_id, aturan_mutu=json.dumps(cfg) if cfg["aturan"] else None, mutu_ringkas=None if not cfg["aturan"] else e.get("mutu_ringkas"))
+    return ambil(ekstrak_id)
 
 
 def _catat(ekstrak_id, mulai, status, baris, pemicu, pesan) -> None:
@@ -634,6 +664,7 @@ def hapus(ekstrak_id: int) -> None:
     if e["dataset_id"] and db.session.query(Slice).filter_by(datasource_id=e["dataset_id"]).count():
         raise GalatEkstrak("Masih ada chart yang memakai ekstrak ini. Kembalikan chart ke sumber asli dulu.")
     T.hapus(K.klien(), K.nama_db(), e["tabel"])
+    T.hapus(K.klien(), K.nama_db(), e["tabel"] + "__ditolak")
     if e["dataset_id"]:
         t = db.session.query(SqlaTable).get(e["dataset_id"])
         if t is not None:

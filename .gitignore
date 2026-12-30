@@ -54,3 +54,4 @@ config/versi.json
 # Hasil uji tampilan (scripts/uji-ci.sh, tests/e2e)
 tests/e2e/hasil/
 tests/e2e/uji-otomatis.txt
+server/audit-salinan/

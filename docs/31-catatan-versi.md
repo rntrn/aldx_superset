@@ -10,6 +10,33 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.81 · Tahap 2: jejak audit berantai, penguncian login yang adil
+
+**Keamanan**
+- **Jejak audit berantai HMAC** (S17): tiap baris `sps_audit` memuat HMAC yang mengikat baris sebelumnya; baris yang diubah,
+  disisipkan, atau dihapus ditemukan oleh pemeriksa (butir "Jejak audit utuh" di Kesiapan produksi). Tiap hari kepala rantai
+  disalin ke `server/audit-salinan/kepala.jsonl` (ikut ke `-Salin` cadangan) sehingga baris AKHIR yang dihapus pun ketahuan.
+  Pencatatan yang gagal tidak lagi hanya masuk log: dicatat di `gagal.log` dan memunculkan peringatan di Kesiapan produksi.
+- **Penguncian login per akun dan alamat** (S20): salah sandi dari satu alamat hanya mengunci akun untuk alamat itu; alamat yang
+  pernah berhasil masuk (60 hari) tidak ikut terkunci oleh serangan dari tempat lain; jawaban diperlambat 1, 2, lalu 4 detik
+  mulai salah ke-3; serangan dari banyak alamat dicatat dan muncul di Kesiapan produksi (butir "Tidak ada serangan sandi").
+
+- **Dataset dan metrik resmi** (D10, D11): halaman *Metrik resmi* (`/metrik/`, menu Telusuri). Metrik resmi punya pemilik, versi, dan
+  riwayat; mengubah rumus atau menghapusnya lewat jalan apa pun otomatis ditolak dan menjadi usulan dengan angka sebelum dan sesudah;
+  pemilik (atau Admin lain, bukan pengusul) menyetujui, yang menaikkan versi. Dataset resmi bertanda *Resmi* di Katalog.
+- **Aturan mutu data dan karantina** (D08): tombol *Mutu* di Pusat Kendali › Ekstrak (mode Penuh). Aturan `tidak_kosong`, `unik`,
+  `rentang`, `daftar`, `pola`; baris yang melanggar masuk ke tabel `<ekstrak>__ditolak` dan tidak ikut ke hasil. Bila yang ditolak
+  melebihi batas (bawaan 1%), penyegaran gagal dan hasil lama tetap dipakai. Selalu berlaku: masuk = keluar + ditolak + disaring.
+  Ekstrak inkremental belum diperiksa aturan mutu.
+- **Kolom pribadi disamarkan menurut peran** (K09): di halaman Akses, Admin menandai kolom `samar` (****1234) atau `sembunyi`
+  dan menyebut peran yang boleh melihat isi asli. Samarannya dihitung di database, jadi nilai asli tidak sampai ke peramban,
+  cache, ekspor, maupun AI. SQL Lab membaca tabel langsung; jangan beri SQL Lab ke peran yang hanya boleh melihat samaran.
+- **Dataset baru mewarisi aturan baris** (S18): dataset baru (termasuk dataset virtual) dari tabel yang sudah beraturan baris
+  otomatis masuk ke aturan yang sama, kecuali klausa aturan menyebut kolom yang tidak ada di dataset baru.
+
+**Perlu dilakukan setelah memperbarui**
+- Restart `sps_superset` (kolom `rantai` dan tabel baru dibuat otomatis). Baris audit lama tetap ada dan ditandai "belum berantai".
+
 ## 2026.12.19.80 · Tahap 1: antrean terpisah, TLS ke sumber data, privasi AI
 
 **Keamanan dan keandalan**

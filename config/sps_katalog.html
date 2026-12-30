@@ -70,6 +70,7 @@ td a{color:inherit;text-decoration:none}
   function baris(d) {
     const url = d.url_alur || d.url;
     const lencana = [
+      d.resmi ? `<span class="lencana alur">Resmi</span>` : "",
       d.dari_alur ? `<span class="lencana alur">dari alur</span>` : "",
       d.turunan ? `<span class="lencana">${d.turunan} alur turunan</span>` : "",
     ].join("");

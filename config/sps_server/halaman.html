@@ -546,6 +546,7 @@ async function muatEkstrak() {
         ${x.mode === "inkremental" ? `<button class="kecil" data-aksi="penuh" data-id="${x.id}">Penuh</button>` : ""}
         ${x.dataset_id ? `<button class="kecil" data-aksi="pindah" data-id="${x.id}" title="Arahkan semua chart dataset sumber ke ekstrak">Pakai di chart</button>` : ""}
         ${x.chart_dipindah.length ? `<button class="kecil" data-aksi="kembali" data-id="${x.id}">Kembalikan chart</button>` : ""}
+        ${x.mode === "penuh" ? `<button class="kecil" data-aksi="mutu" data-id="${x.id}" title="Aturan mutu data dan karantina baris yang ditolak">Mutu${x.mutu ? " ✓" : ""}</button>` : ""}
         <button class="kecil" data-aksi="riwayat" data-id="${x.id}">Riwayat</button>
         <button class="kecil" data-aksi="hapus" data-id="${x.id}">Hapus</button></div></td></tr>`).join("")
      || "<tr><td colspan='9' class='ket'>Belum ada ekstrak. Buat di bawah.</td></tr>");
@@ -563,6 +564,7 @@ function pesanEk(html, galat) { $("#pesanEkstrak").innerHTML = `<p class="${gala
 async function aksiEkstrak(aksi, id, tombol) {
   const url = `/pusat-kendali/api/ekstrak/${id}/`;
   if (aksi === "riwayat") return tampilRiwayatEk(id);
+  if (aksi === "mutu") return tampilMutuEk(id);
   if (aksi === "hapus" && !confirm("Hapus ekstrak ini beserta tabelnya di engine?")) return;
   tombol.disabled = true;
   try {
@@ -582,6 +584,22 @@ async function ubahJadwal(id, jenis) {
   if (jenis === "mingguan") j.hari = Math.max(0, HARI.indexOf(prompt("Hari apa? (" + HARI.join(", ") + ")", "Senin")));
   try { await api(`/pusat-kendali/api/ekstrak/${id}/jadwal`, {jadwal: j}); pesanEk("Jadwal disimpan."); } catch (e) { pesanEk(esc(e.message), true); }
   muatEkstrak();
+}
+
+async function tampilMutuEk(id) {
+  const r = await api(`/pusat-kendali/api/ekstrak/${id}/mutu`);
+  $("#riwayatEk").innerHTML = `<h2>Aturan mutu data</h2><div class="kartu">
+    <p class="ket">Satu aturan per baris: <code>tidak_kosong: kolom</code>, <code>unik: kolom</code>, <code>rentang: kolom min maks</code>,
+    <code>daftar: kolom a,b,c</code>, <code>pola: kolom regex</code>, <code>batas: 1</code> (persen baris ditolak yang masih diterima).
+    Baris yang melanggar masuk ke tabel <b>${esc(r.karantina)}</b> dan tidak ikut ke hasil; bila melebihi batas, penyegaran gagal dan hasil lama tetap dipakai.</p>
+    <textarea id="mutuTeks" rows="8" style="width:100%;font-family:monospace">${esc(r.teks)}</textarea>
+    <p class="ket" id="mutuHasil">${r.ringkas ? "Penyegaran terakhir: " + esc(r.ringkas) + (r.hasil.gagal ? " (GAGAL: melebihi batas)" : "") : "Belum ada hasil pemeriksaan."}</p>
+    <button class="utama" id="mutuSimpan">Simpan aturan</button> <span id="mutuPesan"></span></div>`;
+  $("#mutuSimpan").onclick = async () => {
+    try { await api(`/pusat-kendali/api/ekstrak/${id}/mutu`, {teks: $("#mutuTeks").value}); $("#mutuPesan").innerHTML = '<span class="sukses">Tersimpan; berlaku pada penyegaran berikutnya.</span>'; muatEkstrak(); }
+    catch (e) { $("#mutuPesan").innerHTML = `<span class="galat">${esc(e.message)}</span>`; }
+  };
+  $("#riwayatEk").scrollIntoView({behavior: "smooth"});
 }
 
 async function tampilRiwayatEk(id) {

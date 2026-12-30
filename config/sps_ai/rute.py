@@ -22,6 +22,7 @@ POLA: tuple[tuple[str, str], ...] = (
     (r"/tablemodelview", "dataset"),
     (r"/jejak-data", "jejak"),
     (r"/katalog", "katalog"),
+    (r"/metrik", "metrik"),
     (r"/saya", "saya"),
     (r"/ml", "ml"),
     (r"/studio-bebas", "studiobebas"),

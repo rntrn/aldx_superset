@@ -559,6 +559,16 @@
       "Do not share keys; they are stored encrypted on the server."
     ]
   },
+  "metrik": {
+    "judul": "Official metrics",
+    "ringkas": "One definition per number: official metrics have an owner, a version and a history. Changing the formula needs the owner's approval.",
+    "langkah": [
+      "See pending change proposals: old and new formula, figures before and after.",
+      "The metric owner presses Approve or Reject; approval raises the version.",
+      "An Admin or dataset owner marks metrics or datasets as official at the bottom.",
+      "Editing a formula in the dataset editor automatically becomes a proposal instead of a direct change."
+    ]
+  },
   "akses": {
     "judul": "Access",
     "ringkas": "Who may see what, on one page: datasets and their row rules, users and roles, two-step status. Admins only, read-only.",

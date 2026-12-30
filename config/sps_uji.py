@@ -1734,6 +1734,335 @@ def jalankan_semua() -> None:
             T.hapus(k, nm, tabel + "__baru")
         return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
 
+    @uji("Engine", "Aturan mutu data (D08): baris melanggar masuk karantina, masuk = keluar + ditolak, melebihi batas = hasil lama tetap")
+    def _():
+        import pandas as pd
+
+        from sps_engine import mutu
+        k, nm = K.klien(), K.nama_db()
+        tabel = f"uji__mutu_{secrets.token_hex(3)}"
+        cfg = mutu.parse_teks("tidak_kosong: nip\nunik: nip\nrentang: gaji 0 1000000\ndaftar: status aktif,nonaktif\npola: npwp ^\\d{15}$\nbatas: 5")
+        if mutu.parse_teks(mutu.ke_teks(cfg)) != cfg:
+            raise RuntimeError("teks aturan tidak bolak-balik")
+        n = 200
+        df = pd.DataFrame({"id": range(1, n + 1), "nip": [str(i) for i in range(1, n + 1)], "gaji": [1000.0] * n,
+                           "status": ["aktif"] * n, "npwp": ["123456789012345"] * n})
+        df.loc[9, "nip"] = df.loc[10, "nip"] = "dup"           # 2 baris kunci ganda
+        df.loc[19, "nip"] = ""                                 # kosong
+        df.loc[29, "gaji"] = -5.0                              # di luar rentang
+        df.loc[39, "status"] = "x"                             # bukan nilai yang dibolehkan
+        df.loc[49, "npwp"] = "abc"                             # pola salah
+        try:
+            hasil: dict = {}
+            baris, _ = T.isi_penuh(k, nm, tabel, [df], [], lambda kl, d, s: mutu.terapkan(kl, d, s, tabel + "__ditolak", cfg, hasil))
+            if (baris, hasil["masuk"], hasil["ditolak"], hasil["keluar"]) != (194, 200, 6, 194):
+                raise RuntimeError(f"hitungan salah: {baris} {hasil}")
+            if T.statistik(k, nm, tabel)["baris"] != 194 or int(k.kueri_df(f"SELECT count() AS n FROM {nm}.`{tabel}`")["n"].iloc[0]) != 194:
+                raise RuntimeError("hasil tidak berisi 194 baris")
+            tolak = k.kueri_df(f"SELECT id, _alasan FROM {nm}.`{tabel}__ditolak` ORDER BY id")
+            if list(tolak["id"]) != [10, 11, 20, 30, 40, 50] or tolak["_alasan"].eq("").any():
+                raise RuntimeError(f"karantina salah: {tolak.to_dict('records')}")
+            if hasil["masuk"] != hasil["keluar"] + hasil["ditolak"] + hasil["disaring"]:
+                raise RuntimeError("rumus masuk = keluar + ditolak + disaring tidak berlaku")
+            if ekstrak.status_cocok(194, 200, 6)["cocok"] is not True or ekstrak.status_cocok(194, 200, 0)["cocok"] is not False:
+                raise RuntimeError("pencocokan jumlah harus memperhitungkan baris ditolak")
+            # melebihi batas: hasil lama (194 baris) tidak berubah
+            ketat = mutu.parse_teks("tidak_kosong: nip\nunik: nip\nbatas: 1")
+            gagal = False
+            try:
+                T.isi_penuh(k, nm, tabel, [df], [], lambda kl, d, s: mutu.terapkan(kl, d, s, tabel + "__ditolak", ketat, {}))
+            except mutu.MutuGagal:
+                gagal = True
+            if not gagal:
+                raise RuntimeError("3 dari 200 baris ditolak harus melebihi batas 1%")
+            if T.ada(k, nm, tabel + "__baru") or int(k.kueri_df(f"SELECT count() AS n FROM {nm}.`{tabel}`")["n"].iloc[0]) != 194:
+                raise RuntimeError("hasil lama harus utuh dan tabel sementara dibuang setelah gagal")
+            # tanpa pelanggaran: karantina lama dibersihkan
+            bersih = pd.DataFrame({"id": [1, 2], "nip": ["1", "2"], "gaji": [1.0, 2.0], "status": ["aktif"] * 2, "npwp": ["123456789012345"] * 2})
+            h2: dict = {}
+            T.isi_penuh(k, nm, tabel, [bersih], [], lambda kl, d, s: mutu.terapkan(kl, d, s, tabel + "__ditolak", cfg, h2))
+            if h2["ditolak"] != 0 or T.ada(k, nm, tabel + "__ditolak"):
+                raise RuntimeError("karantina lama harus dibuang bila tidak ada pelanggaran")
+            try:
+                mutu.terapkan(k, nm, tabel, tabel + "__x", mutu.parse_teks("tidak_kosong: tidak_ada"), {})
+                raise RuntimeError("kolom yang tidak ada harus ditolak")
+            except mutu.AturanSalah:
+                pass
+        finally:
+            for x in (tabel, tabel + "__ditolak", tabel + "__baru"):
+                T.hapus(k, nm, x)
+        return "6 baris ke karantina, 194 keluar; melebihi batas membiarkan hasil lama; rumus masuk = keluar + ditolak"
+
+    @uji("Data", "Metrik resmi (D11): ubah/hapus langsung ditolak jadi usulan dengan angka sebelum-sesudah; setuju menaikkan versi; riwayat; dataset resmi")
+    def _():
+        import sps_resmi as R
+        from superset.connectors.sqla.models import SqlMetric
+        t = ds.get("latihan_penjualan")
+        if t is None:
+            return "dilewati: dataset latihan belum ada"
+        nama = f"uji_resmi_{secrets.token_hex(3)}"
+        m = SqlMetric(metric_name=nama, expression="SUM(total)", table_id=t.id)
+        db.session.add(m)
+        db.session.commit()
+        mid = m.id
+        try:
+            with override_user(admin):
+                R.tandai_metrik(m, "admin", "uji")
+                m.expression = "SUM(total) * 2"                          # upaya ubah langsung (editor dataset / API)
+                try:
+                    db.session.commit()
+                    raise RuntimeError("perubahan langsung metrik resmi harus ditolak")
+                except R.DilarangResmi as exc:
+                    db.session.rollback()
+                    if "Usulan perubahan #" not in str(exc):
+                        raise RuntimeError(f"pesan tidak menyebut usulan: {exc}") from exc
+                m = db.session.get(SqlMetric, mid)
+                if m.expression != "SUM(total)":
+                    raise RuntimeError("rumus berubah padahal ditolak")
+                u = R.daftar_usulan("menunggu")
+                mine = [x for x in u if x["metrik_id"] == mid]
+                if len(mine) != 1 or mine[0]["rumus_baru"] != "SUM(total) * 2" or not mine[0]["sebelum"] or not mine[0]["sesudah"] \
+                        or mine[0]["sebelum"] == mine[0]["sesudah"] or mine[0]["sebelum"].startswith("galat"):
+                    raise RuntimeError(f"usulan otomatis salah: {mine}")
+                db.session.delete(m)
+                try:
+                    db.session.commit()
+                    raise RuntimeError("hapus metrik resmi harus ditolak")
+                except R.DilarangResmi:
+                    db.session.rollback()
+                m = db.session.get(SqlMetric, mid)
+                R.setujui(mine[0]["id"], "admin")
+                m = db.session.get(SqlMetric, mid)
+                r = R.resmi_dari(mid)
+                if m.expression != "SUM(total) * 2" or r["versi"] != 2 or [v["versi"] for v in R.riwayat(mid)] != [2, 1]:
+                    raise RuntimeError(f"persetujuan tidak menaikkan versi: {r} {m.expression}")
+                if any(x["id"] == mine[0]["id"] for x in R.daftar_usulan("menunggu")):
+                    raise RuntimeError("usulan yang disetujui masih menunggu")
+                u2 = R.usul(m, "SUM(total) * 3", "admin")
+                if R.boleh_putuskan({"oleh": admin.username}, {"pemilik": "orang-lain"}, admin, True) is not False:
+                    raise RuntimeError("Admin tidak boleh menyetujui usulannya sendiri bila pemilik orang lain")
+                R.tolak(u2, "admin", "uji")
+                if m.expression != "SUM(total) * 2" or [x for x in R.daftar_usulan("menunggu") if x["id"] == u2]:
+                    raise RuntimeError("penolakan harus membiarkan rumus dan menutup usulan")
+                if not any(x["metrik_id"] == mid and x["dipakai"] == 0 for x in R.daftar_metrik()):
+                    raise RuntimeError("daftar metrik resmi tidak memuat metrik uji")
+                R.tandai_dataset(t.id, "admin", "uji")
+                if t.id not in R.dataset_resmi():
+                    raise RuntimeError("dataset tidak ditandai resmi")
+                import sps_katalog
+                if not any(d["resmi"] for d in sps_katalog.daftar() if d["id"] == t.id):
+                    raise RuntimeError("Katalog tidak menampilkan tanda resmi")
+        finally:
+            R.cabut_dataset(t.id, "uji")
+            R.cabut_metrik(mid, "uji")
+            db.session.rollback()
+            with R._mesin().begin() as c:
+                c.execute(R.USULAN.delete().where(R.USULAN.c.metrik_id == mid))
+                c.execute(R.VERSI.delete().where(R.VERSI.c.metrik_id == mid))
+            x = db.session.get(SqlMetric, mid)
+            if x is not None:
+                db.session.delete(x)
+                db.session.commit()
+        return "ubah/hapus langsung ditolak, usulan dengan angka, setuju v2, tolak, dataset resmi tampil di Katalog"
+
+    @uji("Keamanan", "Kolom pribadi: admin melihat asli, peran lain samaran dihitung di database; peran yang diizinkan melihat asli; cache terpisah (K09)")
+    def _():
+        import sps_samar as SM
+        t = ds.get("latihan_penjualan")
+        if t is None:
+            return "dilewati: dataset latihan belum ada"
+        kolom = "nm_cabang"
+        nm = secrets.token_hex(3)
+        pengguna = sm.add_user(f"uji-samar-{nm}", "Uji", "Samar", f"uji-samar-{nm}@contoh.id", [sm.find_role("Pengguna")],
+                               password=secrets.token_urlsafe(12) + "Aa1!")
+        peran_lihat = sm.find_role("Analis") or sm.add_role("Analis")
+        istimewa = sm.add_user(f"uji-samar-i-{secrets.token_hex(3)}", "Uji", "Boleh", f"uji-samar-i-{secrets.token_hex(3)}@contoh.id",
+                               [sm.find_role("Pengguna"), peran_lihat], password=secrets.token_urlsafe(12) + "Aa1!")
+        qo = {"columns": [kolom], "metrics": [], "is_timeseries": False, "row_limit": 50, "granularity": None, "from_dttm": None,
+              "to_dttm": None, "filter": [], "extras": {}, "orderby": []}
+
+        def nilai(user):
+            with override_user(user):
+                df = t.query(dict(qo)).df
+                return sorted(set(df[kolom].astype(str))), sm.get_rls_cache_key(t), t.get_query_str(dict(qo))
+        try:
+            asli_admin, kunci_admin, _s = nilai(admin)
+            SM.tambah(t.id, kolom, "samar", ["Analis"], "uji")
+            adm, k_adm, _s1 = nilai(admin)
+            ora, k_ora, sql_ora = nilai(pengguna)
+            bol, k_bol, _s2 = nilai(istimewa)
+            if adm != asli_admin:
+                raise RuntimeError("admin harus tetap melihat nilai asli")
+            if not ora or any(not v.startswith("****") or len(v) != 8 for v in ora):
+                raise RuntimeError(f"pengguna biasa harus melihat samaran ****xxxx: {ora[:3]}")
+            if kolom + ")" in sql_ora.split("FROM")[0] and "****" not in sql_ora:
+                raise RuntimeError("SQL pengguna biasa memuat kolom asli")
+            if bol != asli_admin:
+                raise RuntimeError("peran yang diizinkan harus melihat asli")
+            if k_ora == k_adm or k_ora == kunci_admin:
+                raise RuntimeError(f"kunci cache harus berbeda untuk yang disamarkan: {k_ora} vs {k_adm}")
+            SM.tambah(t.id, kolom, "sembunyi", [], "uji")
+            if nilai(pengguna)[0] != [SM.TEKS_SEMBUNYI] or nilai(istimewa)[0] != [SM.TEKS_SEMBUNYI]:
+                raise RuntimeError("mode sembunyi harus berlaku untuk semua selain Admin")
+            if nilai(admin)[0] != asli_admin:
+                raise RuntimeError("admin tetap melihat asli pada mode sembunyi")
+        finally:
+            for r in SM.daftar():
+                if r["dataset_id"] == t.id and r["kolom"] == kolom:
+                    SM.hapus(r["id"], "uji")
+            for u in (pengguna, istimewa):
+                try:
+                    u.roles = []
+                    db.session.delete(u)
+                    db.session.commit()
+                except Exception:  # noqa: BLE001
+                    db.session.rollback()
+        if nilai(admin)[0] != asli_admin:
+            raise RuntimeError("setelah dicabut nilai harus kembali asli")
+        return f"{len(asli_admin)} nilai: admin asli, pengguna ****xxxx, peran diizinkan asli, sembunyi untuk semua selain Admin"
+
+    @uji("Keamanan", "Dataset baru mewarisi aturan baris tabel sumbernya (S18): dataset virtual dari tabel beraturan ikut tercakup")
+    def _():
+        import types
+
+        from superset.connectors.sqla.models import RowLevelSecurityFilter
+        sumber = ds.get("latihan_penjualan")
+        if sumber is None:
+            return "dilewati: dataset latihan belum ada"
+        aturan = RowLevelSecurityFilter(name=f"uji-warisan-{secrets.token_hex(3)}", filter_type="Regular", clause="1 = 1",
+                                        roles=[sm.find_role("Pengguna")], tables=[sumber])
+        db.session.add(aturan)
+        db.session.commit()
+        virtual = tidak_terkait = None
+        try:
+            virtual = SqlaTable(table_name=f"uji__warisan_{secrets.token_hex(3)}", database_id=sumber.database_id,
+                                sql=f"SELECT * FROM {sumber.table_name} WHERE 1 = 1")
+            tidak_terkait = SqlaTable(table_name=f"uji__lain_{secrets.token_hex(3)}", database_id=sumber.database_id,
+                                      sql="SELECT 1 AS satu")
+            db.session.add_all([virtual, tidak_terkait])
+            db.session.commit()
+            db.session.refresh(aturan)
+            if virtual not in aturan.tables:
+                raise RuntimeError("dataset virtual dari tabel beraturan tidak mewarisi aturan")
+            if tidak_terkait in aturan.tables:
+                raise RuntimeError("dataset tak terkait ikut tercakup aturan")
+        finally:
+            db.session.rollback()
+            for x in (virtual, tidak_terkait):
+                if x is not None and x.id:
+                    db.session.delete(db.session.get(SqlaTable, x.id))
+            db.session.commit()
+            db.session.delete(db.session.get(RowLevelSecurityFilter, aturan.id))
+            db.session.commit()
+        from sps_samar import warisan
+        if warisan.tabel_sumber(types.SimpleNamespace(sql="WITH a AS (SELECT * FROM x.t1) SELECT * FROM a JOIN t2 ON 1=1", schema=None, table_name="v")) \
+                != {("x", "t1"), (None, "t2")}:
+            raise RuntimeError("penguraian tabel sumber salah")
+        return "virtual mewarisi, tak terkait tidak, CTE dikenali"
+
+    @uji("Keamanan", "Jejak audit berantai HMAC (S17): utuh, baris diubah/dihapus/baris akhir dihapus terdeteksi, jangkar pembersihan")
+    def _():
+        import tempfile
+
+        import sps_audit as AU
+        from sqlalchemy import text as _t
+        for i in range(3):
+            AU.catat("keamanan", "Uji rantai", f"uji-rantai-{i}", {"i": i}, "uji")
+        awal = AU.periksa()
+        if not awal["ok"] or awal["diperiksa"] < 3:
+            raise RuntimeError(f"rantai nyata tidak utuh: {awal}")
+        semula = os.environ.get("SPS_AUDIT_SALINAN")
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["SPS_AUDIT_SALINAN"] = tmp
+            try:
+                AU.salin_kepala()
+                if AU.periksa()["salinan"] is not True:
+                    raise RuntimeError("salinan kepala yang baru dibuat harus cocok")
+                with AU._engine().connect() as c:
+                    tr = c.begin()                                   # semua perusakan di bawah dibatalkan (rollback) di akhir
+                    try:
+                        c.execute(_t("SELECT pg_advisory_xact_lock(:k)"), {"k": AU.KUNCI_KUNCI})      # penulis lain menunggu
+                        ids = [r[0] for r in c.execute(_t("select id from sps_audit where rantai is not null order by id desc limit 4"))]
+                        kepala, tengah = ids[0], ids[2]
+                        c.execute(_t("update sps_audit set objek='dipalsukan' where id=:i"), {"i": tengah})
+                        h = AU.periksa(c)
+                        if h["ok"] or not h["rusak"] or h["rusak"][0]["id"] != tengah:
+                            raise RuntimeError(f"baris diubah tidak terdeteksi: {h}")
+                        tr.rollback(); tr = c.begin()
+                        c.execute(_t("SELECT pg_advisory_xact_lock(:k)"), {"k": AU.KUNCI_KUNCI})
+                        c.execute(_t("delete from sps_audit where id=:i"), {"i": tengah})
+                        h = AU.periksa(c)
+                        if h["ok"] or not h["rusak"]:
+                            raise RuntimeError(f"baris dihapus tidak terdeteksi: {h}")
+                        tr.rollback(); tr = c.begin()
+                        c.execute(_t("SELECT pg_advisory_xact_lock(:k)"), {"k": AU.KUNCI_KUNCI})
+                        c.execute(_t("delete from sps_audit where id > :i"), {"i": kepala - 1})
+                        h = AU.periksa(c)
+                        if h["ok"] or h["salinan"] is not False:
+                            raise RuntimeError(f"baris akhir dihapus harus lolos hanya lewat salinan: {h}")
+                    finally:
+                        tr.rollback()
+                if not AU.periksa()["ok"]:
+                    raise RuntimeError("rantai nyata rusak setelah uji (rollback gagal?)")
+            finally:
+                if semula is None:
+                    os.environ.pop("SPS_AUDIT_SALINAN", None)
+                else:
+                    os.environ["SPS_AUDIT_SALINAN"] = semula
+        if AU.hitung_rantai("", 1, {"waktu": "t", "oleh": "a", "alamat": "", "kelompok": "k", "aksi": "x", "objek": "", "rincian": None}) \
+                == AU.hitung_rantai("", 1, {"waktu": "t", "oleh": "b", "alamat": "", "kelompok": "k", "aksi": "x", "objek": "", "rincian": None}):
+            raise RuntimeError("hash tidak memuat pelaku")
+        return f"{awal['diperiksa']} baris berantai utuh; diubah, dihapus, dan akhir dihapus terdeteksi"
+
+    @uji("Keamanan", "Penguncian login per akun dan alamat (S20): alamat lain tidak terkunci, alamat dikenal lolos, perlambatan bertahap")
+    def _():
+        import sps_kunci as KU
+        maks, _menit = KU._aturan()
+        if maks <= 0:
+            return "dilewati: penguncian dimatikan di pengaturan"
+        nama = f"uji-kunci-{secrets.token_hex(3)}@contoh.id"
+        asli_alamat, asli_tunda = KU._alamat_ini, KU.TUNDA_MAKS_DETIK
+        sekarang = {"a": ""}
+        KU._alamat_ini = lambda: sekarang["a"]
+        KU.TUNDA_MAKS_DETIK = 0
+        try:
+            if [KU.tunda_detik(n) for n in (1, 2, 3, 4, 5, 9)] != [0.0] * 6:
+                raise RuntimeError("perlambatan salah saat batas 0")
+            KU.TUNDA_MAKS_DETIK = asli_tunda
+            if [KU.tunda_detik(n) for n in (1, 2, 3, 4, 5, 9)] != [0.0, 0.0, 1.0, 2.0, 4.0, 4.0]:
+                raise RuntimeError("perlambatan bertahap salah")
+            KU.TUNDA_MAKS_DETIK = 0
+            sekarang["a"] = "10.9.9.1"
+            KU.gagal(nama, "uji")
+            for _i in range(maks - 1):
+                KU.gagal(nama, "uji")
+            if KU.terkunci_sampai(nama, "10.9.9.1") is None:
+                raise RuntimeError("alamat penyerang harus terkunci")
+            if KU.terkunci_sampai(nama, "10.9.9.2") is not None:
+                raise RuntimeError("alamat lain tidak boleh ikut terkunci oleh serangan dari jauh (S20)")
+            sekarang["a"] = "10.9.9.3"
+            KU.berhasil(nama)                                   # komputer biasa pemilik akun
+            if not KU.dikenal(nama, "10.9.9.3") or KU.dikenal(nama, "10.9.9.1"):
+                raise RuntimeError("alamat dikenal salah")
+            for k in range(KU.KALI_DARI_BANYAK_ALAMAT * maks):  # serangan dari banyak alamat
+                sekarang["a"] = f"10.8.{k // (maks - 1)}.{k % (maks - 1)}"
+                KU.gagal(nama, "uji")
+            if KU.terkunci_sampai(nama, "10.7.7.7") is None:
+                raise RuntimeError("serangan dari banyak alamat harus mengunci alamat yang belum dikenal")
+            if KU.terkunci_sampai(nama, "10.9.9.3") is not None:
+                raise RuntimeError("pemilik akun dari komputer biasa tetap harus bisa masuk")
+            if not any(x["username"] == nama for x in KU.daftar_terkunci()):
+                raise RuntimeError("daftar terkunci tidak memuat akun")
+            KU.buka(nama, "uji")
+            if KU.terkunci_sampai(nama, "10.7.7.7") is not None or KU.terkunci_sampai(nama, "10.9.9.1") is not None:
+                raise RuntimeError("buka kunci tidak membersihkan")
+        finally:
+            KU._alamat_ini, KU.TUNDA_MAKS_DETIK = asli_alamat, asli_tunda
+            KU.buka(nama, "uji")
+            with KU._engine().begin() as c:
+                c.execute(KU.DIKENAL.delete().where(KU.DIKENAL.c.username == KU._kunci(nama)))
+        return "terkunci hanya dari alamat penyerang; alamat dikenal lolos; perlambatan 1/2/4 dtk"
+
     @uji("Keamanan", "Dua langkah (TOTP): vektor RFC 6238, jendela waktu, kode cadangan sekali pakai, rahasia terenkripsi, reset")
     def _():
         import sps_dua_langkah as DL

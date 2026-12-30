@@ -94,8 +94,11 @@ def ddl(tabel: str, tipe: dict[str, str], urut: list[str]) -> str:
             "SETTINGS allow_nullable_key = 1")
 
 
-def isi_penuh(klien, db: str, tabel: str, potongan: Iterable[pd.DataFrame], urut: list[str]) -> tuple[int, dict]:
-    """Muat ke tabel sementara lalu TUKAR atomik, sehingga dashboard tak pernah melihat data setengah jadi."""
+def isi_penuh(klien, db: str, tabel: str, potongan: Iterable[pd.DataFrame], urut: list[str], mutu=None) -> tuple[int, dict]:
+    """Muat ke tabel sementara lalu TUKAR atomik, sehingga dashboard tak pernah melihat data setengah jadi.
+
+    `mutu(klien, db, nama_sementara) -> jumlah_keluar` (opsional) memeriksa tabel sementara sebelum ditukar: baris yang melanggar
+    dipindahkan ke karantina; bila melebihi batas ia melempar galat sehingga hasil lama tetap utuh. Baris yang dikembalikan = keluar."""
     target, sementara = f"{db}.{kutip(tabel)}", f"{db}.{kutip(tabel + '__baru')}"
     klien.perintah(f"DROP TABLE IF EXISTS {sementara}")
     tipe, baris = None, 0
@@ -107,6 +110,8 @@ def isi_penuh(klien, db: str, tabel: str, potongan: Iterable[pd.DataFrame], urut
             if len(df):
                 klien.sisip_df(sementara.replace("`", ""), sesuaikan(df, tipe))
                 baris += len(df)
+        if tipe is not None and mutu is not None:
+            baris = mutu(klien, db, tabel + "__baru")
     except Exception:
         klien.perintah(f"DROP TABLE IF EXISTS {sementara}")       # gagal/melebihi batas: data lama tetap utuh
         raise

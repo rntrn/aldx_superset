@@ -211,6 +211,13 @@ dengan tombol **Segarkan** (isinya disalin lagi dari sumber).
 
 ---
 
+### 4.y Kolom pribadi dan aturan baris
+
+Halaman **Akses** (`/akses/`) menjadi pintu tunggal: dataset berkolom wilayah/pribadi yang belum punya aturan baris tampil merah.
+Kolom pribadi (NPWP, NIK, gaji, ...) dapat **disamarkan** per peran di bagian *Kolom pribadi* pada halaman itu: Admin dan peran yang
+disebut melihat nilai asli, yang lain melihat `****1234` atau `(disembunyikan)`. Dataset baru dari tabel yang sudah beraturan baris
+otomatis mewarisi aturan itu. Batas: SQL Lab membaca tabel langsung, jadi jangan beri SQL Lab kepada peran yang hanya boleh melihat samaran.
+
 ### 4.x Verifikasi dua langkah untuk Admin
 
 Pusat Kendali › Pengaturan › Keamanan › **Verifikasi dua langkah untuk Admin** (bawaan mati). Setelah menyala, Admin dan Superadmin
