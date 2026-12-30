@@ -1847,6 +1847,82 @@ def jalankan_semua() -> None:
             raise RuntimeError("terbuka untuk non-Admin")
         return r["kalimat"]
 
+    @uji("Keamanan", "Antrean tugas di Redis terpisah: tanpa pembuangan kunci dan disimpan ke disk (S09)")
+    def _():
+        import redis as redis_lib
+
+        from sps_server import lingkungan
+        a, c = lingkungan.antrean(), lingkungan.redis()
+        if (a.host, a.port) == (c.host, c.port):
+            return "dilewati: ANTREAN_HOST belum diatur (jalankan scripts\\terapkan-server.ps1 untuk menyalakan Redis antrean)"
+        ka, kc = redis_lib.Redis.from_url(a.url(0), socket_timeout=3), redis_lib.Redis.from_url(c.url(0), socket_timeout=3)
+        pa, pc = ka.config_get("maxmemory-policy")["maxmemory-policy"], kc.config_get("maxmemory-policy")["maxmemory-policy"]
+        if pa != "noeviction" or pc != "allkeys-lru":
+            raise RuntimeError(f"kebijakan memori: antrean={pa}, cache={pc}")
+        if ka.config_get("appendonly")["appendonly"] != "yes":
+            raise RuntimeError("antrean tidak disimpan ke disk")
+        kunci = f"uji_antrean_{secrets.token_hex(3)}"
+        try:
+            ka.rpush(kunci, *[f"tugas{i}" for i in range(1000)])
+            if ka.llen(kunci) != 1000 or kc.exists(kunci):
+                raise RuntimeError("1000 tugas tidak utuh di antrean, atau bocor ke Redis cache")
+        finally:
+            ka.delete(kunci)
+        from superset import app as _app
+        if _app.config["CELERY_CONFIG"].broker_url != a.url(0):
+            raise RuntimeError("Celery tidak memakai Redis antrean")
+        return "antrean noeviction + appendonly; cache allkeys-lru; Celery memakai antrean"
+
+    @uji("Keamanan", "AI: pindah ke model cloud tanpa izin data tidak membawa angka dari jawaban sebelumnya (S12)")
+    def _():
+        from sps_ai import agen
+        riwayat = [{"role": "user", "content": "Berapa omzet Jakarta bulan lalu?"},
+                   {"role": "assistant", "content": "Omzet Jakarta bulan lalu Rp 1.250.000.000, naik 12,5%."},
+                   {"role": "user", "content": "Bandingkan dengan Bandung"},
+                   {"role": "assistant", "content": "Saya akan membandingkannya, sebentar."}]
+        cloud = agen._riwayat_bersih(riwayat, boleh_data=False)
+        teks = " ".join(p["content"] for p in cloud if p["role"] == "assistant")
+        if "1.250" in teks or "12,5" in teks or agen.JAWABAN_DITAHAN not in teks:
+            raise RuntimeError(f"angka ikut terkirim: {teks}")
+        if cloud[0]["content"] != riwayat[0]["content"] or "membandingkannya" not in teks or len(cloud) != 4:
+            raise RuntimeError("pesan tanpa angka atau kalimat pengguna ikut berubah")
+        lokal = agen._riwayat_bersih(riwayat, boleh_data=True)
+        if lokal != [{"role": p["role"], "content": p["content"]} for p in riwayat]:
+            raise RuntimeError("model yang boleh menerima data tidak boleh diubah")
+        return "jawaban berangka ditahan untuk model cloud; model lokal utuh"
+
+    @uji("Keamanan", "Koneksi sumber data: satu pilihan TLS memeriksa sertifikat pada PostgreSQL, MySQL, SQL Server, Oracle, Redshift (S11)")
+    def _():
+        from sps_koneksi import katalog
+        dasar = {"host": "db.contoh.id", "port": "1", "database": "d", "user": "u", "password": "p", "service": "S"}
+        harus = {"postgresql": "sslmode=verify-full", "mysql": "ssl_verify_identity=true", "mssql": "encryption=require",
+                 "oracle": "ssl_server_dn_match=true", "redshift": "sslmode=verify-full"}
+        for jid, potongan in harus.items():
+            j = katalog.PETA[jid]
+            ssl = next((i for i in j.isian if i.kunci == "ssl"), None)
+            if ssl is None or ssl.bawaan != "1":
+                raise RuntimeError(f"{jid}: pilihan TLS tidak ada atau tidak menyala bawaannya")
+            nyala, mati = j.uri({**dasar, "ssl": True}), j.uri({**dasar, "ssl": False})
+            if potongan not in nyala or potongan in mati:
+                raise RuntimeError(f"{jid}: {nyala} / {mati}")
+        if "prefer" in katalog.PETA["redshift"].uri({**dasar, "ssl": True}):
+            raise RuntimeError("Redshift masih memakai prefer")
+        ca = katalog.PETA["postgresql"].uri({**dasar, "ssl": True, "ssl_ca": "/etc/kantor/ca.pem"})
+        if "sslrootcert=%2Fetc%2Fkantor%2Fca.pem" not in ca:
+            raise RuntimeError(f"CA sendiri tidak dipakai: {ca}")
+        # Sambungan nyata: server tanpa TLS (metadb lokal) harus DITOLAK saat TLS diwajibkan, sebelum sandi dikirim.
+        import sqlalchemy as sa
+        from sps_server import lingkungan
+        uri = katalog.PETA["postgresql"].uri({"host": os.environ.get("METADB_HOST", "metadb"), "port": "5432",
+                                              "database": "x", "user": "uji", "password": "uji", "ssl": True})
+        try:
+            with sa.create_engine(uri, connect_args={"connect_timeout": 5}).connect():
+                raise RuntimeError("server tanpa TLS diterima padahal TLS diwajibkan")
+        except sa.exc.OperationalError as exc:
+            if "SSL" not in str(exc) and "ssl" not in str(exc):
+                raise RuntimeError(f"ditolak karena alasan lain: {str(exc)[:160]}") from exc
+        return "5 jenis memeriksa sertifikat; server tanpa TLS ditolak"
+
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():
         e = ekstrak.daftar()

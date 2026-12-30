@@ -86,6 +86,15 @@ class Redis:
         return f"redis://{auth}{self.host}:{self.port}/{db}"
 
 
+def antrean() -> Redis:
+    """Redis untuk ANTREAN tugas (noeviction, disimpan ke disk). Tanpa ANTREAN_HOST (pemasangan lama) = Redis cache,
+    jadi perilaku lama tetap jalan sampai diperbarui."""
+    host = os.environ.get("ANTREAN_HOST", "").strip()
+    if not host:
+        return redis()
+    return Redis(host=host, port=int(os.environ.get("ANTREAN_PORT", "6379")), password=os.environ.get("REDIS_PASSWORD", ""))
+
+
 def redis() -> Redis:
     return Redis(host=os.environ.get("REDIS_HOST", "").strip(),
                  port=int(os.environ.get("REDIS_PORT", "6379")),

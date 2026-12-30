@@ -53,6 +53,9 @@ x-superset-env: &superset-env
   SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
   PYTHONPATH: /app/pythonpath
   REDIS_HOST: redis
+  # Antrean tugas punya Redis sendiri (tanpa pembuangan kunci), terpisah dari cache.
+  ANTREAN_HOST: antrean
+  ANTREAN_PORT: "6379"
   # Di node utama metadata & engine selalu container lokal (nilai .env untuk node tambahan).
   METADB_HOST: metadb
   METADB_PORT: "5432"
@@ -72,6 +75,29 @@ services:
     ports:
       # Bawaan hanya komputer ini. Mode multi-node: CLUSTER_BIND=0.0.0.0 (lihat docs/11).
       - "${CLUSTER_BIND:-127.0.0.1}:6379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: unless-stopped
+    logging: *log
+
+  antrean:
+    # Redis KHUSUS antrean tugas (ekstrak, laporan, ML). Cache penuh di `redis` tidak boleh menghilangkan tugas:
+    # di sini kunci tidak pernah dibuang (noeviction) dan antrean disimpan ke disk (appendonly).
+    image: redis:${REDIS_VERSI:-7.4}-alpine
+    container_name: sps_antrean
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}",
+              "--maxmemory", "${ANTREAN_MEM_MB:-256}mb", "--maxmemory-policy", "noeviction",
+              "--appendonly", "yes", "--appendfsync", "everysec", "--save", ""]
+    mem_limit: ${ANTREAN_MEM_LIMIT:-384m}
+    volumes:
+      - sps_antrean:/data
+    ports:
+      # Bawaan hanya komputer ini. Mode multi-node: CLUSTER_BIND=0.0.0.0 (lihat docs/11).
+      - "${CLUSTER_BIND:-127.0.0.1}:6380:6379"
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep -q PONG"]
       interval: 10s
@@ -180,6 +206,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      antrean:
+        condition: service_healthy
       metadb:
         condition: service_healthy
       engine:
@@ -209,6 +237,8 @@ services:
     mem_limit: ${WORKER_MEM:-2g}
     depends_on:
       redis:
+        condition: service_healthy
+      antrean:
         condition: service_healthy
       metadb:
         condition: service_healthy
@@ -259,6 +289,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      antrean:
+        condition: service_healthy
       metadb:
         condition: service_healthy
       engine:
@@ -280,6 +312,9 @@ services:
     logging: *log
 
 volumes:
+  # Antrean tugas (Redis kedua, disimpan ke disk).
+  sps_antrean:
+    name: sps_antrean
   # Antrean skrip Lab ML.
   sps_ml_kerja:
     name: sps_ml_kerja

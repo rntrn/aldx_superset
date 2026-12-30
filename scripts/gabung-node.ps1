@@ -8,7 +8,7 @@
       - Folder D:\superset disalin dari node utama, TERMASUK .env
         (SUPERSET_SECRET_KEY & semua password harus sama dengan node utama)
       - Di node utama: CLUSTER_BIND=0.0.0.0, firewall membuka port 5433 (metadb),
-        8124 (engine) & 6379 (Redis)
+        8124 (engine), 6379 (Redis) & 6380 (Redis antrean)
         (lihat docs\11-pusat-kendali-server.md bagian "Menambah node")
 
     Langkah skrip:
@@ -41,13 +41,15 @@ Set-EnvValue "METADB_PORT" $portMetadb
 Set-EnvValue "ENGINE_HOST" $Utama
 Set-EnvValue "ENGINE_PORT" $portEngine
 Set-EnvValue "REDIS_HOST" $Utama
+Set-EnvValue "ANTREAN_HOST" $Utama
+Set-EnvValue "ANTREAN_PORT" "6380"
 Set-EnvValue "NODE_NAMA" $env:COMPUTERNAME
 Set-EnvValue "NODE_ALAMAT" "${ipSaya}:8088"
 Write-Host "Node ini: $env:COMPUTERNAME ($ipSaya) -> node utama $Utama" -ForegroundColor Green
 
 # --- 2. Koneksi ke node utama ------------------------------------------------------------
 foreach ($p in @(@{Port = [int]$portMetadb; Nama = "metadb"}, @{Port = [int]$portEngine; Nama = "engine"},
-                 @{Port = 6379; Nama = "Redis"})) {
+                 @{Port = 6379; Nama = "Redis"}, @{Port = 6380; Nama = "Redis antrean"})) {
     $ok = (Test-NetConnection $Utama -Port $p.Port -WarningAction SilentlyContinue).TcpTestSucceeded
     if (-not $ok) {
         throw "$($p.Nama) node utama ($Utama`:$($p.Port)) tidak terjangkau. Buka firewall di node utama (docs\11)."

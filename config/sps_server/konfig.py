@@ -128,8 +128,8 @@ def _backgrounder(ns: dict[str, Any], atur: dict[str, Any], r: lingkungan.Redis)
                        "since": "7 days ago"}}
 
     class CeleryConfig:  # pylint: disable=too-few-public-methods
-        broker_url = r.url(DB_REDIS["broker"])
-        result_backend = r.url(DB_REDIS["broker"])
+        broker_url = lingkungan.antrean().url(DB_REDIS["broker"])        # Redis antrean: kunci tidak pernah dibuang
+        result_backend = lingkungan.antrean().url(DB_REDIS["broker"])
         # superset.tasks.async_queries TIDAK didaftarkan di sini: modul itu dimuat Superset
         # sendiri (butuh app context) saat fitur chart async aktif.
         imports = ("superset.sql_lab", "superset.sql.execution.celery_task", "superset.tasks.scheduler",

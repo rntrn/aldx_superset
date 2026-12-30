@@ -90,18 +90,50 @@ def _ssl(n: dict, kunci: str = "sslmode", nilai: str = "require") -> str:
     return f"?{kunci}={nilai}" if n.get("ssl") else ""
 
 
-SSL = Isian("ssl", "Wajib SSL/TLS", jenis="ya_tidak", wajib=False)
+# Satu pilihan TLS untuk semua jenis, tercentang bawaannya: sambungan dienkripsi DAN sertifikat server diperiksa
+# (nama server cocok, ditandatangani CA tepercaya). Database di jaringan sendiri tanpa TLS: hilangkan centangnya.
+SSL = Isian("ssl", "Sambungan terenkripsi (TLS), sertifikat server diperiksa", "1", "ya_tidak", wajib=False,
+            bantu="Bawaan menyala. Matikan hanya untuk database di jaringan tertutup yang memang tanpa TLS.")
+CA = Isian("ssl_ca", "Berkas sertifikat CA (opsional)", wajib=False,
+           bantu="Path berkas .crt/.pem di server ALDx bila database memakai CA kantor. Kosong = CA umum sistem.")
+CA_SISTEM = "/etc/ssl/certs/ca-certificates.crt"
+
+
+def _ca(n: dict) -> str:
+    return str(n.get("ssl_ca") or "").strip() or CA_SISTEM
+
+
+def _pg(n: dict) -> str:
+    if not n.get("ssl"):
+        return ""
+    return f"?sslmode=verify-full&sslrootcert={quote_plus(_ca(n))}"
+
+
+def _mysql(n: dict) -> str:
+    akhir = "?charset=utf8mb4"
+    if n.get("ssl"):
+        akhir += f"&ssl_ca={quote_plus(_ca(n))}&ssl_verify_cert=true&ssl_verify_identity=true"
+    return akhir
+
+
+def _oracle(n: dict) -> str:
+    uri = f"oracle://{_auth(n)}@{q(n, 'host')}:{q(n, 'port')}/?service_name={q(n, 'service')}"
+    if n.get("ssl"):
+        uri += "&protocol=tcps&ssl_server_dn_match=true"
+    return uri
 
 KATALOG: tuple[Jenis, ...] = (
-    Jenis("postgresql", "PostgreSQL", "database", "psycopg2", (*_host("5432"), DATABASE, USER, PASSWORD, SSL),
-          lambda n: _dasar("postgresql+psycopg2", n, _ssl(n)), "Juga untuk Supabase, Neon, Amazon RDS/Aurora PostgreSQL."),
-    Jenis("mysql", "MySQL / MariaDB", "database", "pymysql", (*_host("3306"), DATABASE, USER, PASSWORD),
-          lambda n: _dasar("mysql+pymysql", n, "?charset=utf8mb4"), "Juga untuk XAMPP, Amazon RDS MySQL, TiDB."),
-    Jenis("mssql", "SQL Server / Azure SQL / Synapse", "database", "pymssql", (*_host("1433"), DATABASE, USER, PASSWORD),
-          lambda n: _dasar("mssql+pymssql", n), "Login SQL Server (bukan Windows authentication)."),
+    Jenis("postgresql", "PostgreSQL", "database", "psycopg2", (*_host("5432"), DATABASE, USER, PASSWORD, SSL, CA),
+          lambda n: _dasar("postgresql+psycopg2", n, _pg(n)), "Juga untuk Supabase, Neon, Amazon RDS/Aurora PostgreSQL."),
+    Jenis("mysql", "MySQL / MariaDB", "database", "pymysql", (*_host("3306"), DATABASE, USER, PASSWORD, SSL, CA),
+          lambda n: _dasar("mysql+pymysql", n, _mysql(n)), "Juga untuk XAMPP, Amazon RDS MySQL, TiDB."),
+    Jenis("mssql", "SQL Server / Azure SQL / Synapse", "database", "pymssql", (*_host("1433"), DATABASE, USER, PASSWORD, SSL),
+          lambda n: _dasar("mssql+pymssql", n, "?encryption=require" if n.get("ssl") else ""),
+          "Login SQL Server (bukan Windows authentication). TLS memakai FreeTDS: sambungan dienkripsi; "
+          "pemeriksaan sertifikat mengikuti pengaturan FreeTDS server."),
     Jenis("oracle", "Oracle", "database", "oracledb",
-          (*_host("1521"), Isian("service", "Service name", bantu="mis. ORCLPDB1"), USER, PASSWORD),
-          lambda n: f"oracle://{_auth(n)}@{q(n, 'host')}:{q(n, 'port')}/?service_name={q(n, 'service')}",
+          (*_host("1521"), Isian("service", "Service name", bantu="mis. ORCLPDB1"), USER, PASSWORD, SSL),
+          _oracle,
           "Oracle 11g ke atas (mode thin, tanpa Oracle Client). Pakai service name, bukan SID."),
     Jenis("clickhouse", "ClickHouse", "database", "clickhouse_connect",
           (*_host("8123"), DATABASE, USER, PASSWORD, Isian("ssl", "HTTPS", jenis="ya_tidak", wajib=False)),
@@ -118,8 +150,9 @@ KATALOG: tuple[Jenis, ...] = (
                  bantu="Tempel isi berkas .json service account. Disimpan terenkripsi.")),
           lambda n: f"bigquery://{q(n, 'project')}",
           rahasia_extra=lambda n: {"credentials_info": json.loads(n["kredensial"])}),
-    Jenis("redshift", "Amazon Redshift", "gudang", "sqlalchemy_redshift", (*_host("5439"), DATABASE, USER, PASSWORD),
-          lambda n: _dasar("redshift+psycopg2", n, "?sslmode=prefer"), "Endpoint cluster, port 5439."),
+    Jenis("redshift", "Amazon Redshift", "gudang", "sqlalchemy_redshift", (*_host("5439"), DATABASE, USER, PASSWORD, SSL, CA),
+          lambda n: _dasar("redshift+psycopg2", n, _pg(n)),
+          "Endpoint cluster, port 5439. Redshift memakai CA Amazon: isi berkas CA bila pemeriksaan sertifikat gagal."),
     Jenis("databricks", "Databricks SQL", "gudang", "databricks.sqlalchemy",
           (Isian("host", "Server hostname", bantu="mis. adb-123.azuredatabricks.net"),
            Isian("http_path", "HTTP path", bantu="SQL Warehouse > Connection details"),

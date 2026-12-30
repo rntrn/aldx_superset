@@ -10,6 +10,23 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.80 · Tahap 1: antrean terpisah, TLS ke sumber data, privasi AI
+
+**Keamanan dan keandalan**
+- **Redis antrean terpisah** (`sps_antrean`): tugas ekstrak, laporan, dan ML tidak lagi ikut terbuang bila cache penuh.
+  Cache tetap membuang kunci lama (allkeys-lru); antrean tidak pernah (noeviction) dan disimpan ke disk. Node tambahan
+  memakai port 6380 milik node utama (`gabung-node.ps1` mengisinya).
+- **TLS ke sumber data**: formulir koneksi PostgreSQL, MySQL, SQL Server, Oracle, dan Redshift punya satu pilihan
+  "Sambungan terenkripsi (TLS), sertifikat server diperiksa", menyala bawaannya, dengan berkas CA opsional. Redshift
+  tidak lagi memakai `prefer`. Koneksi yang sudah tersimpan tidak berubah.
+- **Privasi AI saat pindah model**: percakapan yang dilanjutkan ke model cloud tanpa izin data tidak membawa angka dari
+  jawaban sebelumnya; jawaban berangka diganti keterangan.
+
+**Perlu dilakukan setelah memperbarui**
+- Jalankan `scripts\terapkan-server.ps1` agar container `sps_antrean` menyala.
+
+---
+
 ## 2026.12.19.79 · Halaman Kesiapan produksi
 
 **Baru**

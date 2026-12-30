@@ -391,11 +391,21 @@ def rapikan_argumen(a: dict) -> dict:
     return a
 
 
-def _riwayat_bersih(riwayat: list[dict]) -> list[dict]:
+ANGKA = re.compile(r"\d")
+JAWABAN_DITAHAN = "(Jawaban sebelumnya memuat angka data dan tidak diteruskan ke model ini karena model ini tidak boleh menerima data.)"
+
+
+def _riwayat_bersih(riwayat: list[dict], boleh_data: bool = True) -> list[dict]:
+    """Riwayat percakapan untuk model. Bila model tujuan TIDAK boleh menerima data (cloud tanpa kirim_data), jawaban
+    asisten yang memuat angka tidak ikut: pindah dari model lokal ke cloud di tengah percakapan tidak membocorkan
+    angka dari jawaban sebelumnya (S12). Kalimat pengguna sendiri tetap diteruskan."""
     hasil = []
     for p in riwayat[-20:]:
         if p.get("role") in ("user", "assistant") and isinstance(p.get("content"), str):
-            hasil.append({"role": p["role"], "content": p["content"][:4000]})
+            isi = p["content"][:4000]
+            if not boleh_data and p["role"] == "assistant" and ANGKA.search(isi):
+                isi = JAWABAN_DITAHAN
+            hasil.append({"role": p["role"], "content": isi})
     return hasil
 
 
@@ -468,7 +478,7 @@ def jawab(riwayat: list[dict], model: ModelAI, atur: Pengaturan, username: str, 
     mulai, dipakai = time.time(), []
     peristiwa = _Peristiwa(kemajuan)
     peta = any(n in peran.alat for n in ("cari_dataset", "cari_dashboard", "info_dashboard"))
-    pesan = [{"role": "system", "content": _sistem(peran, konteks, bahasa, model, peta)}] + _riwayat_bersih(riwayat)
+    pesan = [{"role": "system", "content": _sistem(peran, konteks, bahasa, model, peta)}] + _riwayat_bersih(riwayat, bool(model and model.kirim_data))
     pertanyaan = next((p["content"] for p in reversed(pesan) if p["role"] == "user"), "")
     # Kalimat pengguna ikut ke alat: penyusun rencana menebak kolom dari kalimat bila model kecil lupa mengisinya.
     konteks_alat = {**(konteks or {}), "pertanyaan": pertanyaan}
