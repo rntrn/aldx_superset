@@ -26,6 +26,8 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
   kunci `server\kunci-cadangan.key` yang dibuat otomatis dan tidak ikut disalin ke NAS. Pulih dan uji pulih membuka `.enc`
   sendiri. Cadangan polos lama tetap bisa dipulihkan.
 
+- **Alur klasik dibuka di kanvas** (D09): tombol "Buka di kanvas" di Persiapan data mengubah langkah klasik menjadi graf dengan
+  urutan yang sama. Menu lama belum dihapus; penggabungan menu menunggu pengamatan pemakaian empat minggu dari Jejak audit.
 - **Pencocokan jumlah baris** (D06): setiap ekstrak yang berhasil membandingkan jumlah baris sumber dengan ekstrak; halaman
   Ekstrak menunjukkan "cocok" atau "beda N baris", dan label data di bilah atas dashboard menjadi "Data: … · jumlah cocok/beda"
   serta menguning bila beda atau lewat jadwal (V12).

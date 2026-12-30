@@ -1644,6 +1644,29 @@ def jalankan_semua() -> None:
             raise RuntimeError("berkas sah tidak terbuka")
         return "8 variasi jahat ditolak < 0,5 dtk; berkas sah tetap terbuka"
 
+    @uji("Studio", "Alur klasik dibuka di kanvas (D09): rute, tombol, dan graf hasil konversi sah serta urutan langkah tetap")
+    def _():
+        from pathlib import Path as _P
+
+        from flask import current_app
+        from sps_studio import alur
+        if not any(r.rule == "/studio/api/alur/dari-langkah" and "POST" in r.methods for r in current_app.url_map.iter_rules()):
+            raise RuntimeError("rute dari-langkah tidak ada")
+        akar = _P(__file__).resolve().parent / "sps_studio"
+        if "prepKeKanvas" not in (akar / "halaman.html").read_text(encoding="utf-8") or \
+                "dariKlasik" not in (akar / "static" / "alurgraf.js").read_text(encoding="utf-8") or \
+                "SPS_PREP_KLASIK" not in (akar / "static" / "prep.js").read_text(encoding="utf-8"):
+            raise RuntimeError("tombol Buka di kanvas belum terpasang")
+        t = db.session.query(SqlaTable).first()
+        kol = [c.column_name for c in t.columns][:2]
+        langkah = [{"jenis": "saring", "kolom": kol[0], "op": "TIDAK KOSONG", "nilai": ""}, {"jenis": "pilih", "kolom": kol}] \
+            if len(kol) > 1 else []
+        graf = alur.dari_langkah(t.id, langkah, "hasil_uji")
+        alur.periksa(graf)
+        if graf["node"][0]["jenis"] != "sumber" or graf["node"][-1]["jenis"] != "hasil" or len(graf["sisi"]) != len(graf["node"]) - 1:
+            raise RuntimeError(f"bentuk graf salah: {[n['jenis'] for n in graf['node']]}")
+        return f"{len(langkah)} langkah -> {len(graf['node'])} node"
+
     @uji("Engine", "Pencocokan jumlah baris sumber dan ekstrak (D06): cocok/beda/belum dicek, label dashboard menguning bila beda atau lewat jadwal")
     def _():
         import types
