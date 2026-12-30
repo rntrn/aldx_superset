@@ -10,7 +10,12 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
-## 2026.12.19.82 · Kontrak sambungan untuk Alira (W26)
+## 2026.12.19.82 · Kontrak sambungan untuk Alira (W26) dan kalkulasi bertingkat (W20)
+
+- **Kalkulasi bertingkat** (setara LOD Tableau, V03): kunci `bertingkat` pada spesifikasi lembar Studio menghitung agregat per kelompok
+  yang tidak ikut filter lembar (atau ikut bila `ikut_filter`), mis. total per cabang di samping tiap baris cabang × saluran. Dihitung di
+  database dengan aturan baris berlaku; 24 soal diuji cocok dengan hitungan mandiri. Belum ada antarmukanya di kanvas dan parameter
+  dashboard (V05) belum dikerjakan.
 
 - **Kontrak sambungan** `docs/kontrak/sambungan-aldx.json` dipakai bersama ALDx, ALDs, ALDm, dan Alira; ada ujinya di sps_uji.
 - Aplikasi pendamping menyebut namanya saat meminta sambungan (`aplikasi`: ALDs, ALDm, atau Alira), tercatat di daftar dan audit (X1).

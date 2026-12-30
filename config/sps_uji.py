@@ -2883,6 +2883,53 @@ def jalankan_semua() -> None:
             return "PERINGATAN: non-Admin bisa melihat semua data: " + ", ".join(x["username"] for x in semua[:5])
         return "Pengguna bersih; tidak ada non-Admin dengan akses semua data"
 
+    @uji("Studio", "Kalkulasi bertingkat (V03, W20): 20 soal LOD cocok dengan hitungan mandiri; tidak ikut filter kecuali diminta")
+    def _():
+        with override_user(admin):
+            import itertools
+            import pandas as pd
+            from sps_ai import alat
+            from sps_studio import lembar as L
+            t = ds.get("latihan_penjualan")
+            assert t is not None, "dataset latihan belum ada"
+            kol = [c.column_name for c in t.columns if not c.expression]
+            mentah = pd.DataFrame(alat.jalankan_objek(t, [], kol, [], [], 10000)["baris"])
+            assert len(mentah) > 1000, f"data mentah terpotong: {len(mentah)}"
+            fungsi = {"SUM": "sum", "AVG": "mean", "MIN": "min", "MAX": "max"}
+            soal = []
+            for dim, agg, kel in itertools.product([["kd_cabang"], ["kd_cabang", "saluran"], ["provinsi", "kategori"]],
+                                                   ["SUM", "AVG", "MIN", "MAX"], ["induk", "kosong"]):
+                soal.append((dim, agg, dim[:1] if kel == "induk" else [], False))
+            soal += [(["kd_cabang", "saluran"], "SUM", ["kd_cabang"], True), (["kd_cabang", "saluran"], "COUNT", ["saluran"], False),
+                     (["saluran"], "SUM", [], True), (["provinsi"], "COUNT", ["provinsi"], True)]
+            salah = []
+            for no, (dim, agg, kel, ikut) in enumerate(soal[:24], 1):
+                spek = {"dataset_id": t.id, "tanda": "tabel", "kolom": [{"field": d, "peran": "dimensi"} for d in dim],
+                        "baris": [{"field": "jumlah_transaksi", "peran": "ukuran", "agg": "SUM"}],
+                        "filter": [{"field": "kategori", "op": "==", "nilai": "Elektronik"}], "batas": 10000,
+                        "bertingkat": [{"nama": "lod", "field": "__baris__" if agg == "COUNT" else "total", "agg": agg, "kelompok": kel, "ikut_filter": ikut}]}
+                _t, lem = L.dari_dict(spek)
+                hasil = L.jalankan(_t, lem)
+                dasar = mentah[mentah["kategori"] == "Elektronik"] if ikut else mentah
+                for r in hasil["baris"]:
+                    sel = dasar
+                    for k in kel:
+                        sel = sel[sel[k] == r[k]]
+                    harap = len(sel) if agg == "COUNT" else getattr(sel["total"], fungsi[agg])()
+                    if abs(float(r["lod"] or 0) - float(harap)) > max(1e-6 * abs(float(harap)), 1e-6):
+                        salah.append((no, dim, agg, kel, ikut, r["lod"], harap))
+                        break
+                assert "lod" in hasil["ukuran"] and "lod" in hasil["kolom"]
+            assert len(soal) >= 20 and not salah, f"soal salah: {salah[:3]}"
+            for buruk in ({"nama": "x", "field": "total", "kelompok": ["provinsi"]}, {"nama": "", "field": "total"}, {"nama": "x", "field": "total", "agg": "XX"}):
+                try:
+                    L.dari_dict({"dataset_id": t.id, "tanda": "tabel", "kolom": [{"field": "kd_cabang", "peran": "dimensi"}],
+                                 "baris": [{"field": "total", "peran": "ukuran"}], "bertingkat": [buruk]})
+                    raise RuntimeError(f"spesifikasi buruk diterima: {buruk}")
+                except alat.InputSalah:
+                    pass
+            return f"{len(soal)} soal cocok dengan hitungan mandiri"
+
     @uji("Keamanan", "Kontrak sambungan (X1-X6): Alira dikenal, jumlah sebenarnya, waktu diperbarui, bertahap, penanda terpotong")
     def _():
         import io

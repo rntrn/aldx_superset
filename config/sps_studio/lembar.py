@@ -101,6 +101,7 @@ class Lembar:
     skala_warna: bool = False         # tabel: latar sel makin pekat untuk nilai makin besar
     ambang: dict = field(default_factory=dict)   # angka/tabel: {"atas": x} hijau bila >= x, {"bawah": y} merah bila <= y
     simulasi: dict = field(default_factory=dict) # skenario what-if tersimpan: {"ukuran": label, "persen": 10}
+    bertingkat: list = field(default_factory=list)  # kalkulasi bertingkat (setara LOD), lihat sps_studio/bertingkat.py
 
     # --- Turunan --------------------------------------------------------------------
     @property
@@ -154,7 +155,7 @@ class Lembar:
                 "warna": pil(self.warna), "ukuran": pil(self.ukuran), "label": self.label,
                 "filter": self.filter, "urut": self.urut, "batas": self.batas, "analitik": self.analitik,
                 "kalkulasi": self.kalkulasi, "skala_warna": self.skala_warna, "ambang": self.ambang,
-                "simulasi": self.simulasi}
+                "simulasi": self.simulasi, "bertingkat": self.bertingkat}
 
 
 def _unik(pils: list[Pil]) -> list[Pil]:
@@ -205,6 +206,8 @@ def dari_dict(d: dict) -> tuple[Any, Lembar]:
         kalkulasi=str(d.get("kalkulasi") or "") if d.get("kalkulasi") in KALKULASI else "",
         skala_warna=bool(d.get("skala_warna")), ambang=_ambang(d.get("ambang")) if tanda in TANDA_AMBANG else {})
     pangkas(t, lembar)
+    from sps_studio import bertingkat
+    lembar.bertingkat = bertingkat.parse(t, d.get("bertingkat"), [p.field for p in lembar.dimensi], AGREGAT)
     lembar.simulasi = _simulasi(d.get("simulasi"), lembar)
     if lembar.simulasi:                 # analitik dihitung dari nilai asli: tidak dicampur dengan skenario
         lembar.analitik = {}
@@ -368,6 +371,11 @@ def jalankan(t, lembar: Lembar) -> dict:
         orderby = [[lembar.dimensi[0].field, False]]
     hasil = alat.jalankan_objek(t, metrics, [p.field for p in lembar.dimensi], _filter(t, lembar),
                                 orderby, lembar.batas)
+    tambahan: list[str] = []
+    if lembar.bertingkat:
+        from sps_studio import bertingkat
+        tambahan = bertingkat.terapkan(t, lembar.bertingkat, hasil["baris"], _filter(t, lembar))
+        hasil["kolom"] = list(hasil["kolom"]) + tambahan
     kalkulasi = _kalkulasi_aktif(t, lembar)
     catatan_persen = ""
     if kalkulasi:
@@ -396,7 +404,7 @@ def jalankan(t, lembar: Lembar) -> dict:
                               kalkulasi=kalkulasi, batas=lembar.batas)
     return {"analitik": analitik, "kolom": hasil["kolom"], "baris": hasil["baris"], "tren_mini": tren_mini(t, lembar, hasil),
             "wawasan": wawasan_,
-            "dimensi": [p.label for p in lembar.dimensi], "ukuran": [p.label for p in lembar.ukuran_semua],
+            "dimensi": [p.label for p in lembar.dimensi], "ukuran": [p.label for p in lembar.ukuran_semua] + tambahan,
             "dim_baris": [p.label for p in lembar.dim_baris], "diabaikan": lembar.diabaikan,
             "kalkulasi": kalkulasi, "catatan_persen": catatan_persen,
             "waktu": [p.label for p in lembar.dimensi if _kolom_waktu(t, p.field)],
