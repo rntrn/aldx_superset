@@ -10,6 +10,57 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.79 · Halaman Kesiapan produksi
+
+**Baru**
+- **Kelola › Kesiapan produksi** (khusus Admin), halaman pertama di Kelola. Satu kalimat menjawab "bolehkah server ini
+  dipakai untuk data asli?", diikuti butir yang diperiksa otomatis dari keadaan server: HTTPS, akun bersandi bawaan,
+  sandi sementara yang belum diganti, dataset per wilayah tanpa aturan baris, cadangan, kunci rahasia, batas login,
+  ekstrak yang gagal atau macet, dan layanan latar. Tiap butir yang belum beres menyebut akibat dan tautan perbaikan.
+  Tombol **Unduh laporan** menyimpan hasil pemeriksaan.
+
+---
+
+## 2026.12.19.78 · Peringatan sebelum mengirim dataset tanpa aturan baris
+
+**Keamanan**
+- Mengirim dashboard, chart, atau dataset yang datanya belum dicakup aturan baris (RLS) kini menampilkan peringatan:
+  berapa orang dan berapa baris yang akan terbaca. Pengirim memilih **Buat aturan**, **Batal**, atau **Tetap kirim**
+  dengan menulis alasan. Alasan dan nama dataset tercatat di jejak audit ("Kirim ... tanpa aturan baris").
+- Dataset baru tertutup bagi selain pemilik, Admin, dan role Penyusun Data sampai diberi hak (role Pengguna dan Analis
+  tidak memegang akses semua dataset). Kini dijaga oleh uji otomatis agar tidak berubah tanpa disadari.
+
+---
+
+## 2026.12.19.77 · Studio: "% dari total" kini dari seluruh data
+
+**Diperbaiki**
+- Pada chart Studio yang dibatasi (mis. 5 teratas), "% dari total" sebelumnya membagi dengan jumlah baris yang tampil,
+  sehingga cabang terbesar dari 20 cabang tampil 20,41% padahal sebenarnya 5,52%, dan lima cabang berjumlah 100%.
+  Kini pembaginya jumlah **seluruh data** (filter tetap berlaku; Top N tidak), dan layar menyebutkannya.
+
+**Baru**
+- Pilihan **% dari yang tampil** untuk perilaku lama, dan **% dari total (seluruh data)** sebagai bawaan.
+
+---
+
+## 2026.12.19.76 · HTTPS bawaan, sandi sementara acak, alamat IP audit yang benar
+
+**Keamanan**
+- Pemasangan baru memakai **HTTPS secara bawaan** (kotak Pakai HTTPS tercentang; `.env.example` berisi `SPS_HTTPS=1`).
+  Pemasangan yang sudah ada tidak diubah.
+- Akun tambahan dengan password dikosongkan tidak lagi memakai `P@ssw0rd`. Installer membuat **sandi sementara acak**
+  (14 karakter) yang tampil sekali di layar akhir, dan pemilik akun **dipaksa menggantinya saat masuk pertama**.
+  Akun lama yang masih memakai `P@ssw0rd` tidak dipaksa (agar alur kerja yang sudah ada tidak terputus); daftarnya
+  akan tampil sebagai peringatan di halaman Kesiapan produksi.
+- Alamat IP di jejak audit kini diambil dari sambungan yang sebenarnya, bukan dari header `X-Forwarded-For` yang bisa
+  dipalsukan pengirim.
+
+**Perlu dilakukan setelah memperbarui**
+- Ganti sandi akun yang masih memakai `P@ssw0rd` (Info pengguna > Ganti sandi).
+
+---
+
 ## 2026.12.19.75 · Ekstrak macet pulih sendiri; berkas .aldx jahat ditolak
 
 **Diperbaiki**

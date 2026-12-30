@@ -4,6 +4,10 @@ Untuk **pemeriksa keamanan independen** (bukan pembuat aplikasi) sebelum ALDx di
 Isi kolom *Hasil* dengan LULUS / GAGAL / CATATAN, lampirkan bukti (tangkapan layar, keluaran perintah).
 Semua perintah dijalankan di folder `D:\superset` server, PowerShell.
 
+> Sebagian butir daftar ini diperiksa otomatis oleh halaman **Kelola › Kesiapan produksi** (HTTPS, sandi bawaan dan
+> sementara, aturan baris untuk data per wilayah, cadangan, kunci rahasia, batas login, ekstrak, layanan latar).
+> Unduh laporannya dan lampirkan sebagai bukti; butir lain tetap diperiksa manual oleh pemeriksa.
+
 ## 1. Lingkup & persiapan
 
 | No | Periksa | Cara | Hasil |
@@ -29,7 +33,7 @@ Semua perintah dijalankan di folder `D:\superset` server, PowerShell.
 |---|---|---|---|
 | 3.1 | Penguncian akun | 5× salah password → akun terkunci; password benar ditolak sampai dibuka | |
 | 3.2 | Batas login per IP | > 10 percobaan/menit dari satu komputer → ditolak sementara | |
-| 3.3 | Password bawaan | tidak ada akun aktif dengan `P@ssw0rd` (minta semua pengguna menggantinya) | |
+| 3.3 | Password bawaan | tidak ada akun aktif dengan `P@ssw0rd`; akun dengan sandi sementara dipaksa mengganti saat masuk pertama (tabel `sps_wajib_ganti`) | |
 | 3.4 | Password admin tidak tersimpan | `.env` tidak berisi `ADMIN_PASSWORD`; `installer\log\*.log` tidak memuat password | |
 | 3.5 | Akun non-Admin dengan akses semua data | Pusat Kendali › Hak akses: kotak kuning kosong (atau disengaja & tercatat) | |
 | 3.6 | Superadmin | hanya akun yang memang berwenang (Kelola › Pengguna, role Superadmin) | |

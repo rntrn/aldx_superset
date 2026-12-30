@@ -220,6 +220,27 @@ def jalankan_semua() -> None:
                     raise RuntimeError(f"dimensi terdefinisi salah: {h['baris']}")
                 return f"5 rumus salah ditolak; rasio per kelompok: {len(h['baris'])} baris; kolom asli terlindung"
 
+            @uji("Studio", "% dari total memakai SELURUH data, bukan baris yang tampil (uji emas S07: 20 cabang, C00 = 5,52%)")
+            def _():
+                baris = [{"cabang": f"C{i:02d}", "omzet": float(100 - i)} for i in range(20)]          # 100 ... 81, jumlah 1810
+                lima = baris[:5]
+                semua = lembar._kalkulasi([dict(b) for b in lima], "cabang", ["omzet"], "persen_total", False, {"omzet": 1810.0})
+                if abs(semua[0]["omzet"] - 5.5249) > 0.001 or abs(sum(b["omzet"] for b in semua) - 27.1) > 0.1:
+                    raise RuntimeError(f"dari seluruh data: {semua[0]['omzet']:.2f}%, jumlah {sum(b['omzet'] for b in semua):.2f}%")
+                tampil = lembar._kalkulasi([dict(b) for b in lima], "cabang", ["omzet"], "persen_tampil", False)
+                if abs(tampil[0]["omzet"] - 20.4082) > 0.001 or abs(sum(b["omzet"] for b in tampil) - 100) > 1e-6:
+                    raise RuntimeError(f"dari yang tampil: {tampil[0]['omzet']:.2f}%")
+                if "persen_tampil" not in lembar.KALKULASI:
+                    raise RuntimeError("pilihan persen_tampil tidak ada")
+                # jalur nyata: dataset uji dibatasi 3 baris -> persen seluruhnya lebih kecil dari persen yang tampil
+                dasar = {"dataset_id": P, "tanda": "batang", "kolom": [D("kategori")], "baris": [U("total")], "batas": 2}
+                a = lembar.jalankan(*lembar.dari_dict({**dasar, "kalkulasi": "persen_total"}))
+                b = lembar.jalankan(*lembar.dari_dict({**dasar, "kalkulasi": "persen_tampil"}))
+                pa, pb = sum(x["SUM(total)"] for x in a["baris"]), sum(x["SUM(total)"] for x in b["baris"])
+                if abs(pb - 100) > 1e-6 or not 0 < pa < 100 or "seluruh data" not in a["catatan_persen"]:
+                    raise RuntimeError(f"jalur nyata: seluruh data {pa:.2f}%, yang tampil {pb:.2f}%, catatan {a['catatan_persen']!r}")
+                return f"C00 {semua[0]['omzet']:.2f}% (bukan {tampil[0]['omzet']:.2f}%); jalur nyata {pa:.1f}% vs {pb:.0f}%"
+
             @uji("Studio", "Kalkulasi cepat (% dari total, kumulatif) & skala warna tabel")
             def _():
                 dasar = {"dataset_id": P, "tanda": "garis", "kolom": [D("periode")], "baris": [U("total")]}
@@ -781,8 +802,8 @@ def jalankan_semua() -> None:
         try:
             punya = lambda u: any(r.name == peran for r in sm.find_user(username=u).roles)
             with override_user(admin):
-                kiriman.append(data.kirim(admin, "dataset", ds.id, [nama[0]], [], ""))
-                kiriman.append(data.kirim(admin, "chart", chart.id, nama, [], ""))
+                kiriman.append(data.kirim(admin, "dataset", ds.id, [nama[0]], [], "", "uji otomatis"))
+                kiriman.append(data.kirim(admin, "chart", chart.id, nama, [], "", "uji otomatis"))
                 data.cabut(admin, kiriman[1])
                 if not punya(nama[0]) or punya(nama[1]):
                     raise RuntimeError(f"setelah cabut chart: A={punya(nama[0])} B={punya(nama[1])}")
@@ -1664,6 +1685,167 @@ def jalankan_semua() -> None:
                 c.execute(ekstrak.EKSTRAK.delete().where(ekstrak.EKSTRAK.c.id == nomor))
             T.hapus(k, nm, tabel + "__baru")
         return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
+
+    @uji("Keamanan", "Sandi sementara wajib diganti: dialihkan, API 403, bebas setelah ganti sandi; tanpa P@ssw0rd di installer")
+    def _():
+        import re as _re
+        from pathlib import Path as _P
+
+        import sps_sandi_pertama as SP
+        from superset import security_manager as _sm
+        sandi = SP.sandi_acak()
+        if len(sandi) != 14 or sandi == SP.sandi_acak() or _re.search(r"[0OIl1]", sandi):
+            raise RuntimeError(f"sandi acak tidak sesuai: {sandi!r}")
+        nama = f"uji-sandi-{secrets.token_hex(3)}@contoh.id"
+        peran = _sm.add_role("Pengguna") if _sm.find_role("Pengguna") is None else _sm.find_role("Pengguna")
+        user = _sm.add_user(nama, "Uji", "Sandi", nama, [peran], password=sandi)
+        try:
+            from superset import db
+            db.session.commit()
+            SP.tandai(user.username, user.password)
+            if not SP.harus_ganti(user):
+                raise RuntimeError("akun bersandi sementara tidak ditandai wajib ganti")
+            from concurrent.futures import ThreadPoolExecutor
+
+            from flask import current_app
+            app, uid = current_app._get_current_object(), user.id
+
+            def minta(url, **kw):
+                def satu():                              # utas baru: konteks & sesi db sendiri
+                    kl = app.test_client()
+                    with kl.session_transaction(base_url="https://localhost") as s:
+                        s["_user_id"], s["_fresh"] = str(uid), True
+                    return kl.get(url, base_url="https://localhost", **kw)
+                with ThreadPoolExecutor(1) as utas:
+                    return utas.submit(satu).result()
+            r = minta("/dashboard/list/")
+            if r.status_code != 302 or SP.ALAMAT_GANTI not in r.headers.get("Location", ""):
+                raise RuntimeError(f"halaman biasa: {r.status_code} {r.headers.get('Location')}")
+            r = minta("/api/v1/dashboard/", headers={"Accept": "application/json"})
+            if r.status_code != 403 or "Ganti sandi" not in r.get_data(True):
+                raise RuntimeError(f"API: {r.status_code}")
+            if minta(SP.ALAMAT_GANTI).status_code != 200:
+                raise RuntimeError("halaman ganti sandi tidak terbuka")
+            _sm.reset_password(user.id, SP.sandi_acak())               # pengguna mengganti sandi
+            db.session.commit()
+            db.session.refresh(user)
+            if SP.harus_ganti(user):
+                raise RuntimeError("masih wajib ganti setelah sandi diganti")
+        finally:
+            from superset import db
+            db.session.rollback()
+            u = _sm.find_user(username=nama)
+            if u is not None:
+                db.session.delete(u)
+                db.session.commit()
+            with db.engine.begin() as c:
+                c.execute(SP.WAJIB.delete().where(SP.WAJIB.c.username == nama))
+        akar = next((p for p in (_P("/app"), _P(__file__).resolve().parent.parent) if (p / "installer").exists()), None)
+        if akar is not None:
+            teks = (akar / "installer" / "pasang.ps1").read_text(encoding="utf-8")
+            if "P@ssw0rd" in teks or "PW_BAWAAN" in teks:
+                raise RuntimeError("installer masih memakai sandi bawaan")
+        return "dialihkan, API 403, bebas setelah ganti; sandi acak 14 karakter"
+
+    @uji("Keamanan", "Alamat IP audit: header X-Forwarded-For palsu dari klien tidak tercatat")
+    def _():
+        from flask import current_app
+
+        import sps_audit
+        with current_app.test_request_context("/", headers={"X-Forwarded-For": "6.6.6.6, 7.7.7.7", "X-Real-IP": "8.8.8.8"},
+                                              environ_base={"REMOTE_ADDR": "10.1.2.3"}):
+            if sps_audit._alamat() != "10.1.2.3":
+                raise RuntimeError(f"tercatat {sps_audit._alamat()}")
+        return "tercatat alamat sambungan, bukan header klien"
+
+    @uji("Keamanan", "Dataset baru tertutup bagi selain pemilik: role Pengguna/Analis tidak memegang akses semua dataset (D6)")
+    def _():
+        from superset import security_manager as sm
+        bocor = []
+        for nama in ("Pengguna", "Analis", "Public", "Penonton Sematan"):
+            r = sm.find_role(nama)
+            for pv in (r.permissions if r else []):
+                if pv.permission.name in ("all_datasource_access", "all_database_access"):
+                    bocor.append(f"{nama}:{pv.permission.name}")
+        if bocor:
+            raise RuntimeError(f"role ini membuka SEMUA dataset, termasuk yang baru: {bocor}")
+        return "dataset baru hanya terbaca pemilik, Admin, dan role yang diberi hak per dataset"
+
+    @uji("Keamanan", "Kirim dataset tanpa aturan baris: peringatan M06, perlu alasan, tercatat di audit")
+    def _():
+        import sps_audit
+        from sps_kiriman import data as KD
+        from superset import db, security_manager as sm
+        from superset.connectors.sqla.models import RowLevelSecurityFilter, SqlaTable
+        ds = next((t for t in db.session.query(SqlaTable).all()
+                   if not any(t.id == x.id for a in db.session.query(RowLevelSecurityFilter).all() for x in a.tables)
+                   and KD._hitung_baris(t)), None)
+        if ds is None:
+            return "dilewati: semua dataset sudah punya aturan baris"
+        pengirim = next(u for u in sm.get_all_users() if u.is_active and any(r.name == "Admin" for r in u.roles))
+        penerima = sm.add_user(f"uji-m06-{secrets.token_hex(3)}@contoh.id", "Uji", "M06", f"uji-m06-{secrets.token_hex(3)}@contoh.id",
+                               [sm.find_role("Pengguna")], password=secrets.token_urlsafe(16))
+        try:
+            for alasan, harus_gagal in (("", True), ("   ", True)):
+                try:
+                    KD.kirim(pengirim, "dataset", ds.id, [penerima.username], [], "uji", alasan)
+                    raise RuntimeError("terkirim tanpa alasan")
+                except KD.PerluAlasan as exc:
+                    if "belum punya aturan baris" not in str(exc) or "1 orang" not in str(exc):
+                        raise RuntimeError(f"pesan M06: {exc}") from exc
+            awal = max((b["id"] for b in sps_audit.daftar(batas=1)), default=0)
+            kid = KD.kirim(pengirim, "dataset", ds.id, [penerima.username], [], "uji", "uji otomatis")
+            baru = [b for b in sps_audit.daftar(batas=20) if b["id"] > awal and "tanpa aturan baris" in b["aksi"]]
+            if not baru or "uji otomatis" not in str(baru[0]["rincian"]):
+                raise RuntimeError("alasan tidak tercatat di audit")
+            KD.cabut(pengirim, kid)
+            db.session.execute(KD.PENERIMA.delete().where(KD.PENERIMA.c.distribusi_id == kid))
+            db.session.execute(KD.DISTRIBUSI.delete().where(KD.DISTRIBUSI.c.id == kid))
+            db.session.commit()
+        finally:
+            u = sm.find_user(username=penerima.username)
+            if u is not None:
+                db.session.delete(u)
+                db.session.commit()
+        return f"dataset {ds.table_name}: ditolak tanpa alasan, lolos dengan alasan tercatat"
+
+    @uji("Keamanan", "Kesiapan produksi: butir diperiksa otomatis, kalimat ringkas, khusus Admin")
+    def _():
+        from concurrent.futures import ThreadPoolExecutor
+
+        from flask import current_app
+
+        import sps_siap
+        r = sps_siap.ringkas()
+        kode = {b["kode"] for b in r["butir"]}
+        if not {"O03", "S04", "S08", "O04", "S02"} <= kode or r["total"] != len(r["butir"]):
+            raise RuntimeError(f"butir kurang: {sorted(kode)}")
+        if any(not b["ok"] and not (b["akibat"] and b["tindakan"]) for b in r["butir"]):
+            raise RuntimeError("butir yang belum beres harus menyebut akibat dan tindakan")
+        if r["siap"] != (r["perlu"] == 0) or ("Siap" in r["kalimat"]) != r["siap"]:
+            raise RuntimeError(f"kalimat tidak sesuai: {r['kalimat']}")
+        app = current_app._get_current_object()
+        admin = next(u for u in sm.get_all_users() if u.is_active and any(x.name == "Admin" for x in u.roles))
+        biasa = next((u for u in sm.get_all_users() if u.is_active and {x.name for x in u.roles} == {"Pengguna"}), None)
+
+        def minta(uid, url):
+            def satu():
+                kl = app.test_client()
+                if uid:
+                    with kl.session_transaction(base_url="https://localhost") as s:
+                        s["_user_id"], s["_fresh"] = str(uid), True
+                return kl.get(url, base_url="https://localhost")
+            with ThreadPoolExecutor(1) as utas:
+                return utas.submit(satu).result()
+        if minta(admin.id, "/kesiapan/api/periksa").status_code != 200 or minta(admin.id, "/kesiapan/").status_code != 200:
+            raise RuntimeError("Admin tidak bisa membuka halaman")
+        if "attachment" not in minta(admin.id, "/kesiapan/api/laporan").headers.get("Content-Disposition", ""):
+            raise RuntimeError("laporan tidak bisa diunduh")
+        if minta(None, "/kesiapan/api/periksa").status_code != 401:
+            raise RuntimeError("terbuka tanpa login")
+        if biasa is not None and minta(biasa.id, "/kesiapan/api/periksa").status_code != 403:
+            raise RuntimeError("terbuka untuk non-Admin")
+        return r["kalimat"]
 
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():

@@ -559,6 +559,16 @@
       "Jangan bagikan key; key disimpan terenkripsi di server."
     ]
   },
+  "siap": {
+    "judul": "Kesiapan produksi",
+    "ringkas": "Bolehkah server ini dipakai untuk data asli? Diperiksa otomatis dari keadaan server sekarang. Khusus Admin.",
+    "langkah": [
+      "Baca kalimat di atas: siap atau berapa hal yang perlu dibereskan.",
+      "Tiap baris menyebut akibatnya dan cara memperbaiki; tombol Buka menuju halaman yang tepat.",
+      "Tekan Unduh laporan untuk bukti pemeriksaan.",
+      "Muat ulang halaman setelah memperbaiki."
+    ]
+  },
   "kesehatan": {
     "judul": "Kesehatan kueri",
     "ringkas": "Menemukan chart dan dashboard yang lambat serta kueri yang gagal. Khusus Admin.",

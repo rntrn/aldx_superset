@@ -559,6 +559,16 @@
       "Do not share keys; they are stored encrypted on the server."
     ]
   },
+  "siap": {
+    "judul": "Production readiness",
+    "ringkas": "Can this server be used for real data? Checked automatically from the server's current state. Admins only.",
+    "langkah": [
+      "Read the sentence on top: ready, or how many items need fixing.",
+      "Each row states the consequence and the fix; Open goes to the right page.",
+      "Press Download report for evidence of the check.",
+      "Reload after fixing."
+    ]
+  },
   "kesehatan": {
     "judul": "Query health",
     "ringkas": "Find slow charts and dashboards and failed queries. Admins only.",

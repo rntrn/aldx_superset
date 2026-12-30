@@ -82,8 +82,9 @@ def _alamat() -> str:
     from flask import has_request_context, request
     if not has_request_context():
         return ""
-    return (request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-            or request.headers.get("X-Real-IP", "") or request.remote_addr or "")[:64]
+    # Hanya remote_addr: ProxyFix (konfig.py) sudah mengambilnya dari entri X-Forwarded-For yang ditambahkan
+    # gateway kita. Header yang dikirim klien sendiri bisa dipalsukan, jadi tidak pernah dibaca langsung.
+    return (request.remote_addr or "")[:64]
 
 
 def _pengguna() -> str:

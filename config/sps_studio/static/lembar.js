@@ -593,6 +593,7 @@
       $("#statusLembar").innerHTML = `<span>${fmtPenuh.format(L.hasil.baris.length)} baris</span><span>${esc(Studio.awal.aturan[t].label)}</span>
         <span>${Math.round(performance.now() - mulai)} ms</span>${L.topN ? `<span>${L.topN} teratas</span>` : L.hasil.baris.length >= BATAS_PRATINJAU ? "<span>Dibatasi " + BATAS_PRATINJAU + " baris</span>" : ""}
         ${info.catatan ? `<span class="peringatan">${esc(info.catatan)}</span>` : ""}
+        ${L.hasil.catatan_persen ? `<span class="peringatan">${esc(L.hasil.catatan_persen)}</span>` : ""}
         ${hasil.diabaikan?.length ? `<span class="peringatan" title="Jenis ini memakai lebih sedikit kolom. Pilih jenis lain di Tampilkan saya untuk memakai semuanya.">Tidak dipakai ${esc(Studio.awal.aturan[t].label)}: ${esc(hasil.diabaikan.join(", "))}</span>` : ""}`;
       const abaikan = new Set(hasil.diabaikan || []);
       $$(".rak:not([data-rak=filter]) .pil").forEach(el => el.classList.toggle("diabaikan", abaikan.has(el.dataset.kunci)));
