@@ -118,7 +118,7 @@ def api_impor():
 @bp.route("/<int:ekstrak_id>/segarkan", methods=["POST"])
 @_khusus_admin()
 def api_segarkan(ekstrak_id: int):
-    if E.ambil(ekstrak_id)["status"] == "berjalan":
+    if E.masih_berjalan(E.ambil(ekstrak_id)):
         raise E.GalatEkstrak("Penyegaran sedang berjalan.")
     status = kirim_penyegaran(ekstrak_id, f"manual:{g.user.username}", bool(_data().get("penuh")))
     return jsonify(ekstrak=E.ambil(ekstrak_id), kirim=status)
