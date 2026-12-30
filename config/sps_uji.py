@@ -220,6 +220,27 @@ def jalankan_semua() -> None:
                     raise RuntimeError(f"dimensi terdefinisi salah: {h['baris']}")
                 return f"5 rumus salah ditolak; rasio per kelompok: {len(h['baris'])} baris; kolom asli terlindung"
 
+            @uji("Studio", "% dari total memakai SELURUH data, bukan baris yang tampil (uji emas S07: 20 cabang, C00 = 5,52%)")
+            def _():
+                baris = [{"cabang": f"C{i:02d}", "omzet": float(100 - i)} for i in range(20)]          # 100 ... 81, jumlah 1810
+                lima = baris[:5]
+                semua = lembar._kalkulasi([dict(b) for b in lima], "cabang", ["omzet"], "persen_total", False, {"omzet": 1810.0})
+                if abs(semua[0]["omzet"] - 5.5249) > 0.001 or abs(sum(b["omzet"] for b in semua) - 27.1) > 0.1:
+                    raise RuntimeError(f"dari seluruh data: {semua[0]['omzet']:.2f}%, jumlah {sum(b['omzet'] for b in semua):.2f}%")
+                tampil = lembar._kalkulasi([dict(b) for b in lima], "cabang", ["omzet"], "persen_tampil", False)
+                if abs(tampil[0]["omzet"] - 20.4082) > 0.001 or abs(sum(b["omzet"] for b in tampil) - 100) > 1e-6:
+                    raise RuntimeError(f"dari yang tampil: {tampil[0]['omzet']:.2f}%")
+                if "persen_tampil" not in lembar.KALKULASI:
+                    raise RuntimeError("pilihan persen_tampil tidak ada")
+                # jalur nyata: dataset uji dibatasi 3 baris -> persen seluruhnya lebih kecil dari persen yang tampil
+                dasar = {"dataset_id": P, "tanda": "batang", "kolom": [D("kategori")], "baris": [U("total")], "batas": 2}
+                a = lembar.jalankan(*lembar.dari_dict({**dasar, "kalkulasi": "persen_total"}))
+                b = lembar.jalankan(*lembar.dari_dict({**dasar, "kalkulasi": "persen_tampil"}))
+                pa, pb = sum(x["SUM(total)"] for x in a["baris"]), sum(x["SUM(total)"] for x in b["baris"])
+                if abs(pb - 100) > 1e-6 or not 0 < pa < 100 or "seluruh data" not in a["catatan_persen"]:
+                    raise RuntimeError(f"jalur nyata: seluruh data {pa:.2f}%, yang tampil {pb:.2f}%, catatan {a['catatan_persen']!r}")
+                return f"C00 {semua[0]['omzet']:.2f}% (bukan {tampil[0]['omzet']:.2f}%); jalur nyata {pa:.1f}% vs {pb:.0f}%"
+
             @uji("Studio", "Kalkulasi cepat (% dari total, kumulatif) & skala warna tabel")
             def _():
                 dasar = {"dataset_id": P, "tanda": "garis", "kolom": [D("periode")], "baris": [U("total")]}

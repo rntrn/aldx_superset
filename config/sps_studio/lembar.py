@@ -43,7 +43,7 @@ PALET_LAMA = (["#2a5bb8", "#e0a100", "#1baf7a", "#eb6834", "#6250d6", "#e87ba4",
               ["#9A3585", "#7F9200", "#3568D4", "#C77400", "#008A6E", "#B23A5E", "#2E86C1", "#5F6B7A"])   # Ruang Nalar (.65)
 TANDA_ANALITIK = ("garis", "area", "batang")   # ramalan/tren/anomali: satu dimensi berurutan
 MAKS_SERI_ANALITIK = 8                          # analitik per Warna: hanya 8 nilai warna terbesar yang dihitung
-KALKULASI = ("persen_total", "kumulatif", "yoy")
+KALKULASI = ("persen_total", "persen_tampil", "kumulatif", "yoy")
 RENTANG_YOY = "30 years ago : tomorrow"       # rentang tertutup terlebar yang wajar untuk perbandingan tahun lalu       # kalkulasi cepat; dihitung di sini & lewat fitur bawaan chart Superset
 
 from sps_studio.aturan import ATURAN_TANDA  # noqa: E402,F401  (dipakai juga sebagai lembar.ATURAN_TANDA)
@@ -97,7 +97,7 @@ class Lembar:
     batas: int = 1000
     analitik: dict = field(default_factory=dict)
     diabaikan: list[str] = field(default_factory=list)   # kolom di rak yang tidak dipakai jenis tanda ini
-    kalkulasi: str = ""               # "" | "persen_total" | "kumulatif" | "yoy" (kalkulasi cepat)
+    kalkulasi: str = ""               # "" | "persen_total" (dari SELURUH data) | "persen_tampil" (dari yang tampil) | "kumulatif" | "yoy"
     skala_warna: bool = False         # tabel: latar sel makin pekat untuk nilai makin besar
     ambang: dict = field(default_factory=dict)   # angka/tabel: {"atas": x} hijau bila >= x, {"bawah": y} merah bila <= y
     simulasi: dict = field(default_factory=dict) # skenario what-if tersimpan: {"ukuran": label, "persen": 10}
@@ -369,9 +369,17 @@ def jalankan(t, lembar: Lembar) -> dict:
     hasil = alat.jalankan_objek(t, metrics, [p.field for p in lembar.dimensi], _filter(t, lembar),
                                 orderby, lembar.batas)
     kalkulasi = _kalkulasi_aktif(t, lembar)
+    catatan_persen = ""
     if kalkulasi:
+        jumlah_semua = None
+        if kalkulasi == "persen_total":
+            jumlah_semua, catatan_persen = _jumlah_semua(t, lembar, metrics, hasil)
         hasil["baris"] = _kalkulasi(hasil["baris"], lembar.dimensi[0].label, [p.label for p in lembar.ukuran_semua],
-                                    kalkulasi, _kolom_waktu(t, lembar.dimensi[0].field))
+                                    kalkulasi, _kolom_waktu(t, lembar.dimensi[0].field), jumlah_semua)
+        if kalkulasi == "persen_tampil":
+            catatan_persen = "Persen dihitung dari baris yang tampil saja (jumlahnya 100%), bukan dari seluruh data."
+        if kalkulasi in ("persen_total", "persen_tampil"):
+            kalkulasi = "persen_total"          # tampilan (sumbu %, tooltip) sama untuk keduanya
     analitik = None
     if lembar.pakai_analitik and lembar.analitik_per_warna:
         lebar, seri = _per_warna(hasil["baris"], lembar.dimensi[0].label, lembar.dimensi[1].label, lembar.ukuran_semua[0].label)
@@ -390,7 +398,7 @@ def jalankan(t, lembar: Lembar) -> dict:
             "wawasan": wawasan_,
             "dimensi": [p.label for p in lembar.dimensi], "ukuran": [p.label for p in lembar.ukuran_semua],
             "dim_baris": [p.label for p in lembar.dim_baris], "diabaikan": lembar.diabaikan,
-            "kalkulasi": kalkulasi,
+            "kalkulasi": kalkulasi, "catatan_persen": catatan_persen,
             "waktu": [p.label for p in lembar.dimensi if _kolom_waktu(t, p.field)],
             "geo": {p.label: peran_geo(p.field) for p in lembar.dimensi if peran_geo(p.field)}}
 
@@ -464,7 +472,26 @@ def _setahun_lalu(tgl):
         return tgl.replace(year=tgl.year - 1, day=28)
 
 
-def _kalkulasi(baris: list[dict], dim: str, ukuran: list[str], jenis: str, waktu: bool) -> list[dict]:
+BATAS_TOTAL = 100_000          # baris paling banyak yang dibaca untuk menghitung total seluruh data
+
+
+def _jumlah_semua(t, lembar: Lembar, metrics: list, hasil: dict) -> tuple[dict[str, float], str]:
+    """Jumlah tiap ukuran atas SELURUH data (filter tetap berlaku, batas baris/Top N tidak). Kueri kedua tanpa
+    batas; bila baris yang tampil sudah semuanya, jumlahnya dipakai langsung tanpa kueri tambahan."""
+    label = [p.label for p in lembar.ukuran_semua]
+    if lembar.batas > len(hasil["baris"]):
+        return {u: sum(float(b.get(u) or 0) for b in hasil["baris"]) for u in label}, ""
+    semua = alat.jalankan_objek(t, metrics, [lembar.dimensi[0].field], _filter(t, lembar),
+                                [[metrics[0], False]], BATAS_TOTAL)
+    jumlah = {u: sum(float(b.get(u) or 0) for b in semua["baris"] if isinstance(b.get(u), (int, float))) for u in label}
+    catatan = "Persen dihitung dari seluruh data, bukan hanya baris yang tampil, jadi jumlah yang tampil bisa kurang dari 100%."
+    if len(semua["baris"]) >= BATAS_TOTAL:
+        catatan += f" Total dibaca dari {BATAS_TOTAL:,} kelompok pertama saja.".replace(",", ".")
+    return jumlah, catatan
+
+
+def _kalkulasi(baris: list[dict], dim: str, ukuran: list[str], jenis: str, waktu: bool,
+               jumlah_semua: dict[str, float] | None = None) -> list[dict]:
     """% dari total (0-100), kumulatif, atau YoY per ukuran. Kumulatif pada kolom waktu dihitung urut waktu;
     pada kategori mengikuti urutan tampil (terbesar dulu = kurva Pareto).
     YoY = perubahan % terhadap tanggal yang sama setahun sebelumnya; kosong bila tahun lalu tidak ada datanya."""
@@ -481,8 +508,9 @@ def _kalkulasi(baris: list[dict], dim: str, ukuran: list[str], jenis: str, waktu
             for tgl, v in zip(tanggal, nilai):
                 dulu = lalu.get(_setahun_lalu(tgl)) if tgl is not None else None
                 hasil.append((v - dulu) / abs(dulu) * 100 if dulu else None)
-        elif jenis == "persen_total":
-            total = sum(nilai) or 1.0
+        elif jenis in ("persen_total", "persen_tampil"):
+            total = (jumlah_semua or {}).get(u) if jenis == "persen_total" and jumlah_semua else None
+            total = total or sum(nilai) or 1.0
             hasil = [v / total * 100 for v in nilai]
         else:
             jalan, hasil = 0.0, []
@@ -551,7 +579,7 @@ def ke_superset(t, lembar: Lembar) -> tuple[str, dict]:
                  x_axis_sort_asc=lembar.urut != "turun")
         kalkulasi = _kalkulasi_aktif(t, lembar)
         if kalkulasi:                    # padanan bawaan Superset agar chart tersimpan = pratinjau Studio
-            if kalkulasi == "persen_total":
+            if kalkulasi in ("persen_total", "persen_tampil"):
                 p.update(contributionMode="column", y_axis_format=".1%")
             elif kalkulasi == "yoy":
                 # butir waktu harian wajib ada agar Superset bisa mencocokkan tanggal dengan setahun sebelumnya
