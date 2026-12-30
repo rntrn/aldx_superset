@@ -10,6 +10,15 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.83 · Tema Kaca Kebijakan (mode gelap)
+
+- Mode gelap (menu akun › Tampilan) memakai gaya gelap-kaca: latar `#060810` dengan semburat aksen; kartu, panel, dialog, dan menu
+  berlatar kaca + blur; judul kolom tabel kapital kecil. Mode terang tetap bawaan. Palet chart Tinta & Sakura tidak berubah.
+  Bila sistem meminta `prefers-reduced-transparency`, blur dimatikan. Teks redup `#8B93A7` di atas kaca gelap berkontras 5,6:1 (lulus AA).
+  Gaya terinspirasi koleksi dasbor karya George Railean; bukan salinan.
+
+**Perlu dilakukan setelah memperbarui:** tidak ada tindakan khusus (muat ulang halaman).
+
 ## 2026.12.19.82 · Kontrak sambungan untuk Alira (W26) dan kalkulasi bertingkat (W20)
 
 - **Kalkulasi bertingkat** (setara LOD, V03): kunci `bertingkat` pada spesifikasi lembar Studio menghitung agregat per kelompok
