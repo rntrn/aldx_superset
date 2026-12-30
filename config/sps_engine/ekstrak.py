@@ -70,6 +70,7 @@ EKSTRAK = Table(
     Column("durasi_detik", Integer), Column("baris_terakhir", Integer), Column("baris_total", Integer),
     Column("ukuran_byte", Integer), Column("chart_dipindah", Text), Column("dibuat", DateTime),
     Column("oleh", String(64)), Column("jendela_hari", Integer, default=JENDELA_BAWAAN), Column("denyut", DateTime),
+    Column("baris_sumber", Integer), Column("cek_sumber", DateTime),
     Column("percobaan", Integer, default=0))
 LOG = Table(
     "sps_ekstrak_log", _meta,
@@ -94,7 +95,8 @@ def _engine_meta():
         _meta.create_all(bind=db.engine, checkfirst=True)
         ada = {c["name"] for c in inspect(db.engine).get_columns("sps_ekstrak")}
         for nama, tipe in (("jendela_hari", f"INTEGER DEFAULT {JENDELA_BAWAAN}"), ("denyut", "TIMESTAMP"),
-                           ("percobaan", "INTEGER DEFAULT 0")):                       # instalasi lama
+                           ("percobaan", "INTEGER DEFAULT 0"), ("baris_sumber", "INTEGER"),
+                           ("cek_sumber", "TIMESTAMP")):                              # instalasi lama
             if nama not in ada:
                 with db.engine.begin() as c:
                     c.execute(text(f"ALTER TABLE sps_ekstrak ADD COLUMN {nama} {tipe}"))
@@ -104,11 +106,12 @@ def _engine_meta():
 
 def _baris(r) -> dict:
     d = dict(r)
-    for k in ("berikutnya", "mulai", "selesai", "dibuat", "denyut"):
+    for k in ("berikutnya", "mulai", "selesai", "dibuat", "denyut", "cek_sumber"):
         if d.get(k):
             d[k] = d[k].isoformat(sep=" ", timespec="seconds")
     d["jadwal"] = json.loads(d["jadwal"] or "{}")
     d["chart_dipindah"] = json.loads(d["chart_dipindah"] or "[]")
+    d["jumlah"] = status_cocok(d.get("baris_total"), d.get("baris_sumber"))
     return d
 
 
@@ -525,7 +528,9 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
         ds = _daftarkan_dataset(e, asal, tipe)
         st = T.statistik(k, db_engine, e["tabel"])
         selesai = datetime.now()
+        sumber_jumlah = _jumlah_sumber(asal)                     # D06: bandingkan dengan sumber; tidak boleh menggagalkan ekstrak
         _ubah(ekstrak_id, status="siap", percobaan=0, selesai=selesai, durasi_detik=int(time.monotonic() - t0),
+              baris_sumber=sumber_jumlah, cek_sumber=selesai if sumber_jumlah is not None else None,
               baris_terakhir=baris, baris_total=st["baris"], ukuran_byte=st["ukuran_byte"], dataset_id=ds.id,
               nilai_terakhir=json.dumps(maks["nilai"], default=str),
               berikutnya=berikutnya(e["jadwal"], selesai))
@@ -542,6 +547,23 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
     finally:
         henti.set()
     return ambil(ekstrak_id)
+
+
+def _jumlah_sumber(asal) -> int | None:
+    """Jumlah baris di sumber sekarang (None bila tidak terbaca: ekstrak tetap berhasil)."""
+    try:
+        return int(_hitung_sumber(asal, _query_sumber(asal)))
+    except Exception as exc:  # noqa: BLE001 - informasi tambahan, bukan syarat berhasil
+        log.warning("ALDx ekstrak: jumlah baris sumber tidak terbaca (%s)", str(exc).split("\n")[0][:200])
+        return None
+
+
+def status_cocok(baris_total, baris_sumber) -> dict:
+    """Hasil banding jumlah baris ekstrak dengan sumber: cocok / beda N / belum dicek."""
+    if baris_sumber is None or baris_total is None:
+        return {"cocok": None, "selisih": None}
+    selisih = int(baris_sumber) - int(baris_total)
+    return {"cocok": selisih == 0, "selisih": selisih}
 
 
 def _catat(ekstrak_id, mulai, status, baris, pemicu, pesan) -> None:

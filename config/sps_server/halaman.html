@@ -530,13 +530,14 @@ async function muatEkstrak() {
   const e = d.engine, list = d.ekstrak;
   $("#kpiEngine").innerHTML = kpi("ALDx Engine", e.aktif ? '<span class="titik on"></span>Aktif' : '<span class="titik off"></span>Mati', e.aktif ? "ClickHouse " + esc(e.versi) : esc(e.pesan))
     + kpi("Jumlah ekstrak", fmt.format(list.length), list.filter(x => x.status === "gagal").length + " gagal")
+    + kpi("Jumlah cocok sumber", fmt.format(list.filter(x => x.jumlah && x.jumlah.cocok === true).length) + " dari " + fmt.format(list.length), list.filter(x => x.jumlah && x.jumlah.cocok === false).length + " berbeda")
     + kpi("Total baris", fmt.format(list.reduce((a, x) => a + (x.baris_total || 0), 0)))
     + kpi("Ukuran di engine", ukuran(e.ukuran_byte), "setelah kompresi");
   $("#tabelEkstrak").innerHTML = "<tr><th>Ekstrak</th><th>Mode</th><th>Jadwal</th><th>Status</th><th>Terakhir</th><th class='n'>Baris</th><th class='n'>Ukuran</th><th>Berikutnya</th><th></th></tr>" +
     (list.map(x => `<tr><td><b>${esc(x.nama)}</b><div class="ket">${esc(x.tabel)}${x.chart_dipindah.length ? ` · ${x.chart_dipindah.length} chart memakai ekstrak` : ""}</div></td>
       <td>${x.mode === "inkremental" ? "Inkremental<div class='ket'>" + esc(x.kolom_inkremental) + " · mundur <input type='number' class='jendela' data-jendela='" + x.id + "' min='0' max='365' value='" + (x.jendela_hari ?? 3) + "' style='width:3.5em'> hari</div>" : "Penuh"}</td>
       <td><select data-jadwal="${x.id}">${Object.entries(JADWAL).map(([k, v]) => `<option value="${k}" ${x.jadwal.jenis === k ? "selected" : ""}>${k === x.jadwal.jenis ? esc(teksJadwal(x.jadwal)) : v}</option>`).join("")}</select></td>
-      <td><span class="st ${x.status}">${esc(x.status)}</span>${x.pesan ? `<div class="ket galat" title="${esc(x.pesan)}">${esc(x.pesan.slice(0, 80))}</div>` : ""}</td>
+      <td><span class="st ${x.status}">${esc(x.status)}</span>${x.jumlah && x.jumlah.cocok === true ? `<div class="ket">Jumlah cocok dengan sumber</div>` : x.jumlah && x.jumlah.cocok === false ? `<div class="ket galat" title="Sumber ${fmt.format(x.baris_sumber)} baris, ekstrak ${fmt.format(x.baris_total || 0)} baris">Beda ${fmt.format(Math.abs(x.jumlah.selisih))} baris dari sumber (${x.jumlah.selisih > 0 ? "ekstrak kurang" : "ekstrak lebih"})</div>` : ""}${x.pesan ? `<div class="ket galat" title="${esc(x.pesan)}">${esc(x.pesan.slice(0, 80))}</div>` : ""}</td>
       <td>${esc(x.selesai || "–")}<div class="ket">${x.durasi_detik != null ? x.durasi_detik + " dtk" : ""}</div></td>
       <td class="n">${fmt.format(x.baris_total || 0)}<div class="ket">+${fmt.format(x.baris_terakhir || 0)}</div></td>
       <td class="n">${ukuran(x.ukuran_byte)}</td><td>${esc(x.berikutnya || "–")}</td>

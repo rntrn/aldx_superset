@@ -26,7 +26,9 @@
     if (r.jenis === "langsung") return `${r.dataset}: ${t("langsung dari sumber (selalu terbaru)")}`;
     if (r.jenis === "engine" && !r.selesai) return `${r.dataset}: ${t("tabel ALDx Engine (tanpa jadwal penyegaran)")}`;
     return `${r.dataset}: ${t("diperbarui")} ${r.selesai}` + (r.berikutnya ? `, ${t("berikutnya")} ${r.berikutnya}` : "") +
-      (r.status === "gagal" ? ` (${t("penyegaran terakhir GAGAL")})` : "");
+      (r.status === "gagal" ? ` (${t("penyegaran terakhir GAGAL")})` : "") +
+      (r.jumlah === true ? `; ${t("jumlah baris cocok dengan sumber")}` : r.jumlah === false ? `; ${t("jumlah baris BEDA dari sumber")} (${r.selisih})` : "") +
+      (r.lewat_jadwal ? `; ${t("melewati jadwal")}` : "");
   }
 
   let nomor = 0;
@@ -39,8 +41,9 @@
     catch (e) { /* tanpa label */ }
     if (urutan !== nomor) return;                          // pengguna sudah pindah halaman
     if (!j || j.error || !j.rincian.length) { chip.hidden = true; return; }
-    chip.textContent = j.usia_detik == null ? t("Data langsung") : `${t("Data")}: ${usia(j.usia_detik)}`;
-    chip.classList.toggle("lama", j.gagal || (j.usia_detik || 0) > 2 * SEHARI);
+    chip.textContent = (j.usia_detik == null ? t("Data langsung") : `${t("Data")}: ${usia(j.usia_detik)}`) +
+      (j.jumlah === true ? ` · ${t("jumlah cocok")}` : j.jumlah === false ? ` · ${t("jumlah beda")}` : "");
+    chip.classList.toggle("lama", j.gagal || j.lewat_jadwal || j.jumlah === false || (j.usia_detik || 0) > 2 * SEHARI);
     chip.title = j.rincian.map(rincian).join("\n");
     chip.hidden = false;
   }

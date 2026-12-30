@@ -118,6 +118,15 @@ def _tabel_ditulis() -> dict[str, tuple[str, int]]:
     return {n: (w, max(int(u), 0)) for n, w, u in zip(df["tabel"], df["waktu"], df["usia"])}
 
 
+def _lewat_jadwal(berikutnya, sekarang, toleransi_detik: int = 900) -> bool:
+    """Jadwal berikutnya sudah lewat lebih dari toleransi (ekstrak seharusnya sudah jalan): label dashboard menguning."""
+    from datetime import datetime
+    try:
+        return bool(berikutnya) and (sekarang - datetime.fromisoformat(berikutnya)).total_seconds() > toleransi_detik
+    except ValueError:
+        return False
+
+
 def kesegaran(dash, sekarang=None) -> dict:
     """Seberapa baru data sebuah dashboard.
 
@@ -145,7 +154,8 @@ def kesegaran(dash, sekarang=None) -> dict:
         if e and e.get("selesai"):
             rincian.append({"dataset": t.table_name, "jenis": "ekstrak", "selesai": e["selesai"],
                             "usia_detik": usia_dari(e["selesai"]), "status": e.get("status") or "",
-                            "berikutnya": e.get("berikutnya") or ""})
+                            "berikutnya": e.get("berikutnya") or "", "jumlah": e["jumlah"]["cocok"],
+                            "selisih": e["jumlah"]["selisih"], "lewat_jadwal": _lewat_jadwal(e.get("berikutnya"), sekarang)})
         elif ekstrak.adalah_engine(t.database):
             ditulis = _tabel_ditulis() if ditulis is None else ditulis
             waktu = ditulis.get(t.table_name)
@@ -154,7 +164,11 @@ def kesegaran(dash, sekarang=None) -> dict:
         else:
             rincian.append({"dataset": t.table_name, "jenis": "langsung"})
     usia = [r["usia_detik"] for r in rincian if "usia_detik" in r]
+    ada_ekstrak = [r for r in rincian if r["jenis"] == "ekstrak"]
     return {"usia_detik": max(usia) if usia else None, "gagal": any(r.get("status") == "gagal" for r in rincian),
+            "lewat_jadwal": any(r.get("lewat_jadwal") for r in ada_ekstrak),
+            "jumlah": (None if not ada_ekstrak or all(r["jumlah"] is None for r in ada_ekstrak)
+                       else all(r["jumlah"] is not False for r in ada_ekstrak)),
             "rincian": sorted(rincian, key=lambda r: -r.get("usia_detik", -1))}
 
 

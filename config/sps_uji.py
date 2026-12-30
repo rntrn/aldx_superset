@@ -1644,6 +1644,31 @@ def jalankan_semua() -> None:
             raise RuntimeError("berkas sah tidak terbuka")
         return "8 variasi jahat ditolak < 0,5 dtk; berkas sah tetap terbuka"
 
+    @uji("Engine", "Pencocokan jumlah baris sumber dan ekstrak (D06): cocok/beda/belum dicek, label dashboard menguning bila beda atau lewat jadwal")
+    def _():
+        import types
+        from datetime import datetime as _dt, timedelta as _td
+
+        import sps_jejak
+        if ekstrak.status_cocok(100, 100) != {"cocok": True, "selisih": 0}:
+            raise RuntimeError("100 vs 100 harus cocok")
+        if ekstrak.status_cocok(100, 140) != {"cocok": False, "selisih": 40} or ekstrak.status_cocok(150, 140)["selisih"] != -10:
+            raise RuntimeError("selisih salah")
+        if ekstrak.status_cocok(100, None)["cocok"] is not None:
+            raise RuntimeError("belum dicek harus None")
+        if ekstrak._jumlah_sumber(types.SimpleNamespace()) is not None:
+            raise RuntimeError("sumber tak terbaca harus None, bukan galat")
+        sekarang = _dt(2026, 12, 30, 12, 0)
+        if sps_jejak._lewat_jadwal((sekarang - _td(minutes=5)).isoformat(sep=" "), sekarang):
+            raise RuntimeError("terlambat 5 menit belum dianggap lewat jadwal")
+        if not sps_jejak._lewat_jadwal((sekarang - _td(hours=2)).isoformat(sep=" "), sekarang) or sps_jejak._lewat_jadwal("", sekarang) \
+                or sps_jejak._lewat_jadwal("bukan tanggal", sekarang):
+            raise RuntimeError("lewat jadwal salah")
+        kolom = {c["name"] for c in __import__("sqlalchemy").inspect(db.engine).get_columns("sps_ekstrak")}
+        if not {"baris_sumber", "cek_sumber"} <= kolom:
+            raise RuntimeError("kolom pencocokan belum ada")
+        return "cocok/beda/belum dicek, toleransi jadwal 15 menit, kolom termigrasi"
+
     @uji("Engine", "Ekstrak macet: pulih sendiri, tabel sementara dibuang, 3 kali terputus = gagal, satu pekerja saja")
     def _():
         from datetime import datetime as _dt, timedelta as _td

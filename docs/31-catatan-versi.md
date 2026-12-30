@@ -26,6 +26,9 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
   kunci `server\kunci-cadangan.key` yang dibuat otomatis dan tidak ikut disalin ke NAS. Pulih dan uji pulih membuka `.enc`
   sendiri. Cadangan polos lama tetap bisa dipulihkan.
 
+- **Pencocokan jumlah baris** (D06): setiap ekstrak yang berhasil membandingkan jumlah baris sumber dengan ekstrak; halaman
+  Ekstrak menunjukkan "cocok" atau "beda N baris", dan label data di bilah atas dashboard menjadi "Data: … · jumlah cocok/beda"
+  serta menguning bila beda atau lewat jadwal (V12).
 - **Halaman Akses** (`/akses/`, menu Kelola, khusus Admin): satu halaman berisi dataset berkolom wilayah/pribadi beserta aturan
   barisnya dan jumlah pembaca, daftar pengguna (peran, masuk terakhir, sandi sementara/bawaan), dan status dua langkah.
 - **Verifikasi dua langkah untuk Admin** (TOTP, aplikasi autentikator apa pun): pengaturan Keamanan › "Verifikasi dua langkah
