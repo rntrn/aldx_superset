@@ -559,6 +559,16 @@
       "Jangan bagikan key; key disimpan terenkripsi di server."
     ]
   },
+  "akses": {
+    "judul": "Akses",
+    "ringkas": "Siapa boleh melihat apa, dalam satu halaman: dataset dan aturan barisnya, pengguna dan perannya, status dua langkah. Khusus Admin, hanya baca.",
+    "langkah": [
+      "Baca kalimat di atas: berapa dataset berkolom wilayah/pribadi yang belum punya aturan baris.",
+      "Periksa tabel dataset: kolom Aturan baris bertanda merah berarti semua pembaca melihat seluruh baris.",
+      "Tabel pengguna menunjukkan peran, masuk terakhir, dan sandi yang masih perlu diganti.",
+      "Gunakan tautan di atas untuk mengubah (Aturan baris, Role, Izin unduh) atau menguji (Lihat sebagai)."
+    ]
+  },
   "siap": {
     "judul": "Kesiapan produksi",
     "ringkas": "Bolehkah server ini dipakai untuk data asli? Diperiksa otomatis dari keadaan server sekarang. Khusus Admin.",

@@ -1644,6 +1644,54 @@ def jalankan_semua() -> None:
             raise RuntimeError("berkas sah tidak terbuka")
         return "8 variasi jahat ditolak < 0,5 dtk; berkas sah tetap terbuka"
 
+    @uji("Studio", "Alur klasik dibuka di kanvas (D09): rute, tombol, dan graf hasil konversi sah serta urutan langkah tetap")
+    def _():
+        from pathlib import Path as _P
+
+        from flask import current_app
+        from sps_studio import alur
+        if not any(r.rule == "/studio/api/alur/dari-langkah" and "POST" in r.methods for r in current_app.url_map.iter_rules()):
+            raise RuntimeError("rute dari-langkah tidak ada")
+        akar = _P(__file__).resolve().parent / "sps_studio"
+        if "prepKeKanvas" not in (akar / "halaman.html").read_text(encoding="utf-8") or \
+                "dariKlasik" not in (akar / "static" / "alurgraf.js").read_text(encoding="utf-8") or \
+                "SPS_PREP_KLASIK" not in (akar / "static" / "prep.js").read_text(encoding="utf-8"):
+            raise RuntimeError("tombol Buka di kanvas belum terpasang")
+        t = db.session.query(SqlaTable).first()
+        kol = [c.column_name for c in t.columns][:2]
+        langkah = [{"jenis": "saring", "kolom": kol[0], "op": "TIDAK KOSONG", "nilai": ""}, {"jenis": "pilih", "kolom": kol}] \
+            if len(kol) > 1 else []
+        graf = alur.dari_langkah(t.id, langkah, "hasil_uji")
+        alur.periksa(graf)
+        if graf["node"][0]["jenis"] != "sumber" or graf["node"][-1]["jenis"] != "hasil" or len(graf["sisi"]) != len(graf["node"]) - 1:
+            raise RuntimeError(f"bentuk graf salah: {[n['jenis'] for n in graf['node']]}")
+        return f"{len(langkah)} langkah -> {len(graf['node'])} node"
+
+    @uji("Engine", "Pencocokan jumlah baris sumber dan ekstrak (D06): cocok/beda/belum dicek, label dashboard menguning bila beda atau lewat jadwal")
+    def _():
+        import types
+        from datetime import datetime as _dt, timedelta as _td
+
+        import sps_jejak
+        if ekstrak.status_cocok(100, 100) != {"cocok": True, "selisih": 0}:
+            raise RuntimeError("100 vs 100 harus cocok")
+        if ekstrak.status_cocok(100, 140) != {"cocok": False, "selisih": 40} or ekstrak.status_cocok(150, 140)["selisih"] != -10:
+            raise RuntimeError("selisih salah")
+        if ekstrak.status_cocok(100, None)["cocok"] is not None:
+            raise RuntimeError("belum dicek harus None")
+        if ekstrak._jumlah_sumber(types.SimpleNamespace()) is not None:
+            raise RuntimeError("sumber tak terbaca harus None, bukan galat")
+        sekarang = _dt(2026, 12, 30, 12, 0)
+        if sps_jejak._lewat_jadwal((sekarang - _td(minutes=5)).isoformat(sep=" "), sekarang):
+            raise RuntimeError("terlambat 5 menit belum dianggap lewat jadwal")
+        if not sps_jejak._lewat_jadwal((sekarang - _td(hours=2)).isoformat(sep=" "), sekarang) or sps_jejak._lewat_jadwal("", sekarang) \
+                or sps_jejak._lewat_jadwal("bukan tanggal", sekarang):
+            raise RuntimeError("lewat jadwal salah")
+        kolom = {c["name"] for c in __import__("sqlalchemy").inspect(db.engine).get_columns("sps_ekstrak")}
+        if not {"baris_sumber", "cek_sumber"} <= kolom:
+            raise RuntimeError("kolom pencocokan belum ada")
+        return "cocok/beda/belum dicek, toleransi jadwal 15 menit, kolom termigrasi"
+
     @uji("Engine", "Ekstrak macet: pulih sendiri, tabel sementara dibuang, 3 kali terputus = gagal, satu pekerja saja")
     def _():
         from datetime import datetime as _dt, timedelta as _td
@@ -1685,6 +1733,137 @@ def jalankan_semua() -> None:
                 c.execute(ekstrak.EKSTRAK.delete().where(ekstrak.EKSTRAK.c.id == nomor))
             T.hapus(k, nm, tabel + "__baru")
         return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
+
+    @uji("Keamanan", "Dua langkah (TOTP): vektor RFC 6238, jendela waktu, kode cadangan sekali pakai, rahasia terenkripsi, reset")
+    def _():
+        import sps_dua_langkah as DL
+        rfc = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"      # "12345678901234567890" dalam base32 (lampiran RFC 6238)
+        for waktu, harap in ((59, "94287082"), (1111111109, "07081804"), (1234567890, "89005924"), (20000000000, "65353130")):
+            if DL.totp(rfc, waktu, 8) != harap:
+                raise RuntimeError(f"TOTP salah di {waktu}: {DL.totp(rfc, waktu, 8)} != {harap}")
+        if not DL.cocok(rfc, DL.totp(rfc, 1000), 1000 + 30) or DL.cocok(rfc, DL.totp(rfc, 1000), 1000 + 150):
+            raise RuntimeError("jendela waktu: kode 30 dtk lalu harus lolos, 150 dtk lalu harus ditolak")
+        if DL.cocok(rfc, "12345") or DL.cocok(rfc, "abcdef"):
+            raise RuntimeError("kode tak sah diterima")
+        nama = f"uji-2fa-{secrets.token_hex(3)}"
+        try:
+            r = DL.mulai_daftar(nama)
+            with db.engine.connect() as c:
+                tersimpan = c.execute(text("select rahasia from sps_dua_langkah where username=:u"), {"u": nama}).scalar()
+            if r in tersimpan:
+                raise RuntimeError("rahasia TOTP tersimpan polos")
+            if DL.aktifkan(nama, "000000") is not None and DL.totp(r) != "000000":
+                raise RuntimeError("kode salah mengaktifkan")
+            if DL.periksa_kode(nama, DL.totp(r)):
+                raise RuntimeError("akun belum aktif tetapi kode diterima")
+            cad = DL.aktifkan(nama, DL.totp(r))
+            if not cad or len(cad) != 8 or len(set(cad)) != 8:
+                raise RuntimeError("kode cadangan tidak dibuat")
+            if not DL.periksa_kode(nama, DL.totp(r)):
+                raise RuntimeError("kode benar ditolak")
+            if not DL.periksa_kode(nama, cad[0]) or DL.periksa_kode(nama, cad[0]):
+                raise RuntimeError("kode cadangan harus bisa dipakai tepat sekali")
+            if "-" not in cad[1] or not DL.periksa_kode(nama, cad[1].replace("-", "").upper()):
+                raise RuntimeError("kode cadangan tanpa tanda hubung / huruf besar harus diterima")
+            with db.engine.connect() as c:
+                if cad[2].replace("-", "") in (c.execute(text("select cadangan from sps_dua_langkah where username=:u"), {"u": nama}).scalar() or ""):
+                    raise RuntimeError("kode cadangan tersimpan polos")
+            if not DL.reset(nama) or DL.ambil(nama) is not None:
+                raise RuntimeError("reset tidak menghapus")
+        finally:
+            DL.reset(nama)
+        if "otpauth://totp/" not in DL.uri("a@b.id", rfc):
+            raise RuntimeError("alamat otpauth salah")
+        return "RFC 6238 cocok, jendela ±1 langkah, cadangan sekali pakai & tersandi, reset"
+
+    @uji("Keamanan", "Dua langkah menyala: Admin bersandi dialihkan/403 sampai kode benar; non-Admin dan SSO/passkey bebas")
+    def _():
+        import sps_dua_langkah as DL
+        from concurrent.futures import ThreadPoolExecutor
+
+        from flask import current_app
+        app = current_app._get_current_object()
+        sandi = secrets.token_urlsafe(12) + "Aa1!"
+        nama = f"uji-2fa-adm-{secrets.token_hex(3)}"
+        biasa = f"uji-2fa-biasa-{secrets.token_hex(3)}"
+        admin = sm.add_user(nama, "Uji", "Dua", nama + "@contoh.id", [sm.find_role("Admin")], password=sandi)
+        pengguna = sm.add_user(biasa, "Uji", "Biasa", biasa + "@contoh.id", [sm.find_role("Pengguna")], password=sandi)
+        asli = DL.nyala
+        DL.nyala = lambda: True
+        try:
+            def sesi(u, ok=False):
+                k = _Segar(app.test_client())
+                with k.session_transaction() as s:
+                    s["_user_id"], s["_fresh"] = str(u.id), True
+                    if ok:
+                        s["sps_2fa_ok"] = u.id
+                return k
+            class _Segar:      # tiap permintaan di konteks aplikasi baru: g._login_user tidak terbawa antar pengguna
+                def __init__(self, k):
+                    self.k = k
+
+                def session_transaction(self):
+                    return self.k.session_transaction()
+
+                def get(self, *a, **kw):
+                    with app.app_context():
+                        return self.k.get(*a, **kw)
+
+            def kerja():
+              with app.app_context():
+                url = "https://localhost"
+                a = sesi(admin).get("/api/v1/me/", base_url=url, headers={"Accept": "application/json"})
+                if a.status_code != 403 or "dua_langkah" not in a.get_data(as_text=True):
+                    raise RuntimeError(f"Admin tanpa kode harus 403 dua_langkah: {a.status_code}")
+                h = sesi(admin).get("/dashboard/list/", base_url=url)
+                if h.status_code != 302 or "/akses/dua-langkah/daftar" not in h.headers.get("Location", ""):
+                    raise RuntimeError(f"Admin belum daftar harus dialihkan ke pendaftaran: {h.status_code} {h.headers.get('Location')}")
+                r = DL.mulai_daftar(nama)
+                DL.aktifkan(nama, DL.totp(r))
+                h = sesi(admin).get("/dashboard/list/", base_url=url)
+                if "/akses/dua-langkah/verifikasi" not in h.headers.get("Location", ""):
+                    raise RuntimeError("Admin terdaftar harus dialihkan ke verifikasi")
+                if sesi(admin, ok=True).get("/api/v1/me/", base_url=url).status_code != 200:
+                    raise RuntimeError("Admin lolos kode harus bebas")
+                kb = sesi(pengguna).get("/api/v1/me/", base_url=url)
+                if kb.status_code != 200 or "dua_langkah" in kb.get_data(as_text=True):
+                    raise RuntimeError(f"non-Admin tidak boleh diminta kode: {kb.status_code} {kb.get_data(as_text=True)[:120]}")
+                if sesi(admin).get("/akses/dua-langkah/verifikasi", base_url=url).status_code != 200:
+                    raise RuntimeError("halaman verifikasi harus terbuka tanpa kode")
+            with ThreadPoolExecutor(1) as ex:
+                ex.submit(kerja).result()
+        finally:
+            DL.nyala = asli
+            DL.reset(nama)
+            for u in (admin, pengguna):
+                try:
+                    u.roles = []
+                    db.session.delete(u)
+                    db.session.commit()
+                except Exception:  # noqa: BLE001
+                    db.session.rollback()
+        return "Admin 403/dialihkan sampai kode benar; non-Admin bebas"
+
+    @uji("Keamanan", "Halaman Akses: ringkasan dataset tanpa aturan baris, khusus Admin, ada di menu Kelola")
+    def _():
+        import sps_akses_ui as AK
+        from flask import current_app
+        from pathlib import Path as _P
+        j = AK.ringkas()
+        for kunci in ("kalimat", "dataset", "pengguna", "dua_langkah", "tautan"):
+            if kunci not in j:
+                raise RuntimeError(f"ringkasan tanpa {kunci}")
+        if not j["pengguna"] or not any(u["peran"] for u in j["pengguna"]):
+            raise RuntimeError("daftar pengguna kosong")
+        if any(d["pembaca"] < 0 for d in j["dataset"]):
+            raise RuntimeError("jumlah pembaca negatif")
+        app_js = (_P(__file__).resolve().parent / "sps_app" / "static" / "app.js").read_text(encoding="utf-8")
+        if 'alamat: "/akses/"' not in app_js:
+            raise RuntimeError("menu Akses tidak ada")
+        with current_app.test_client() as k:
+            if k.get("/akses/api/ringkas", base_url="https://localhost").status_code not in (401, 302, 403):
+                raise RuntimeError("API Akses terbuka tanpa login")
+        return j["kalimat"]
 
     @uji("Keamanan", "Sandi sementara wajib diganti: dialihkan, API 403, bebas setelah ganti sandi; tanpa P@ssw0rd di installer")
     def _():
@@ -1846,6 +2025,103 @@ def jalankan_semua() -> None:
         if biasa is not None and minta(biasa.id, "/kesiapan/api/periksa").status_code != 403:
             raise RuntimeError("terbuka untuk non-Admin")
         return r["kalimat"]
+
+    @uji("Keamanan", "Antrean tugas di Redis terpisah: tanpa pembuangan kunci dan disimpan ke disk (S09)")
+    def _():
+        import redis as redis_lib
+
+        from sps_server import lingkungan
+        a, c = lingkungan.antrean(), lingkungan.redis()
+        if (a.host, a.port) == (c.host, c.port):
+            return "dilewati: ANTREAN_HOST belum diatur (jalankan scripts\\terapkan-server.ps1 untuk menyalakan Redis antrean)"
+        ka, kc = redis_lib.Redis.from_url(a.url(0), socket_timeout=3), redis_lib.Redis.from_url(c.url(0), socket_timeout=3)
+        pa, pc = ka.config_get("maxmemory-policy")["maxmemory-policy"], kc.config_get("maxmemory-policy")["maxmemory-policy"]
+        if pa != "noeviction" or pc != "allkeys-lru":
+            raise RuntimeError(f"kebijakan memori: antrean={pa}, cache={pc}")
+        if ka.config_get("appendonly")["appendonly"] != "yes":
+            raise RuntimeError("antrean tidak disimpan ke disk")
+        kunci = f"uji_antrean_{secrets.token_hex(3)}"
+        try:
+            ka.rpush(kunci, *[f"tugas{i}" for i in range(1000)])
+            if ka.llen(kunci) != 1000 or kc.exists(kunci):
+                raise RuntimeError("1000 tugas tidak utuh di antrean, atau bocor ke Redis cache")
+        finally:
+            ka.delete(kunci)
+        from flask import current_app
+        if current_app.config["CELERY_CONFIG"].broker_url != a.url(0):
+            raise RuntimeError("Celery tidak memakai Redis antrean")
+        return "antrean noeviction + appendonly; cache allkeys-lru; Celery memakai antrean"
+
+    @uji("Keamanan", "AI: pindah ke model cloud tanpa izin data tidak membawa angka dari jawaban sebelumnya (S12)")
+    def _():
+        from sps_ai import agen
+        riwayat = [{"role": "user", "content": "Berapa omzet Jakarta bulan lalu?"},
+                   {"role": "assistant", "content": "Omzet Jakarta bulan lalu Rp 1.250.000.000, naik 12,5%."},
+                   {"role": "user", "content": "Bandingkan dengan Bandung"},
+                   {"role": "assistant", "content": "Saya akan membandingkannya, sebentar."}]
+        cloud = agen._riwayat_bersih(riwayat, boleh_data=False)
+        teks = " ".join(p["content"] for p in cloud if p["role"] == "assistant")
+        if "1.250" in teks or "12,5" in teks or agen.JAWABAN_DITAHAN not in teks:
+            raise RuntimeError(f"angka ikut terkirim: {teks}")
+        if cloud[0]["content"] != riwayat[0]["content"] or "membandingkannya" not in teks or len(cloud) != 4:
+            raise RuntimeError("pesan tanpa angka atau kalimat pengguna ikut berubah")
+        lokal = agen._riwayat_bersih(riwayat, boleh_data=True)
+        if lokal != [{"role": p["role"], "content": p["content"]} for p in riwayat]:
+            raise RuntimeError("model yang boleh menerima data tidak boleh diubah")
+        return "jawaban berangka ditahan untuk model cloud; model lokal utuh"
+
+    @uji("Keamanan", "Koneksi sumber data: satu pilihan TLS memeriksa sertifikat pada PostgreSQL, MySQL, SQL Server, Oracle, Redshift (S11)")
+    def _():
+        from sps_koneksi import katalog
+        dasar = {"host": "db.contoh.id", "port": "1", "database": "d", "user": "u", "password": "p", "service": "S"}
+        harus = {"postgresql": "sslmode=verify-full", "mysql": "ssl_verify_identity=true", "mssql": "encryption=require",
+                 "oracle": "ssl_server_dn_match=true", "redshift": "sslmode=verify-full"}
+        for jid, potongan in harus.items():
+            j = katalog.PETA[jid]
+            ssl = next((i for i in j.isian if i.kunci == "ssl"), None)
+            if ssl is None or ssl.bawaan != "1":
+                raise RuntimeError(f"{jid}: pilihan TLS tidak ada atau tidak menyala bawaannya")
+            nyala, mati = j.uri({**dasar, "ssl": True}), j.uri({**dasar, "ssl": False})
+            if potongan not in nyala or potongan in mati:
+                raise RuntimeError(f"{jid}: {nyala} / {mati}")
+        if "prefer" in katalog.PETA["redshift"].uri({**dasar, "ssl": True}):
+            raise RuntimeError("Redshift masih memakai prefer")
+        ca = katalog.PETA["postgresql"].uri({**dasar, "ssl": True, "ssl_ca": "/etc/kantor/ca.pem"})
+        if "sslrootcert=%2Fetc%2Fkantor%2Fca.pem" not in ca:
+            raise RuntimeError(f"CA sendiri tidak dipakai: {ca}")
+        # Sambungan nyata: server tanpa TLS (metadb lokal) harus DITOLAK saat TLS diwajibkan, sebelum sandi dikirim.
+        import sqlalchemy as sa
+        from sps_server import lingkungan
+        uri = katalog.PETA["postgresql"].uri({"host": os.environ.get("METADB_HOST", "metadb"), "port": "5432",
+                                              "database": "x", "user": "uji", "password": "uji", "ssl": True})
+        try:
+            with sa.create_engine(uri, connect_args={"connect_timeout": 5}).connect():
+                raise RuntimeError("server tanpa TLS diterima padahal TLS diwajibkan")
+        except sa.exc.OperationalError as exc:
+            if "SSL" not in str(exc) and "ssl" not in str(exc):
+                raise RuntimeError(f"ditolak karena alasan lain: {str(exc)[:160]}") from exc
+        return "5 jenis memeriksa sertifikat; server tanpa TLS ditolak"
+
+    @uji("Keamanan", "Cadangan terenkripsi: skrip memakai enkripsi bawaan, kunci terpisah, uji pulih membuka .enc (S13)")
+    def _():
+        from pathlib import Path as _P
+        akar = next((p for p in (_P("/app"), _P(__file__).resolve().parent.parent) if (p / "scripts" / "cadangkan.ps1").exists()), None)
+        if akar is None:
+            return "dilewati: folder scripts tidak ada di instalasi ini"
+        skrip = (akar / "scripts" / "cadangkan.ps1").read_text(encoding="utf-8-sig")
+        pustaka = (akar / "scripts" / "_sandi-cadangan.ps1").read_text(encoding="utf-8-sig")
+        for perlu in ("Protect-BerkasCadangan", "Unprotect-BerkasCadangan", "Siapkan-Polos", "-TanpaEnkripsi", ".enc"):
+            if perlu not in skrip:
+                raise RuntimeError(f"cadangkan.ps1 tidak memuat {perlu}")
+        if "Remove-Item \"backup\\$nama\" -Force" not in skrip:
+            raise RuntimeError("berkas polos tidak dihapus setelah dienkripsi")
+        if "kunci-cadangan.key" in skrip.split("if ($Salin)")[1]:
+            raise RuntimeError("kunci ikut disalin ke lokasi kedua")
+        if "HMACSHA256" not in pustaka or "AES" not in pustaka or "tidak cocok" not in pustaka:
+            raise RuntimeError("pustaka enkripsi tidak lengkap")
+        if not (akar / "tests" / "cadangan" / "uji-enkripsi.ps1").exists():
+            raise RuntimeError("uji enkripsi tidak ada")
+        return "enkripsi bawaan, kunci tidak ikut disalin, uji bolak-balik tersedia"
 
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():

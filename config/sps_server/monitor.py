@@ -39,6 +39,8 @@ def redis() -> dict:
     if not r.aktif:
         return {"aktif": False}
     klien = redis_lib.Redis.from_url(r.url(0), socket_timeout=2)
+    a = lingkungan.antrean()
+    klien_antrean = klien if (a.host, a.port) == (r.host, r.port) else redis_lib.Redis.from_url(a.url(0), socket_timeout=2)
     info = klien.info()
     hit, miss = info.get("keyspace_hits", 0), info.get("keyspace_misses", 0)
     return {
@@ -48,7 +50,8 @@ def redis() -> dict:
         "rasio_hit": round(hit / (hit + miss) * 100, 1) if hit + miss else None,
         "klien": info.get("connected_clients"),
         "kunci_dibuang": info.get("evicted_keys"),
-        "antrean": {a: klien.llen(a) for a in tuning.ANTREAN},          # tugas menunggu
+        "antrean": {q: klien_antrean.llen(q) for q in tuning.ANTREAN},          # tugas menunggu (Redis antrean)
+        "antrean_terpisah": klien_antrean is not klien,
     }
 
 

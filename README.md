@@ -30,6 +30,9 @@ Apache Superset. Semua berjalan di komputer/server **Anda sendiri** dengan Docke
 
 ## Pasang dalam 3 langkah
 
+> **Server produksi sebaiknya Linux** ([docs/46](docs/46-pasang-tanpa-docker.md)). Docker Desktop (Windows) cocok untuk latihan dan laptop,
+> tetapi **berlangganan berbayar bagi instansi pemerintah dan perusahaan besar** menurut ketentuan Docker; periksa sebelum dipakai di kantor.
+
 > Panduan satu halaman tanpa istilah teknis: **[CARA-PASANG.md](CARA-PASANG.md)** · PDF: [docs/pdf/cara-pasang.pdf](docs/pdf/cara-pasang.pdf)
 
 | # | Langkah |

@@ -52,6 +52,8 @@
     {id: "panduan", grup: "Asisten", label: "Panduan", ikon: "bantuan", alamat: "/panduan/", cocok: /^\/panduan/},
     {id: "sambungai", grup: "Kelola", label: "Asisten AI", ikon: "ai", alamat: "/pusat-kendali/?tab=ai", izin: "Pusat Kendali Server", admin: true,
      cocok: /^\/pusat-kendali\/\?tab=ai/},
+    {id: "akses", grup: "Kelola", label: "Akses", ikon: "kunci", alamat: "/akses/", izin: "Pusat Kendali Server", admin: true, tetap: true,
+     cocok: /^\/akses/},
     {id: "siap", grup: "Kelola", label: "Kesiapan produksi", ikon: "server", alamat: "/kesiapan/", izin: "Pusat Kendali Server", admin: true, tetap: true,
      cocok: /^\/kesiapan/},
     {id: "pusat", grup: "Kelola", label: "Pusat Kendali", ikon: "server", alamat: "/pusat-kendali/", izin: "Pusat Kendali Server", admin: true},
@@ -103,7 +105,7 @@
     peringatan: "alert alarm notifikasi", berkas: "ald aldx impor ekspor import export", sematkan: "embed iframe",
     asisten: "ai auto otomatis", panduan: "bantuan help tutorial", sambungai: "llm model koneksi ai",
     pusat: "admin server kendali control", pengguna: "user akun", role: "peran izin permission", lihatsebagai: "impersonate sebagai",
-    rls: "row level security keamanan baris hak akses", kesehatan: "health lambat performa", siap: "readiness produksi keamanan checklist aman", riwayat: "history query log kueri",
+    rls: "row level security keamanan baris hak akses", kesehatan: "health lambat performa", siap: "readiness produksi keamanan checklist aman", akses: "hak akses siapa melihat apa rls peran pengguna dua langkah", riwayat: "history query log kueri",
     moderasi: "ulasan review komentar", log: "audit action log aktivitas"};
   const TAB_BAWAH = ["beranda", "dataset", "studio", "dashboard"];
   const LABEL_PENDEK = {studio: "Studio", dashboard: "Dashboard"};

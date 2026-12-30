@@ -10,6 +10,45 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.80 · Tahap 1: antrean terpisah, TLS ke sumber data, privasi AI
+
+**Keamanan dan keandalan**
+- **Redis antrean terpisah** (`sps_antrean`): tugas ekstrak, laporan, dan ML tidak lagi ikut terbuang bila cache penuh.
+  Cache tetap membuang kunci lama (allkeys-lru); antrean tidak pernah (noeviction) dan disimpan ke disk. Node tambahan
+  memakai port 6380 milik node utama (`gabung-node.ps1` mengisinya).
+- **TLS ke sumber data**: formulir koneksi PostgreSQL, MySQL, SQL Server, Oracle, dan Redshift punya satu pilihan
+  "Sambungan terenkripsi (TLS), sertifikat server diperiksa", menyala bawaannya, dengan berkas CA opsional. Redshift
+  tidak lagi memakai `prefer`. Koneksi yang sudah tersimpan tidak berubah.
+- **Privasi AI saat pindah model**: percakapan yang dilanjutkan ke model cloud tanpa izin data tidak membawa angka dari
+  jawaban sebelumnya; jawaban berangka diganti keterangan.
+
+- **Cadangan terenkripsi**: `scripts\cadangkan.ps1` kini menyimpan cadangan sebagai `.enc` (AES-256 + tanda HMAC) dengan
+  kunci `server\kunci-cadangan.key` yang dibuat otomatis dan tidak ikut disalin ke NAS. Pulih dan uji pulih membuka `.enc`
+  sendiri. Cadangan polos lama tetap bisa dipulihkan.
+
+- **Alur klasik dibuka di kanvas** (D09): tombol "Buka di kanvas" di Persiapan data mengubah langkah klasik menjadi graf dengan
+  urutan yang sama. Menu lama belum dihapus; penggabungan menu menunggu pengamatan pemakaian empat minggu dari Jejak audit.
+- **Pencocokan jumlah baris** (D06): setiap ekstrak yang berhasil membandingkan jumlah baris sumber dengan ekstrak; halaman
+  Ekstrak menunjukkan "cocok" atau "beda N baris", dan label data di bilah atas dashboard menjadi "Data: … · jumlah cocok/beda"
+  serta menguning bila beda atau lewat jadwal (V12).
+- **Halaman Akses** (`/akses/`, menu Kelola, khusus Admin): satu halaman berisi dataset berkolom wilayah/pribadi beserta aturan
+  barisnya dan jumlah pembaca, daftar pengguna (peran, masuk terakhir, sandi sementara/bawaan), dan status dua langkah.
+- **Verifikasi dua langkah untuk Admin** (TOTP, aplikasi autentikator apa pun): pengaturan Keamanan › "Verifikasi dua langkah
+  untuk Admin" (bawaan mati). Admin yang masuk dengan sandi diminta kode sekali per sesi, mendaftar sendiri saat pertama,
+  mendapat 8 kode cadangan sekali pakai. SSO dan passkey tidak diminta lagi. Lupa perangkat:
+  `docker exec sps_superset python /app/pythonpath/sps_dua_langkah.py reset <username>`.
+- **Jalur produksi Linux** dinyatakan di panduan (README, docs/02, docs/46) beserta syarat lisensi Docker Desktop untuk
+  instansi pemerintah dan perusahaan besar.
+- **Pemindai kerentanan** (Trivy) berjalan pada setiap rilis; laporan `laporan-pindai.txt` terlampir di rilis. Rilis bisa
+  dihentikan oleh temuan KRITIS yang sudah punya perbaikan bila variabel repo `PINDAI_GAGALKAN=1`.
+
+**Perlu dilakukan setelah memperbarui**
+- Jalankan `scripts\terapkan-server.ps1` agar container `sps_antrean` menyala.
+- Setelah cadangan pertama, **salin `server\kunci-cadangan.key` ke tempat lain yang aman**. Tanpa kunci itu cadangan terenkripsi
+  tidak bisa dipulihkan.
+
+---
+
 ## 2026.12.19.79 · Halaman Kesiapan produksi
 
 **Baru**

@@ -247,6 +247,10 @@ def _pasang_tambahan(app) -> None:
     sps_sso.daftarkan(app)                  # Masuk dengan SSO (OpenID Connect), tambahan di samping login password
     import sps_pptx
     sps_pptx.daftarkan(app)                 # Ekspor dashboard ke PowerPoint (.pptx)
+    import sps_dua_langkah
+    sps_dua_langkah.daftarkan(app)          # verifikasi dua langkah (TOTP) untuk Admin bersandi, bila dinyalakan
+    import sps_akses_ui
+    sps_akses_ui.daftarkan(app)             # /akses/: halaman Akses (L06), khusus Admin
     import sps_siap
     sps_siap.daftarkan(app)                 # /kesiapan/: Kesiapan produksi (L10), khusus Admin
     import sps_kesehatan

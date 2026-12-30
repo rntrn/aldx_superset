@@ -222,6 +222,7 @@ def kembali():
     sm.lengkapi_role(user)
     sm.update_user_auth_stat(user, success=True)
     login_user(user, remember=False)
+    session["sps_2fa_ok"] = user.id          # SSO sudah faktor kuat: tidak diminta kode dua langkah lagi
     sps_audit.catat("login", f"Masuk SSO ({s.nama})", user.username, oleh=user.username)
     log.info("ALDx login SSO %s: BERHASIL", user.username)
     from flask import current_app

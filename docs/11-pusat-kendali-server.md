@@ -247,7 +247,7 @@ sudah aman sejak awal karena teks aturannya berbeda per role.
 Di **node utama** (sekali):
 
 1. `.env`: `CLUSTER_BIND=0.0.0.0`, lalu `scripts\terapkan-server.ps1` (metadb, engine & Redis terbuka ke jaringan).
-2. Firewall Windows: izinkan masuk port **5433** (metadb), **8124** (engine) & **6379** (Redis) **hanya dari IP node tambahan**.
+2. Firewall Windows: izinkan masuk port **5433** (metadb), **8124** (engine), **6379** (Redis cache) & **6380** (Redis antrean) **hanya dari IP node tambahan**.
 
 Di **komputer baru**:
 

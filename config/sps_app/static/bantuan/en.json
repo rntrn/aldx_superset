@@ -559,6 +559,16 @@
       "Do not share keys; they are stored encrypted on the server."
     ]
   },
+  "akses": {
+    "judul": "Access",
+    "ringkas": "Who may see what, on one page: datasets and their row rules, users and roles, two-step status. Admins only, read-only.",
+    "langkah": [
+      "Read the sentence on top: how many datasets with region/personal columns still lack row rules.",
+      "Check the dataset table: a red Row rules cell means every reader sees all rows.",
+      "The user table shows roles, last sign-in and passwords still to be changed.",
+      "Use the links on top to change (Row rules, Roles, Download permission) or test (View as)."
+    ]
+  },
   "siap": {
     "judul": "Production readiness",
     "ringkas": "Can this server be used for real data? Checked automatically from the server's current state. Admins only.",

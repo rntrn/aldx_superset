@@ -227,6 +227,7 @@ def masuk_selesai():
         c.execute(PASSKEY.update().where(PASSKEY.c.id == r["id"]).values(hitung=hitung, dipakai=datetime.now()))
     session.clear()
     login_user(user, remember=False)
+    session["sps_2fa_ok"] = user.id          # passkey sudah faktor kuat (tahan phishing)
     sm.update_user_auth_stat(user, True)
     sps_audit.catat("login", "Login berhasil (passkey)", user.username, oleh=user.username)
     return jsonify(ok=True, tujuan=current_app.config["SPS_IDENTITAS"]["halaman_depan"])

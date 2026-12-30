@@ -112,11 +112,45 @@ jobs:
           docker build docker --build-arg SUPERSET_VERSION=$SS -t sps-superset:$SS
           IMG="sps-superset:$SS redis:$(v REDIS_VERSI)-alpine postgres:$(v METADB_VERSI)-alpine clickhouse/clickhouse-server:$(v ENGINE_VERSI) nginx:$(v GATEWAY_VERSI)-alpine"
           for i in $IMG; do case $i in sps-*) ;; *) docker pull -q $i ;; esac; done
+          echo "IMG=$IMG" >> "$GITHUB_ENV"
           mkdir -p offline
           docker save $IMG | gzip -1 > offline/aldx-images.tar.gz
-          docker image rm $IMG >/dev/null
           curl -fsSL -o offline/DockerDesktopInstaller.exe "https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe"
           ls -la offline
+
+      # Pindai kerentanan (W14, S10): semua image yang dikirim bersama ALDx. Laporan selalu dibuat dan terlampir di rilis.
+      # Rilis DIHENTIKAN bila ada temuan KRITIS yang sudah punya perbaikan DAN variabel repo PINDAI_GAGALKAN=1.
+      # Bawaannya hanya melapor: nyalakan setelah laporan pertama bersih (Settings > Variables > Actions).
+      - name: Pindai kerentanan image (Trivy)
+        continue-on-error: ${{ vars.PINDAI_GAGALKAN != '1' }}      # melapor saja kecuali gerbang dinyalakan
+        env:
+          GAGALKAN: ${{ vars.PINDAI_GAGALKAN }}
+        run: |
+          set -u
+          mkdir -p pindai
+          TRIVY="docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v $PWD/pindai:/out -v trivy-cache:/root/.cache aquasec/trivy:0.58.1"
+          { echo "Laporan pindai kerentanan image ALDx ($(date -u +%F))"; echo "Pemindai: Trivy 0.58.1; hanya temuan yang sudah punya perbaikan (HIGH dan CRITICAL)."; echo; } > pindai/laporan-pindai.txt
+          kritis=0
+          for i in $IMG; do
+            $TRIVY image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --format table "$i" >> pindai/laporan-pindai.txt || true
+            n=$($TRIVY image --quiet --scanners vuln --severity CRITICAL --ignore-unfixed --format json "$i" | grep -c '"Severity": "CRITICAL"' || true)
+            echo "$i : $n temuan KRITIS berperbaikan" | tee -a pindai/laporan-pindai.txt
+            kritis=$((kritis + n))
+          done
+          cat pindai/laporan-pindai.txt >> "$GITHUB_STEP_SUMMARY"
+          if [ "$kritis" -gt 0 ] && [ "${GAGALKAN:-0}" = "1" ]; then
+            echo "::error::$kritis temuan KRITIS yang sudah punya perbaikan. Perbarui image/paket (lihat laporan), atau setel variabel repo PINDAI_GAGALKAN=0 sementara (catat alasannya di catatan versi)."
+            exit 1
+          fi
+
+      - name: Buang image dari runner
+        run: docker image rm $IMG >/dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pindai
+          path: pindai/
+          retention-days: 30
 
       - uses: actions/upload-artifact@v4
         with:
@@ -145,6 +179,12 @@ jobs:
           name: online
           path: online
 
+      - uses: actions/download-artifact@v4
+        continue-on-error: true            # laporan pindai tidak boleh menahan rilis bila pemindai sendiri gagal
+        with:
+          name: pindai
+          path: pindai
+
       - name: Pasang Inno Setup bila belum ada
         shell: pwsh
         run: |
@@ -170,6 +210,7 @@ jobs:
           else { gh release edit offline --title "ALDx offline ($v)" --notes $catatan --target $env:GITHUB_SHA }
           # Sidik semua berkas versi ini (online + offline) dalam satu daftar; ikut ke rilis "offline" & rilis tetap v<VERSI>.
           @(Get-ChildItem installer/setup/Output/* -Exclude ALDx-SHA256.txt) + @(Get-Item online/ALDx-Setup.exe) | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } | Set-Content -Encoding ascii installer/setup/Output/ALDx-SHA256.txt
+          if (Test-Path pindai/laporan-pindai.txt) { Copy-Item pindai/laporan-pindai.txt installer/setup/Output/ }
           $baru = Get-ChildItem installer/setup/Output/*
           gh release upload offline $baru.FullName --clobber
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -187,6 +228,7 @@ jobs:
         run: |
           $v = "${{ needs.online.outputs.versi }}"; $tag = "v$v"; $o = "installer/setup/Output"
           $berkas = @("online/ALDx-Setup.exe", "$o/ALDx-HapusTotal.exe", "$o/ALDx-SHA256.txt")
+          if (Test-Path pindai/laporan-pindai.txt) { $berkas += "pindai/laporan-pindai.txt" }
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
             # Tag baru menunjuk commit build ini. Bukan "Latest": tombol unduh utama tetap rilis "terbaru".

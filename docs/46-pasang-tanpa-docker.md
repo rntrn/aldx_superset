@@ -1,5 +1,8 @@
 # 46 · Pasang manual tanpa Docker (Ubuntu Server)
 
+> **Ini jalur produksi yang dianjurkan** untuk server kantor/instansi: tidak butuh Docker Desktop (berlisensi berbayar untuk
+> instansi pemerintah dan perusahaan besar). Docker Desktop di Windows tetap sah untuk latihan dan laptop. Lihat [02-instalasi.md](02-instalasi.md).
+
 > **Status: diuji 24 Desember 2026** di Ubuntu 22.04 kosong (wadah dengan systemd): pemasangan, 139/139 uji aplikasi,
 > HTTPS dengan sertifikat buatan sendiri, cadangan lalu pulihkan, pembaruan, dan penghapusan. **Belum diuji** di server
 > fisik atau mesin virtual, dan aturan `ufw` belum diuji. Bila bisa memakai Docker, pakailah [cara biasa](02-instalasi.md):

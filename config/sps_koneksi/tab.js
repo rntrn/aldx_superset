@@ -110,7 +110,7 @@
   // --- Langkah 2-4: database ----------------------------------------------------------------
   function kontrol(i) {
     const atr = `data-kunci="${i.kunci}" ${i.wajib && i.jenis !== "ya_tidak" ? "required" : ""}`;
-    if (i.jenis === "ya_tidak") return `<label><span><input type="checkbox" ${atr}> ${esc(i.label)}</span></label>`;
+    if (i.jenis === "ya_tidak") return `<label><span><input type="checkbox" ${atr} ${i.bawaan === "1" ? "checked" : ""}> ${esc(i.label)}</span></label>`;
     const judul = `${esc(i.label)}${i.wajib ? " *" : ""}`, bantu = i.bantu ? `<span class="ket">${esc(i.bantu)}</span>` : "";
     if (i.jenis === "panjang") return `<label class="lebar">${judul}<textarea ${atr}></textarea>${bantu}</label>`;
     const tipe = i.jenis === "rahasia" ? "password" : i.jenis === "angka" ? "number" : "text";

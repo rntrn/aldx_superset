@@ -301,6 +301,21 @@ def api_alur_pratinjau():
     return jsonify(alur.pratinjau(d.get("graf"), d.get("node")))
 
 
+@bp.route("/api/alur/dari-langkah", methods=["POST"])
+@_login()
+def api_alur_dari_langkah():
+    """Alur klasik (daftar langkah) dibuka sebagai graf di kanvas; hasilnya sama karena urutan langkah dipertahankan."""
+    d = _data()
+    from sps_ai import alat
+    dataset_id = int(d.get("dataset_id") or 0)
+    langkah = d.get("langkah") or []
+    if not dataset_id or not isinstance(langkah, list):
+        raise alat.InputSalah("Pilih data asal dan susun langkahnya dulu.")
+    graf = alur.dari_langkah(dataset_id, langkah, str(d.get("nama") or "hasil"))
+    alur.periksa(graf)                                       # tolak langkah yang tidak sah dengan pesan yang sama seperti di kanvas
+    return jsonify(graf=graf)
+
+
 @bp.route("/api/alur/simpan", methods=["POST"])
 @_login()
 def api_alur_simpan():

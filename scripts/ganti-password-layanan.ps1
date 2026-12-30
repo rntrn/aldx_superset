@@ -45,7 +45,7 @@ $DAFTAR = [ordered]@{
     metadb = @{ Nama = "Database metadata (PostgreSQL)"; User = "METADB_USER"; UserBawaan = "superset"; Pass = "METADB_PASSWORD"
                 GantiUser = $false; Layanan = @() }
     redis  = @{ Nama = "Redis (cache & antrean)"; User = ""; UserBawaan = "(tanpa username)"; Pass = "REDIS_PASSWORD"
-                GantiUser = $false; Layanan = @("redis") }
+                GantiUser = $false; Layanan = @("redis", "antrean") }
     smtp   = @{ Nama = "Email keluar (SMTP)"; User = "SMTP_USER"; UserBawaan = ""; Pass = "SMTP_PASSWORD"
                 GantiUser = $true; Layanan = @() }
 }

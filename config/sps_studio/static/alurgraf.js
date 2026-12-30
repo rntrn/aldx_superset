@@ -1046,6 +1046,7 @@
   function mulaiGraf() {
     if (G.siap) return;
     G.siap = true; kerangka();
+    if (G.dariKlasik) return;                                // graf dibawa dari Alur klasik: jangan ditimpa graf awal
     // Deep link dari Katalog data (PK C): ?tab=prep&alur=graf&muat=<dataset_id> langsung memuat graf asalnya.
     const idMuat = Number(new URLSearchParams(location.search).get("muat"));
     if (idMuat && dataset(idMuat)) { $("#agMuatPilih").value = idMuat; muat(); return; }
@@ -1053,6 +1054,23 @@
     const s = {id: "s1", jenis: "sumber", ...isiAwal("sumber"), x: 40, y: 40};
     G.graf = {versi: 2, node: [s, {id: "h1", jenis: "hasil", nama: "", x: 40 + W + 90, y: 40}], sisi: [{dari: "s1", ke: "h1"}]};
     ubah(); pilihNode("s1");
+  }
+  async function dariKlasik() {                              // D09: alur klasik dibuka di kanvas
+    const k = window.SPS_PREP_KLASIK ? window.SPS_PREP_KLASIK() : null;
+    if (!k || !k.dataset_id) { Studio.notif("Pilih data asal di Alur klasik dulu.", true); return; }
+    try {
+      const j = await Studio.api("/studio/api/alur/dari-langkah", {dataset_id: k.dataset_id, langkah: k.langkah, nama: k.nama || "hasil"});
+      G.graf = {versi: 2, node: j.graf.node.map(n => ({...n})), sisi: (j.graf.sisi || []).map(e => ({...e})), zona: (j.graf.zona || []).map(z => ({...z}))};
+      if (G.graf.node.some(n => typeof n.x !== "number" || typeof n.y !== "number")) rapikan();
+      G.pilih = null; G.sisiPilih = null; G.buka = null; G.cache.clear(); G.banyak = new Set(); G.statusNode = {};
+      G.profil = null; G.profilGalat = null; G.saran = null; G.saranGalat = null; G.ml = null; G.mlGalat = null; G.mlTarget = null;
+      G.dariKlasik = true;                                    // mulaiGraf() tidak menimpa graf yang baru dibawa
+      pakaiMode("graf");
+      G.dariKlasik = false;
+      ubah();
+      const h = G.graf.node.find(n => n.jenis === "hasil"); if (h) pilihNode(h.id);
+      Studio.notif(`Alur klasik dibuka di kanvas (${k.langkah.length} langkah menjadi ${G.graf.node.length} node).`);
+    } catch (e) { Studio.notif(esc(e.message), true); }
   }
   function pakaiMode(mode) {
     const graf = mode === "graf";
@@ -1068,7 +1086,8 @@
       b.onclick = () => pakaiMode(b.dataset.mode);
       b.onkeydown = e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const o = $$("#modeAlur button").find(x => x !== b); o.focus(); o.click(); } };
     });
-    Studio.alurGraf = window.alurGraf = {pakaiMode, G};            // untuk uji & modul lain (Studio sendiri `const`, bukan properti window)
+    if ($("#prepKeKanvas")) $("#prepKeKanvas").onclick = dariKlasik;
+    Studio.alurGraf = window.alurGraf = {pakaiMode, G, dariKlasik};            // untuk uji & modul lain (Studio sendiri `const`, bukan properti window)
     if (new URLSearchParams(location.search).get("alur") === "graf" && $('nav.tab button[data-tab="prep"]').classList.contains("aktif")) pakaiMode("graf");
   });
 })();

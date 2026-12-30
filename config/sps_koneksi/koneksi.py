@@ -47,7 +47,7 @@ def isian_tersimpan(d) -> tuple[str | None, dict]:
         kunci = {i.kunci for i in j.isian}
         if not {"host", "user", "database"} <= kunci:
             continue
-        n = {i.kunci: i.bawaan for i in j.isian}
+        n = {i.kunci: ("" if i.jenis == "ya_tidak" else i.bawaan) for i in j.isian}
         n.update({k: v for k, v in u.query.items() if k in kunci})
         n.update(host=u.host or "", port=str(u.port or n.get("port", "")), user=u.username or "", database=u.database or "")
         try:

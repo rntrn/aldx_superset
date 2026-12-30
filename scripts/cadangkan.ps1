@@ -11,6 +11,10 @@
 
     Jadwal harian + uji pulih mingguan otomatis: scripts\jadwal-cadangan.ps1. WAJIB juga sebelum upgrade.
 
+    ENKRIPSI (bawaan): berkas cadangan disimpan terenkripsi (.dump.enc / .zip.enc, AES-256 + tanda HMAC) dengan kunci
+    server\kunci-cadangan.key (dibuat otomatis sekali). SALIN kunci itu ke tempat lain yang aman: tanpa kunci cadangan
+    tidak bisa dipulihkan. Kunci TIDAK ikut disalin ke -Salin. -TanpaEnkripsi = cadangan polos seperti dulu.
+
     -UjiPulih  membuktikan cadangan bisa dipulihkan: dipulihkan ke database SEMENTARA (aplikasi tidak disentuh),
                isi pentingnya dihitung, lalu dihapus. Tanpa nama berkas = cadangan terbaru.
     -Salin     salin cadangan ke lokasi kedua (mis. \\server-arsip\aldx), agar selamat bila disk server rusak.
@@ -26,11 +30,27 @@
     powershell -ExecutionPolicy Bypass -File scripts\cadangkan.ps1 -Engine -Salin \\arsip\aldx  # + salinan kedua
 #>
 param([switch]$Engine, [string]$Pulihkan, [string]$PulihkanEngine, [switch]$UjiPulih, [string]$Berkas,
-      [string]$Salin, [int]$Simpan = 14)
+      [string]$Salin, [int]$Simpan = 14, [switch]$TanpaEnkripsi)
 
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 New-Item -ItemType Directory -Force "backup\engine" | Out-Null
+. "$PSScriptRoot\_sandi-cadangan.ps1"
+
+function Siapkan-Polos([string]$jalur) {
+    <# Berkas cadangan terenkripsi -> salinan polos sementara di folder yang sama (agar container bisa membacanya).
+       Mengembalikan @{ Nama = nama untuk container; Sementara = jalur yang harus dihapus (atau $null) }. #>
+    if ($jalur -notlike "*.enc") { return @{ Nama = (Split-Path $jalur -Leaf); Sementara = $null } }
+    $polos = $jalur.Substring(0, $jalur.Length - 4)
+    if (Test-Path $polos) { throw "$polos sudah ada; pindahkan dulu agar tidak tertimpa." }
+    Unprotect-BerkasCadangan $jalur $polos
+    return @{ Nama = (Split-Path $polos -Leaf); Sementara = $polos }
+}
+function Hapus-Sementara($p) { if ($p.Sementara -and (Test-Path $p.Sementara)) { Remove-Item $p.Sementara -Force } }
+function Berkas-Cadangan([string]$pola, [string]$folder = "backup") {
+    # Cadangan terenkripsi maupun polos, terbaru dulu.
+    Get-ChildItem "$folder\$pola" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '\.(dump|zip)(\.enc)?$' } | Sort-Object Name -Descending
+}
 
 function Catat([string]$aksi, [string]$hasil, [string]$rincian) {
     # Log teks + status terakhir (dibaca Pusat Kendali > Status).
@@ -53,17 +73,22 @@ function Konfirmasi([string]$pesan) {
 
 # --- Uji pemulihan (tidak mengubah apa pun) ----------------------------------------------
 if ($UjiPulih) {
-    $pilih = if ($Berkas) { Get-Item "backup\$(Split-Path $Berkas -Leaf)" } else {
-        Get-ChildItem "backup\metadb-*.dump" | Sort-Object Name -Descending | Select-Object -First 1 }
+    $pilih = if ($Berkas) { Get-Item "backup\$(Split-Path $Berkas -Leaf)" } else { Berkas-Cadangan "metadb-*" | Select-Object -First 1 }
     if (-not $pilih) { Catat "uji-pulih" "GAGAL" "belum ada cadangan"; throw "Belum ada cadangan di backup\." }
-    $env:BERKAS = $pilih.Name
-    docker compose exec -T -e BERKAS metadb sh /sps/sps.sh ujipulih
-    if ($LASTEXITCODE -ne 0) { Catat "uji-pulih" "GAGAL" $pilih.Name; throw "Uji pulih $($pilih.Name) GAGAL." }
-    $mesin = Get-ChildItem "backup\engine\engine-*.zip" -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+    $polos = Siapkan-Polos $pilih.FullName
+    try {
+        $env:BERKAS = $polos.Nama
+        docker compose exec -T -e BERKAS metadb sh /sps/sps.sh ujipulih
+        if ($LASTEXITCODE -ne 0) { Catat "uji-pulih" "GAGAL" $pilih.Name; throw "Uji pulih $($pilih.Name) GAGAL." }
+    } finally { Hapus-Sementara $polos }
+    $mesin = Berkas-Cadangan "engine-*" "backup\engine" | Select-Object -First 1
     if ($mesin -and -not $Berkas) {
-        $env:BERKAS = $mesin.Name
-        docker compose exec -T -e BERKAS engine sh /sps/sps.sh ujipulih
-        if ($LASTEXITCODE -ne 0) { Catat "uji-pulih" "GAGAL" $mesin.Name; throw "Uji pulih $($mesin.Name) GAGAL." }
+        $polosE = Siapkan-Polos $mesin.FullName
+        try {
+            $env:BERKAS = $polosE.Nama
+            docker compose exec -T -e BERKAS engine sh /sps/sps.sh ujipulih
+            if ($LASTEXITCODE -ne 0) { Catat "uji-pulih" "GAGAL" $mesin.Name; throw "Uji pulih $($mesin.Name) GAGAL." }
+        } finally { Hapus-Sementara $polosE }
     }
     Catat "uji-pulih" "OK" ($pilih.Name + $(if ($mesin -and -not $Berkas) { " + " + $mesin.Name } else { "" }))
     Write-Host "Uji pulih berhasil: cadangan bisa dipulihkan." -ForegroundColor Green
@@ -72,26 +97,34 @@ if ($UjiPulih) {
 
 # --- Pemulihan --------------------------------------------------------------------------
 if ($Pulihkan) {
-    $env:BERKAS = Split-Path $Pulihkan -Leaf
-    if (-not (Test-Path "backup\$env:BERKAS")) { throw "Berkas backup\$env:BERKAS tidak ada." }
-    if ((Select-String -Path "backup\$env:BERKAS" -Pattern "MariaDB dump|MySQL dump" -SimpleMatch -List -Quiet)) {
-        throw "Berkas ini cadangan MariaDB versi lama. Pulihkan lewat: scripts\pindah-metadata.ps1 -DariBerkas $Pulihkan"
-    }
-    Konfirmasi "Semua metadata sekarang akan DIGANTI isi $env:BERKAS."
-    docker compose stop superset superset-worker superset-beat
-    docker compose exec -T -e BERKAS metadb sh /sps/sps.sh pulihkan
-    if ($LASTEXITCODE -ne 0) { throw "Pemulihan metadb gagal." }
-    docker compose up -d
-    Write-Host "Metadata dipulihkan dari backup\$env:BERKAS." -ForegroundColor Green
+    $nama = Split-Path $Pulihkan -Leaf
+    if (-not (Test-Path "backup\$nama")) { throw "Berkas backup\$nama tidak ada." }
+    $polos = Siapkan-Polos (Resolve-Path "backup\$nama").Path
+    try {
+        $env:BERKAS = $polos.Nama
+        if ((Select-String -Path "backup\$($polos.Nama)" -Pattern "MariaDB dump|MySQL dump" -SimpleMatch -List -Quiet)) {
+            throw "Berkas ini cadangan MariaDB versi lama. Pulihkan lewat: scripts\pindah-metadata.ps1 -DariBerkas $Pulihkan"
+        }
+        Konfirmasi "Semua metadata sekarang akan DIGANTI isi $nama."
+        docker compose stop superset superset-worker superset-beat
+        docker compose exec -T -e BERKAS metadb sh /sps/sps.sh pulihkan
+        if ($LASTEXITCODE -ne 0) { throw "Pemulihan metadb gagal." }
+        docker compose up -d
+    } finally { Hapus-Sementara $polos }
+    Write-Host "Metadata dipulihkan dari backup\$nama." -ForegroundColor Green
     exit 0
 }
 if ($PulihkanEngine) {
-    $env:BERKAS = Split-Path $PulihkanEngine -Leaf
-    if (-not (Test-Path "backup\engine\$env:BERKAS")) { throw "Berkas backup\engine\$env:BERKAS tidak ada." }
-    Konfirmasi "Seluruh isi ALDx Engine akan DIGANTI isi $env:BERKAS."
-    docker compose exec -T -e BERKAS engine sh /sps/sps.sh pulihkan
-    if ($LASTEXITCODE -ne 0) { throw "Pemulihan engine gagal." }
-    Write-Host "ALDx Engine dipulihkan dari backup\engine\$env:BERKAS." -ForegroundColor Green
+    $nama = Split-Path $PulihkanEngine -Leaf
+    if (-not (Test-Path "backup\engine\$nama")) { throw "Berkas backup\engine\$nama tidak ada." }
+    $polos = Siapkan-Polos (Resolve-Path "backup\engine\$nama").Path
+    try {
+        $env:BERKAS = $polos.Nama
+        Konfirmasi "Seluruh isi ALDx Engine akan DIGANTI isi $nama."
+        docker compose exec -T -e BERKAS engine sh /sps/sps.sh pulihkan
+        if ($LASTEXITCODE -ne 0) { throw "Pemulihan engine gagal." }
+    } finally { Hapus-Sementara $polos }
+    Write-Host "ALDx Engine dipulihkan dari backup\engine\$nama." -ForegroundColor Green
     exit 0
 }
 
@@ -100,17 +133,29 @@ $waktu = Get-Date -Format 'yyyyMMdd-HHmm'
 $env:BERKAS = "metadb-$waktu.dump"
 docker compose exec -T -e BERKAS metadb sh /sps/sps.sh cadangkan
 if ($LASTEXITCODE -ne 0) { Catat "cadangan" "GAGAL" "metadb"; throw "Pencadangan metadb gagal. Cek: docker compose ps metadb" }
-Get-ChildItem "backup\metadb-*.dump" | Sort-Object Name -Descending | Select-Object -Skip $Simpan | Remove-Item
-$dibuat = @("backup\$env:BERKAS")
-Write-Host "Cadangan metadata: backup\$env:BERKAS" -ForegroundColor Green
+$nama = $env:BERKAS
+if (-not $TanpaEnkripsi) {
+    Protect-BerkasCadangan "backup\$nama" "backup\$nama.enc"
+    Remove-Item "backup\$nama" -Force                     # yang polos tidak dibiarkan
+    $nama = "$nama.enc"
+}
+Berkas-Cadangan "metadb-*" | Select-Object -Skip $Simpan | Remove-Item
+$dibuat = @("backup\$nama")
+Write-Host "Cadangan metadata: backup\$nama" -ForegroundColor Green
 
 if ($Engine) {
     $env:BERKAS = "engine-$waktu.zip"
     docker compose exec -T -e BERKAS engine sh /sps/sps.sh cadangkan
     if ($LASTEXITCODE -ne 0) { Catat "cadangan" "GAGAL" "engine"; throw "Pencadangan engine gagal. Cek: docker compose logs engine" }
-    Get-ChildItem "backup\engine\engine-*.zip" | Sort-Object Name -Descending | Select-Object -Skip 5 | Remove-Item
-    Write-Host "Cadangan engine  : backup\engine\$env:BERKAS" -ForegroundColor Green
-    $dibuat += "backup\engine\$env:BERKAS"
+    $namaE = $env:BERKAS
+    if (-not $TanpaEnkripsi) {
+        Protect-BerkasCadangan "backup\engine\$namaE" "backup\engine\$namaE.enc"
+        Remove-Item "backup\engine\$namaE" -Force
+        $namaE = "$namaE.enc"
+    }
+    Berkas-Cadangan "engine-*" "backup\engine" | Select-Object -Skip 5 | Remove-Item
+    Write-Host "Cadangan engine  : backup\engine\$namaE" -ForegroundColor Green
+    $dibuat += "backup\engine\$namaE"
 }
 
 if ($Salin) {
@@ -124,4 +169,5 @@ if ($Salin) {
         Write-Host "Peringatan: gagal menyalin ke $Salin ($($_.Exception.Message))" -ForegroundColor Yellow
     }
 }
-Catat "cadangan" "OK" (($dibuat | ForEach-Object { Split-Path $_ -Leaf }) -join " + ")
+Catat "cadangan" "OK" ((($dibuat | ForEach-Object { Split-Path $_ -Leaf }) -join " + ") + $(if ($TanpaEnkripsi) { " (tanpa enkripsi)" } else { " (terenkripsi)" }))
+if (-not $TanpaEnkripsi) { Write-Host "Ingat: kunci server\kunci-cadangan.key harus tersimpan di tempat lain; tanpa kunci cadangan tidak bisa dipulihkan." -ForegroundColor Yellow }
