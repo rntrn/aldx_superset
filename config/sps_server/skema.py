@@ -244,6 +244,9 @@ DAFTAR: list[Atur] = [
     Atur("keamanan.mode_rahasia", "gateway", "Mode rahasia", "ya_tidak", False, LANGSUNG,
          "", "Tanda air bernama di layar, cetak dan salin dimatikan, perayap ditolak, data tidak disimpan cache. "
          "Peramban tidak bisa melarang tangkapan layar; aplikasi ponsel/desktop bisa."),
+    Atur("keamanan.dua_langkah_admin", "gateway", "Verifikasi dua langkah untuk Admin", "ya_tidak", False, LANGSUNG,
+         "", "Admin dan Superadmin yang masuk dengan SANDI diminta kode 6 angka dari aplikasi autentikator (sekali per sesi). "
+         "Masuk lewat SSO atau passkey tidak diminta lagi. Nyalakan setelah Admin mendaftar; lupa perangkat: reset lewat baris perintah (docs/14)."),
     Atur("keamanan.audit_simpan_hari", "gateway", "Simpan jejak audit", "angka", 365, LANGSUNG,
          "", "Login, unduh data, ekspor/impor, perubahan pengguna & hak akses. Lebih tua dihapus otomatis.",
          30, 3650, "hari"),

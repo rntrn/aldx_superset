@@ -1686,6 +1686,126 @@ def jalankan_semua() -> None:
             T.hapus(k, nm, tabel + "__baru")
         return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
 
+    @uji("Keamanan", "Dua langkah (TOTP): vektor RFC 6238, jendela waktu, kode cadangan sekali pakai, rahasia terenkripsi, reset")
+    def _():
+        import sps_dua_langkah as DL
+        rfc = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"      # "12345678901234567890" dalam base32 (lampiran RFC 6238)
+        for waktu, harap in ((59, "94287082"), (1111111109, "07081804"), (1234567890, "89005924"), (20000000000, "65353130")):
+            if DL.totp(rfc, waktu, 8) != harap:
+                raise RuntimeError(f"TOTP salah di {waktu}: {DL.totp(rfc, waktu, 8)} != {harap}")
+        if not DL.cocok(rfc, DL.totp(rfc, 1000), 1000 + 30) or DL.cocok(rfc, DL.totp(rfc, 1000), 1000 + 150):
+            raise RuntimeError("jendela waktu: kode 30 dtk lalu harus lolos, 150 dtk lalu harus ditolak")
+        if DL.cocok(rfc, "12345") or DL.cocok(rfc, "abcdef"):
+            raise RuntimeError("kode tak sah diterima")
+        nama = f"uji-2fa-{secrets.token_hex(3)}"
+        try:
+            r = DL.mulai_daftar(nama)
+            with db.engine.connect() as c:
+                tersimpan = c.execute(text("select rahasia from sps_dua_langkah where username=:u"), {"u": nama}).scalar()
+            if r in tersimpan:
+                raise RuntimeError("rahasia TOTP tersimpan polos")
+            if DL.aktifkan(nama, "000000") is not None and DL.totp(r) != "000000":
+                raise RuntimeError("kode salah mengaktifkan")
+            if DL.periksa_kode(nama, DL.totp(r)):
+                raise RuntimeError("akun belum aktif tetapi kode diterima")
+            cad = DL.aktifkan(nama, DL.totp(r))
+            if not cad or len(cad) != 8 or len(set(cad)) != 8:
+                raise RuntimeError("kode cadangan tidak dibuat")
+            if not DL.periksa_kode(nama, DL.totp(r)):
+                raise RuntimeError("kode benar ditolak")
+            if not DL.periksa_kode(nama, cad[0]) or DL.periksa_kode(nama, cad[0]):
+                raise RuntimeError("kode cadangan harus bisa dipakai tepat sekali")
+            if "-" not in cad[1] or not DL.periksa_kode(nama, cad[1].replace("-", "").upper()):
+                raise RuntimeError("kode cadangan tanpa tanda hubung / huruf besar harus diterima")
+            with db.engine.connect() as c:
+                if cad[2].replace("-", "") in (c.execute(text("select cadangan from sps_dua_langkah where username=:u"), {"u": nama}).scalar() or ""):
+                    raise RuntimeError("kode cadangan tersimpan polos")
+            if not DL.reset(nama) or DL.ambil(nama) is not None:
+                raise RuntimeError("reset tidak menghapus")
+        finally:
+            DL.reset(nama)
+        if "otpauth://totp/" not in DL.uri("a@b.id", rfc):
+            raise RuntimeError("alamat otpauth salah")
+        return "RFC 6238 cocok, jendela ±1 langkah, cadangan sekali pakai & tersandi, reset"
+
+    @uji("Keamanan", "Dua langkah menyala: Admin bersandi dialihkan/403 sampai kode benar; non-Admin dan SSO/passkey bebas")
+    def _():
+        import sps_dua_langkah as DL
+        from concurrent.futures import ThreadPoolExecutor
+
+        from flask import current_app
+        app = current_app._get_current_object()
+        sandi = secrets.token_urlsafe(12) + "Aa1!"
+        nama = f"uji-2fa-adm-{secrets.token_hex(3)}"
+        biasa = f"uji-2fa-biasa-{secrets.token_hex(3)}"
+        admin = sm.add_user(nama, "Uji", "Dua", nama + "@contoh.id", [sm.find_role("Admin")], password=sandi)
+        pengguna = sm.add_user(biasa, "Uji", "Biasa", biasa + "@contoh.id", [sm.find_role("Pengguna")], password=sandi)
+        asli = DL.nyala
+        DL.nyala = lambda: True
+        try:
+            def sesi(u, ok=False):
+                k = app.test_client()
+                with k.session_transaction() as s:
+                    s["_user_id"], s["_fresh"] = str(u.id), True
+                    if ok:
+                        s["sps_2fa_ok"] = u.id
+                return k
+            def kerja():
+              with app.app_context():
+                url = "https://localhost"
+                a = sesi(admin).get("/api/v1/me/", base_url=url, headers={"Accept": "application/json"})
+                if a.status_code != 403 or "dua_langkah" not in a.get_data(as_text=True):
+                    raise RuntimeError(f"Admin tanpa kode harus 403 dua_langkah: {a.status_code}")
+                h = sesi(admin).get("/dashboard/list/", base_url=url)
+                if h.status_code != 302 or "/akses/dua-langkah/daftar" not in h.headers.get("Location", ""):
+                    raise RuntimeError(f"Admin belum daftar harus dialihkan ke pendaftaran: {h.status_code} {h.headers.get('Location')}")
+                r = DL.mulai_daftar(nama)
+                DL.aktifkan(nama, DL.totp(r))
+                h = sesi(admin).get("/dashboard/list/", base_url=url)
+                if "/akses/dua-langkah/verifikasi" not in h.headers.get("Location", ""):
+                    raise RuntimeError("Admin terdaftar harus dialihkan ke verifikasi")
+                if sesi(admin, ok=True).get("/api/v1/me/", base_url=url).status_code != 200:
+                    raise RuntimeError("Admin lolos kode harus bebas")
+                kb = sesi(pengguna).get("/api/v1/me/", base_url=url)
+                if kb.status_code != 200 or "dua_langkah" in kb.get_data(as_text=True):
+                    raise RuntimeError(f"non-Admin tidak boleh diminta kode: {kb.status_code} {kb.get_data(as_text=True)[:120]}")
+                if sesi(admin).get("/akses/dua-langkah/verifikasi", base_url=url).status_code != 200:
+                    raise RuntimeError("halaman verifikasi harus terbuka tanpa kode")
+            with ThreadPoolExecutor(1) as ex:
+                ex.submit(kerja).result()
+        finally:
+            DL.nyala = asli
+            DL.reset(nama)
+            for u in (admin, pengguna):
+                try:
+                    u.roles = []
+                    db.session.delete(u)
+                    db.session.commit()
+                except Exception:  # noqa: BLE001
+                    db.session.rollback()
+        return "Admin 403/dialihkan sampai kode benar; non-Admin bebas"
+
+    @uji("Keamanan", "Halaman Akses: ringkasan dataset tanpa aturan baris, khusus Admin, ada di menu Kelola")
+    def _():
+        import sps_akses_ui as AK
+        from flask import current_app
+        from pathlib import Path as _P
+        j = AK.ringkas()
+        for kunci in ("kalimat", "dataset", "pengguna", "dua_langkah", "tautan"):
+            if kunci not in j:
+                raise RuntimeError(f"ringkasan tanpa {kunci}")
+        if not j["pengguna"] or not any(u["peran"] for u in j["pengguna"]):
+            raise RuntimeError("daftar pengguna kosong")
+        if any(d["pembaca"] < 0 for d in j["dataset"]):
+            raise RuntimeError("jumlah pembaca negatif")
+        app_js = (_P(__file__).resolve().parent / "sps_app" / "static" / "app.js").read_text(encoding="utf-8")
+        if 'alamat: "/akses/"' not in app_js:
+            raise RuntimeError("menu Akses tidak ada")
+        with current_app.test_client() as k:
+            if k.get("/akses/api/ringkas", base_url="https://localhost").status_code not in (401, 302, 403):
+                raise RuntimeError("API Akses terbuka tanpa login")
+        return j["kalimat"]
+
     @uji("Keamanan", "Sandi sementara wajib diganti: dialihkan, API 403, bebas setelah ganti sandi; tanpa P@ssw0rd di installer")
     def _():
         import re as _re

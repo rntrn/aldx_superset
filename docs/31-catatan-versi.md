@@ -26,6 +26,12 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
   kunci `server\kunci-cadangan.key` yang dibuat otomatis dan tidak ikut disalin ke NAS. Pulih dan uji pulih membuka `.enc`
   sendiri. Cadangan polos lama tetap bisa dipulihkan.
 
+- **Halaman Akses** (`/akses/`, menu Kelola, khusus Admin): satu halaman berisi dataset berkolom wilayah/pribadi beserta aturan
+  barisnya dan jumlah pembaca, daftar pengguna (peran, masuk terakhir, sandi sementara/bawaan), dan status dua langkah.
+- **Verifikasi dua langkah untuk Admin** (TOTP, aplikasi autentikator apa pun): pengaturan Keamanan › "Verifikasi dua langkah
+  untuk Admin" (bawaan mati). Admin yang masuk dengan sandi diminta kode sekali per sesi, mendaftar sendiri saat pertama,
+  mendapat 8 kode cadangan sekali pakai. SSO dan passkey tidak diminta lagi. Lupa perangkat:
+  `docker exec sps_superset python /app/pythonpath/sps_dua_langkah.py reset <username>`.
 - **Jalur produksi Linux** dinyatakan di panduan (README, docs/02, docs/46) beserta syarat lisensi Docker Desktop untuk
   instansi pemerintah dan perusahaan besar.
 - **Pemindai kerentanan** (Trivy) berjalan pada setiap rilis; laporan `laporan-pindai.txt` terlampir di rilis. Rilis bisa

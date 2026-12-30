@@ -211,6 +211,14 @@ dengan tombol **Segarkan** (isinya disalin lagi dari sumber).
 
 ---
 
+### 4.x Verifikasi dua langkah untuk Admin
+
+Pusat Kendali › Pengaturan › Keamanan › **Verifikasi dua langkah untuk Admin** (bawaan mati). Setelah menyala, Admin dan Superadmin
+yang masuk dengan sandi mendaftarkan aplikasi autentikator (kode 6 angka, berbasis waktu) saat masuk berikutnya, lalu memasukkan kode
+sekali per sesi. Delapan kode cadangan sekali pakai ditampilkan satu kali saat mendaftar. SSO dan passkey tidak diminta lagi.
+**Nyalakan setelah semua Admin sempat mendaftar**; Admin yang terkunci karena kehilangan ponsel dan kode cadangan direset oleh Admin lain:
+`docker exec sps_superset python /app/pythonpath/sps_dua_langkah.py reset <username>`. Halaman **Akses** (`/akses/`) menampilkan statusnya.
+
 ## 5. Port yang dipakai
 
 | Port | Komponen | Terbuka untuk | Diatur di |
