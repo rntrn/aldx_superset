@@ -10,6 +10,17 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.78 · Peringatan sebelum mengirim dataset tanpa aturan baris
+
+**Keamanan**
+- Mengirim dashboard, chart, atau dataset yang datanya belum dicakup aturan baris (RLS) kini menampilkan peringatan:
+  berapa orang dan berapa baris yang akan terbaca. Pengirim memilih **Buat aturan**, **Batal**, atau **Tetap kirim**
+  dengan menulis alasan. Alasan dan nama dataset tercatat di jejak audit ("Kirim ... tanpa aturan baris").
+- Dataset baru tertutup bagi selain pemilik, Admin, dan role Penyusun Data sampai diberi hak (role Pengguna dan Analis
+  tidak memegang akses semua dataset). Kini dijaga oleh uji otomatis agar tidak berubah tanpa disadari.
+
+---
+
 ## 2026.12.19.77 · Studio: "% dari total" kini dari seluruh data
 
 **Diperbaiki**

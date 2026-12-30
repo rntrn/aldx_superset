@@ -802,8 +802,8 @@ def jalankan_semua() -> None:
         try:
             punya = lambda u: any(r.name == peran for r in sm.find_user(username=u).roles)
             with override_user(admin):
-                kiriman.append(data.kirim(admin, "dataset", ds.id, [nama[0]], [], ""))
-                kiriman.append(data.kirim(admin, "chart", chart.id, nama, [], ""))
+                kiriman.append(data.kirim(admin, "dataset", ds.id, [nama[0]], [], "", "uji otomatis"))
+                kiriman.append(data.kirim(admin, "chart", chart.id, nama, [], "", "uji otomatis"))
                 data.cabut(admin, kiriman[1])
                 if not punya(nama[0]) or punya(nama[1]):
                     raise RuntimeError(f"setelah cabut chart: A={punya(nama[0])} B={punya(nama[1])}")
@@ -1757,6 +1757,57 @@ def jalankan_semua() -> None:
             if sps_audit._alamat() != "10.1.2.3":
                 raise RuntimeError(f"tercatat {sps_audit._alamat()}")
         return "tercatat alamat sambungan, bukan header klien"
+
+    @uji("Keamanan", "Dataset baru tertutup bagi selain pemilik: role Pengguna/Analis tidak memegang akses semua dataset (D6)")
+    def _():
+        from superset import security_manager as sm
+        bocor = []
+        for nama in ("Pengguna", "Analis", "Public", "Penonton Sematan"):
+            r = sm.find_role(nama)
+            for pv in (r.permissions if r else []):
+                if pv.permission.name in ("all_datasource_access", "all_database_access"):
+                    bocor.append(f"{nama}:{pv.permission.name}")
+        if bocor:
+            raise RuntimeError(f"role ini membuka SEMUA dataset, termasuk yang baru: {bocor}")
+        return "dataset baru hanya terbaca pemilik, Admin, dan role yang diberi hak per dataset"
+
+    @uji("Keamanan", "Kirim dataset tanpa aturan baris: peringatan M06, perlu alasan, tercatat di audit")
+    def _():
+        import sps_audit
+        from sps_kiriman import data as KD
+        from superset import db, security_manager as sm
+        from superset.connectors.sqla.models import RowLevelSecurityFilter, SqlaTable
+        ds = next((t for t in db.session.query(SqlaTable).all()
+                   if not any(t.id == x.id for a in db.session.query(RowLevelSecurityFilter).all() for x in a.tables)
+                   and KD._hitung_baris(t)), None)
+        if ds is None:
+            return "dilewati: semua dataset sudah punya aturan baris"
+        pengirim = next(u for u in sm.get_all_users() if u.is_active and any(r.name == "Admin" for r in u.roles))
+        penerima = sm.add_user(f"uji-m06-{secrets.token_hex(3)}@contoh.id", "Uji", "M06", f"uji-m06-{secrets.token_hex(3)}@contoh.id",
+                               [sm.find_role("Pengguna")], password=secrets.token_urlsafe(16))
+        try:
+            for alasan, harus_gagal in (("", True), ("   ", True)):
+                try:
+                    KD.kirim(pengirim, "dataset", ds.id, [penerima.username], [], "uji", alasan)
+                    raise RuntimeError("terkirim tanpa alasan")
+                except KD.PerluAlasan as exc:
+                    if "belum punya aturan baris" not in str(exc) or "1 orang" not in str(exc):
+                        raise RuntimeError(f"pesan M06: {exc}") from exc
+            awal = max((b["id"] for b in sps_audit.daftar(batas=1)), default=0)
+            kid = KD.kirim(pengirim, "dataset", ds.id, [penerima.username], [], "uji", "uji otomatis")
+            baru = [b for b in sps_audit.daftar(batas=20) if b["id"] > awal and "tanpa aturan baris" in b["aksi"]]
+            if not baru or "uji otomatis" not in str(baru[0]["rincian"]):
+                raise RuntimeError("alasan tidak tercatat di audit")
+            KD.cabut(pengirim, kid)
+            db.session.execute(KD.PENERIMA.delete().where(KD.PENERIMA.c.distribusi_id == kid))
+            db.session.execute(KD.DISTRIBUSI.delete().where(KD.DISTRIBUSI.c.id == kid))
+            db.session.commit()
+        finally:
+            u = sm.find_user(username=penerima.username)
+            if u is not None:
+                db.session.delete(u)
+                db.session.commit()
+        return f"dataset {ds.table_name}: ditolak tanpa alasan, lolos dengan alasan tercatat"
 
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():

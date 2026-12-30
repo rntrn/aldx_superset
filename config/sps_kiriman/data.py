@@ -403,7 +403,45 @@ def _beri_akses(jenis: str, o, objek_id: int, pengguna: list) -> None:
     db.session.commit()
 
 
-def kirim(user, jenis: str, objek_id: int, orang: list[str], peran: list[str], pesan: str) -> int:
+class PerluAlasan(ValueError):
+    """Dataset yang ikut terkirim belum punya aturan baris (M06): penerima akan melihat SELURUH barisnya."""
+
+    def __init__(self, daftar: list[dict], jumlah_penerima: int):
+        self.daftar, self.jumlah_penerima = daftar, jumlah_penerima
+        super().__init__(pesan_m06(daftar, jumlah_penerima))
+
+
+def pesan_m06(daftar: list[dict], jumlah_penerima: int) -> str:
+    nama = ", ".join(d["nama"] for d in daftar[:5]) + (" dan lainnya" if len(daftar) > 5 else "")
+    baris = [d["baris"] for d in daftar if d["baris"] is not None]
+    seluruh = f" Semua penerima akan melihat seluruh {sum(baris):,} baris.".replace(",", ".") if baris else \
+        " Semua penerima akan melihat seluruh barisnya."
+    return (f"Dataset {nama} belum punya aturan baris. {jumlah_penerima} orang akan bisa membacanya.{seluruh} "
+            "Buat aturan baris dulu, atau tulis alasan lalu tetap kirim.")
+
+
+def tanpa_aturan(jenis: str, objek_id: int) -> list[dict]:
+    """Dataset yang ikut terkirim tetapi belum dicakup aturan baris (RLS) mana pun: [{id, nama, baris}]."""
+    from superset import db
+    from superset.connectors.sqla.models import RowLevelSecurityFilter
+    ditutup = {t.id for a in db.session.query(RowLevelSecurityFilter).all() for t in a.tables}
+    hasil = []
+    for ds in _dataset_kiriman(jenis, objek_id):
+        if ds is None or ds.id in ditutup:
+            continue
+        hasil.append({"id": ds.id, "nama": ds.table_name, "baris": _hitung_baris(ds)})
+    return hasil
+
+
+def _hitung_baris(ds) -> int | None:
+    try:
+        from sps_engine import ekstrak
+        return ekstrak._hitung_sumber(ds, ekstrak._query_sumber(ds))
+    except Exception:  # noqa: BLE001 - jumlah baris hanya pelengkap peringatan
+        return None
+
+
+def kirim(user, jenis: str, objek_id: int, orang: list[str], peran: list[str], pesan: str, alasan: str = "") -> int:
     from superset import security_manager as sm
     if jenis not in JENIS_DISTRIBUSI:
         raise ValueError("Jenis kiriman tidak dikenal.")
@@ -424,6 +462,9 @@ def kirim(user, jenis: str, objek_id: int, orang: list[str], peran: list[str], p
     if not tujuan:
         raise ValueError("Pilih minimal satu penerima aktif selain diri sendiri.")
     o, judul = objek(jenis, objek_id)
+    terbuka = tanpa_aturan(jenis, objek_id)
+    if terbuka and not alasan.strip():
+        raise PerluAlasan(terbuka, len(tujuan))
     db = _db()
     _beri_akses(jenis, o, objek_id, list(tujuan.values()))
     did = db.session.execute(insert(DISTRIBUSI).values(
@@ -432,7 +473,10 @@ def kirim(user, jenis: str, objek_id: int, orang: list[str], peran: list[str], p
     for n in sorted(tujuan):
         db.session.execute(insert(PENERIMA).values(distribusi_id=did, username=n, jumlah_buka=0, jumlah_unduh=0))
     db.session.commit()
-    sps_audit.catat("kiriman", f"Kirim {jenis}", judul, {"id": did, "penerima": sorted(tujuan)[:50]}, user.username)
+    rincian = {"id": did, "penerima": sorted(tujuan)[:50]}
+    if terbuka:
+        rincian.update(tanpa_aturan=[d["nama"] for d in terbuka], alasan=alasan.strip()[:500])
+    sps_audit.catat("kiriman", f"Kirim {jenis}" + (" tanpa aturan baris" if terbuka else ""), judul, rincian, user.username)
     return did
 
 
