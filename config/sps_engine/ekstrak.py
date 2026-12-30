@@ -24,17 +24,22 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 import time
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table, Text, column, delete, insert,
-                        literal, literal_column, select, text, update)
+from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table, Text, and_, column, delete, insert,
+                        literal, literal_column, or_, select, text, update)
 
 from sps_engine import klien as K, tabel as T
 
 log = logging.getLogger(__name__)
 
+DENYUT_DETIK = 30                       # tanda hidup tiap sekian detik selama penyegaran berjalan
+BATAS_DENYUT = timedelta(minutes=5)     # tanpa tanda hidup selama ini = tugas dianggap terputus
+JEDA_ULANG = timedelta(minutes=10)      # dicoba lagi setelah sekian
+MAKS_PERCOBAAN = 3                      # terputus berturut-turut sebanyak ini = gagal, perlu perhatian
 JENDELA_BAWAAN = 3                      # hari mundur untuk ekstrak inkremental
 POTONGAN = 50_000                       # baris per potongan baca/tulis
 NAMA_DB_ENGINE = "ALDx Engine (ClickHouse)"
@@ -64,7 +69,8 @@ EKSTRAK = Table(
     Column("status", String(20)), Column("pesan", Text), Column("mulai", DateTime), Column("selesai", DateTime),
     Column("durasi_detik", Integer), Column("baris_terakhir", Integer), Column("baris_total", Integer),
     Column("ukuran_byte", Integer), Column("chart_dipindah", Text), Column("dibuat", DateTime),
-    Column("oleh", String(64)), Column("jendela_hari", Integer, default=JENDELA_BAWAAN))
+    Column("oleh", String(64)), Column("jendela_hari", Integer, default=JENDELA_BAWAAN), Column("denyut", DateTime),
+    Column("percobaan", Integer, default=0))
 LOG = Table(
     "sps_ekstrak_log", _meta,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -86,16 +92,19 @@ def _engine_meta():
     if not _siap:
         from sqlalchemy import inspect
         _meta.create_all(bind=db.engine, checkfirst=True)
-        if "jendela_hari" not in {c["name"] for c in inspect(db.engine).get_columns("sps_ekstrak")}:   # instalasi lama
-            with db.engine.begin() as c:
-                c.execute(text(f"ALTER TABLE sps_ekstrak ADD COLUMN jendela_hari INTEGER DEFAULT {JENDELA_BAWAAN}"))
+        ada = {c["name"] for c in inspect(db.engine).get_columns("sps_ekstrak")}
+        for nama, tipe in (("jendela_hari", f"INTEGER DEFAULT {JENDELA_BAWAAN}"), ("denyut", "TIMESTAMP"),
+                           ("percobaan", "INTEGER DEFAULT 0")):                       # instalasi lama
+            if nama not in ada:
+                with db.engine.begin() as c:
+                    c.execute(text(f"ALTER TABLE sps_ekstrak ADD COLUMN {nama} {tipe}"))
         _siap = True
     return db.engine
 
 
 def _baris(r) -> dict:
     d = dict(r)
-    for k in ("berikutnya", "mulai", "selesai", "dibuat"):
+    for k in ("berikutnya", "mulai", "selesai", "dibuat", "denyut"):
         if d.get(k):
             d[k] = d[k].isoformat(sep=" ", timespec="seconds")
     d["jadwal"] = json.loads(d["jadwal"] or "{}")
@@ -160,8 +169,85 @@ def berikutnya(j: dict, dari: datetime) -> datetime | None:
     return kandidat if kandidat > dari else kandidat + timedelta(days=7)
 
 
+def masih_berjalan(e: dict, sekarang: datetime | None = None) -> bool:
+    """Berjalan DAN masih ada tanda hidup. Status "berjalan" tanpa tanda hidup berarti prosesnya sudah mati."""
+    if e["status"] != "berjalan":
+        return False
+    tanda = e.get("denyut") or e.get("mulai")
+    return bool(tanda) and datetime.fromisoformat(str(tanda)) >= (sekarang or datetime.now()) - BATAS_DENYUT
+
+
+def _bersihkan_sementara(tabel: str) -> None:
+    try:
+        k, nm = K.klien(), K.nama_db()
+        for akhiran in ("__baru", "__tambah", "__rentang"):
+            T.hapus(k, nm, tabel + akhiran)
+    except Exception as exc:  # noqa: BLE001 - engine mati: dibersihkan lagi di penyegaran berikutnya
+        log.warning("ALDx ekstrak: tabel sementara %s belum bisa dibuang (%s)", tabel, exc)
+
+
+def pulihkan_macet(sekarang: datetime | None = None) -> list[int]:
+    """Tugas berstatus "berjalan" tanpa tanda hidup (server mati, worker dimatikan paksa) dipulihkan: tabel sementara
+    dibuang, data lama tetap dipakai, dicoba lagi 10 menit kemudian. Terputus 3 kali berturut-turut = gagal."""
+    sekarang = sekarang or datetime.now()
+    batas = sekarang - BATAS_DENYUT
+    with _engine_meta().connect() as c:
+        macet = list(c.execute(select(EKSTRAK).where(EKSTRAK.c.status == "berjalan", or_(
+            EKSTRAK.c.denyut < batas,
+            and_(EKSTRAK.c.denyut.is_(None), or_(EKSTRAK.c.mulai.is_(None), EKSTRAK.c.mulai < batas))))).mappings())
+    pulih = []
+    for r in macet:
+        n = int(r["percobaan"] or 0) + 1
+        _bersihkan_sementara(r["tabel"])
+        jam = (sekarang + JEDA_ULANG).strftime("%H:%M")
+        if n >= MAKS_PERCOBAAN:
+            pesan = f"Terputus {n} kali berturut-turut. Perlu diperiksa; data lama tetap dipakai."
+            _ubah(r["id"], status="gagal", percobaan=n, selesai=sekarang, pesan=pesan,
+                  berikutnya=berikutnya(json.loads(r["jadwal"] or "{}"), sekarang))
+        else:
+            pesan = f"Penyegaran terputus (server berhenti?). Dicoba lagi pukul {jam}. Data lama tetap dipakai."
+            _ubah(r["id"], status="terputus", percobaan=n, selesai=sekarang, pesan=pesan,
+                  berikutnya=sekarang + JEDA_ULANG)
+        _catat(r["id"], r["mulai"] or sekarang, "terputus", 0, "pemulih", pesan)
+        log.warning("ALDx ekstrak %s: %s", r["nama"], pesan)
+        pulih.append(r["id"])
+    return pulih
+
+
+def _klaim(ekstrak_id: int, mulai: datetime) -> bool:
+    """Satu langkah atomik: hanya satu pekerja yang boleh mengerjakan ekstrak yang sama."""
+    batas = mulai - BATAS_DENYUT
+    with _engine_meta().begin() as c:
+        r = c.execute(update(EKSTRAK).where(EKSTRAK.c.id == int(ekstrak_id), or_(
+            EKSTRAK.c.status != "berjalan", EKSTRAK.c.status.is_(None), EKSTRAK.c.denyut < batas,
+            and_(EKSTRAK.c.denyut.is_(None), or_(EKSTRAK.c.mulai.is_(None), EKSTRAK.c.mulai < batas))))
+            .values(status="berjalan", mulai=mulai, denyut=mulai, pesan=None))
+        return r.rowcount == 1
+
+
+def _mulai_denyut() -> tuple[threading.Event, callable]:
+    """Utas kecil yang mencatat tanda hidup tiap DENYUT_DETIK selama penyegaran berjalan."""
+    from flask import current_app
+    app, henti = current_app._get_current_object(), threading.Event()
+
+    def mulai(ekstrak_id: int) -> None:
+        def jalan():
+            while not henti.wait(DENYUT_DETIK):
+                try:
+                    with app.app_context():
+                        _ubah(ekstrak_id, denyut=datetime.now())
+                except Exception as exc:  # noqa: BLE001 - satu denyut terlewat tidak mematikan tugas
+                    log.warning("ALDx ekstrak: denyut gagal dicatat (%s)", exc)
+        threading.Thread(target=jalan, daemon=True, name=f"denyut-ekstrak-{ekstrak_id}").start()
+    return henti, mulai
+
+
 def jatuh_tempo(sekarang: datetime | None = None) -> list[int]:
     sekarang = sekarang or datetime.now()
+    try:
+        pulihkan_macet(sekarang)
+    except Exception as exc:  # noqa: BLE001 - pemulihan gagal tidak boleh menghentikan jadwal lain
+        log.warning("ALDx ekstrak: pemulihan tugas macet gagal (%s)", exc)
     with _engine_meta().connect() as c:
         return [r.id for r in c.execute(select(EKSTRAK.c.id).where(
             EKSTRAK.c.berikutnya.isnot(None), EKSTRAK.c.berikutnya <= sekarang, EKSTRAK.c.status != "berjalan"))]
@@ -384,11 +470,12 @@ def ubah_jendela(ekstrak_id: int, hari) -> dict:
 def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> dict:
     """Jalankan penyegaran (dipanggil tugas backgrounder)."""
     e = ambil(ekstrak_id)
-    if e["status"] == "berjalan":
-        raise GalatEkstrak("Penyegaran sedang berjalan.")
     mulai = datetime.now()
+    if not _klaim(ekstrak_id, mulai):
+        raise GalatEkstrak("Penyegaran sedang berjalan.")
     t0 = time.monotonic()
-    _ubah(ekstrak_id, status="berjalan", mulai=mulai, pesan=None)
+    henti, nyalakan = _mulai_denyut()
+    nyalakan(ekstrak_id)
     k, db_engine = K.klien(), K.nama_db()
     try:
         k.perintah(f"CREATE DATABASE IF NOT EXISTS {db_engine}")
@@ -438,7 +525,7 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
         ds = _daftarkan_dataset(e, asal, tipe)
         st = T.statistik(k, db_engine, e["tabel"])
         selesai = datetime.now()
-        _ubah(ekstrak_id, status="siap", selesai=selesai, durasi_detik=int(time.monotonic() - t0),
+        _ubah(ekstrak_id, status="siap", percobaan=0, selesai=selesai, durasi_detik=int(time.monotonic() - t0),
               baris_terakhir=baris, baris_total=st["baris"], ukuran_byte=st["ukuran_byte"], dataset_id=ds.id,
               nilai_terakhir=json.dumps(maks["nilai"], default=str),
               berikutnya=berikutnya(e["jadwal"], selesai))
@@ -452,6 +539,8 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
         _ubah(ekstrak_id, status="gagal", selesai=datetime.now(), pesan=pesan,
               durasi_detik=int(time.monotonic() - t0), berikutnya=berikutnya(e["jadwal"], datetime.now()))
         _catat(ekstrak_id, mulai, "gagal", 0, pemicu, pesan)
+    finally:
+        henti.set()
     return ambil(ekstrak_id)
 
 

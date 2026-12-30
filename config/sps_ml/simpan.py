@@ -170,7 +170,7 @@ def proses(nomor: int) -> dict:
     r = _satu(TUGAS.c.id == nomor)
     if r is None:
         raise Salah("Hasil tersimpan sudah dihapus.")
-    ubah(nomor, status="jalan", pesan=None)
+    ubah(nomor, status="jalan", pesan=None, diperbarui=_kini())
     batas.periksa_kuota_engine(penyimpanan.nilai_semua())
     sumber, model = [], {}
 
@@ -228,7 +228,18 @@ def jalankan_sebagai_pemilik(nomor: int) -> None:
         ubah(nomor, status="gagal", pesan=(str(exc).splitlines() or ["gagal"])[0][:300], diperbarui=_kini())
 
 
+def pulihkan_macet() -> int:
+    """Status "jalan" yang tidak berubah lebih dari batas waktu tugas (3 jam) + 30 menit = prosesnya sudah mati."""
+    with _db().begin() as c:
+        return c.execute(update(TUGAS).where(TUGAS.c.status == "jalan", TUGAS.c.diperbarui < _kini() - timedelta(hours=3, minutes=30))
+                         .values(status="gagal", pesan="Terputus sebelum selesai (server berhenti?). Jalankan lagi.")).rowcount
+
+
 def jatuh_tempo() -> list[int]:
+    try:
+        pulihkan_macet()
+    except Exception as exc:  # noqa: BLE001 - tidak boleh menghentikan jadwal lain
+        log.warning("ALDx ML: pemulihan tugas macet gagal (%s)", exc)
     with _db().connect() as c:
         semua = c.execute(select(TUGAS.c.id, TUGAS.c.jadwal, TUGAS.c.diperbarui)).all()
     kini = _kini()

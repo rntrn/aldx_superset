@@ -1597,6 +1597,74 @@ def jalankan_semua() -> None:
             T.hapus(k, nm, tabel)
         return "160 baris, 5 kali jalan, 1 baris berubah ikut, gagal = utuh"
 
+    @uji("Keamanan", "Berkas .aldx: parameter kunci tidak wajar ditolak sebelum kunci dihitung (cepat, tanpa memori besar)")
+    def _():
+        import base64 as _b64
+        import json as _json
+        import struct
+
+        from sps_berkas import sandi as S
+        asli = S.bungkus(b"x", "aldx", "sandi-uji-12345")
+        kepala_asli = S.kepala(asli)
+        for ubahan in ({"n": 2 ** 30}, {"n": 2 ** 18}, {"n": 3}, {"r": 64}, {"p": 16}, {"n": "abc"}, {"garam": "bukan base64!"}, {"nama": "lain"}):
+            kp = dict(kepala_asli, kdf=dict(kepala_asli["kdf"], **ubahan))
+            teks = _json.dumps(kp, separators=(",", ":")).encode()
+            palsu = S.AWALAN + struct.pack(">I", len(teks)) + teks + b"\0" * 64
+            mulai = time.monotonic()
+            try:
+                S.buka(palsu, "sandi-uji-12345")
+                raise RuntimeError(f"berkas {ubahan} diterima")
+            except S.GalatBerkas as exc:
+                if "Pengaturan kuncinya tidak wajar" not in str(exc):
+                    raise RuntimeError(f"{ubahan}: pesan {exc}") from exc
+            if time.monotonic() - mulai > 0.5:
+                raise RuntimeError(f"{ubahan}: butuh {time.monotonic() - mulai:.2f} dtk")
+        if S.buka(asli, "sandi-uji-12345")[1] != b"x":
+            raise RuntimeError("berkas sah tidak terbuka")
+        return "8 variasi jahat ditolak < 0,5 dtk; berkas sah tetap terbuka"
+
+    @uji("Engine", "Ekstrak macet: pulih sendiri, tabel sementara dibuang, 3 kali terputus = gagal, satu pekerja saja")
+    def _():
+        from datetime import datetime as _dt, timedelta as _td
+        from sqlalchemy import insert as _ins
+        k, nm = K.klien(), K.nama_db()
+        tabel = f"ekstrak__uji_macet_{secrets.token_hex(3)}"
+        eng = ekstrak._engine_meta()
+        with eng.begin() as c:
+            nomor = c.execute(_ins(ekstrak.EKSTRAK).values(
+                nama="uji_macet", tabel=tabel, mode="penuh", jadwal='{"jenis":"manual"}', status="berjalan",
+                mulai=_dt.now() - _td(minutes=30), denyut=_dt.now() - _td(minutes=20), dibuat=_dt.now(),
+                chart_dipindah="[]", percobaan=0)).inserted_primary_key[0]
+        try:
+            k.perintah(f"CREATE TABLE {nm}.`{tabel}__baru` (a Int32) ENGINE = Memory")
+            if ekstrak.masih_berjalan(ekstrak.ambil(nomor)):
+                raise RuntimeError("tugas tanpa tanda hidup dianggap masih berjalan")
+            if nomor not in ekstrak.pulihkan_macet():
+                raise RuntimeError("tugas macet tidak dipulihkan")
+            e = ekstrak.ambil(nomor)
+            if e["status"] != "terputus" or e["percobaan"] != 1 or "Data lama tetap dipakai" not in (e["pesan"] or ""):
+                raise RuntimeError(f"setelah pulih: {e['status']} {e['percobaan']} {e['pesan']}")
+            if T.ada(k, nm, tabel + "__baru"):
+                raise RuntimeError("tabel sementara tertinggal")
+            if nomor in ekstrak.jatuh_tempo(_dt.now()) or nomor not in ekstrak.jatuh_tempo(_dt.now() + _td(minutes=11)):
+                raise RuntimeError("jadwal ulang 10 menit tidak sesuai")
+            tua = _dt.now() - _td(minutes=30)
+            if not ekstrak._klaim(nomor, _dt.now()) or ekstrak._klaim(nomor, _dt.now()):
+                raise RuntimeError("klaim: pekerja pertama harus menang dan yang kedua kalah")
+            ekstrak._ubah(nomor, denyut=tua)                      # simulasi: proses mati lagi, dua kali
+            ekstrak.pulihkan_macet()
+            ekstrak._ubah(nomor, status="berjalan", denyut=tua)
+            ekstrak.pulihkan_macet()
+            e = ekstrak.ambil(nomor)
+            if e["status"] != "gagal" or e["percobaan"] != 3:
+                raise RuntimeError(f"setelah 3 kali: {e['status']} {e['percobaan']}")
+        finally:
+            with eng.begin() as c:
+                c.execute(ekstrak.LOG.delete().where(ekstrak.LOG.c.ekstrak_id == nomor))
+                c.execute(ekstrak.EKSTRAK.delete().where(ekstrak.EKSTRAK.c.id == nomor))
+            T.hapus(k, nm, tabel + "__baru")
+        return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
+
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():
         e = ekstrak.daftar()

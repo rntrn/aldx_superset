@@ -35,6 +35,10 @@ AWALAN = b"ALDX\x01"
 PANJANG_TANDA = 32
 SANDI_MIN = 8
 SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1}
+# Berkas dari luar tidak boleh menentukan biaya komputasi sesuka hati: n besar bisa memakai memori GB dari berkas
+# sekecil 250 byte. Batas ini diperiksa SEBELUM kunci dihitung.
+SCRYPT_N_MIN, SCRYPT_N_MAKS = 2 ** 10, 2 ** 17
+PESAN_KDF = "Berkas ini tidak bisa dibuka. Pengaturan kuncinya tidak wajar. Minta pembuatnya mengekspor ulang."
 
 
 class GalatBerkas(ValueError):
@@ -62,8 +66,20 @@ def _kunci(kepala: dict, sandi: str | None) -> bytes:
         return _turunan(b"enkripsi")
     if not sandi:
         raise GalatBerkas("Berkas ini dikunci kata sandi. Isi kata sandinya.")
-    k = kepala["kdf"]
-    return Scrypt(salt=base64.b64decode(k["garam"]), length=32, n=k["n"], r=k["r"], p=k["p"]).derive(sandi.encode())
+    n, r, p, garam = _periksa_kdf(kepala.get("kdf"))
+    return Scrypt(salt=garam, length=32, n=n, r=r, p=p).derive(sandi.encode())
+
+
+def _periksa_kdf(k) -> tuple[int, int, int, bytes]:
+    try:
+        n, r, p, garam = int(k["n"]), int(k["r"]), int(k["p"]), base64.b64decode(k["garam"], validate=True)
+        nama = k.get("nama")
+    except Exception as exc:  # noqa: BLE001 - kepala tidak lengkap atau bukan angka
+        raise GalatBerkas(PESAN_KDF) from exc
+    if (nama != "scrypt" or isinstance(k["n"], bool) or not SCRYPT_N_MIN <= n <= SCRYPT_N_MAKS or n & (n - 1)
+            or r != SCRYPT["r"] or p != SCRYPT["p"] or not 8 <= len(garam) <= 64):
+        raise GalatBerkas(PESAN_KDF)
+    return n, r, p, garam
 
 
 def bungkus(isi: bytes, format_: str, sandi: str | None = None) -> bytes:

@@ -10,6 +10,23 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.75 · Ekstrak macet pulih sendiri; berkas .aldx jahat ditolak
+
+**Diperbaiki**
+- Ekstrak yang terputus di tengah jalan (server mati, worker dimatikan paksa) tidak lagi macet selamanya berstatus
+  "berjalan". Selama berjalan, ekstrak mencatat tanda hidup tiap 30 detik. Tanpa tanda hidup 5 menit, tabel sementara
+  dibuang, data lama tetap dipakai, dan penyegaran diulang 10 menit kemudian. Terputus 3 kali berturut-turut: status
+  **gagal** dan perlu diperiksa. Dua pekerja tidak bisa mengerjakan ekstrak yang sama.
+- Tombol **Segarkan** tidak lagi menolak ekstrak yang prosesnya sudah mati.
+- Berkas `.ald` / `.aldx` dengan pengaturan kunci yang tidak wajar ditolak sebelum kunci dihitung. Sebelumnya berkas
+  sekecil 250 byte bisa membuat server memakai memori berGB dan mematikan proses web.
+- Hasil tersimpan Lab ML yang prosesnya terputus ditandai gagal setelah 3,5 jam, tidak berstatus "jalan" selamanya.
+
+**Perlu dilakukan setelah memperbarui**
+- Tidak ada. Ekstrak yang sedang macet dipulihkan otomatis dalam 5 menit.
+
+---
+
 ## 2026.12.19.74 · Ekstrak inkremental tidak lagi melewatkan baris
 
 **Diperbaiki**
