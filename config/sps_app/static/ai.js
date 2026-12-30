@@ -22,6 +22,7 @@
     "dataset": {peran: "data-engineer", contoh: ["Cek kolom kosong dan duplikat di dataset ini", "Jelaskan arti kolom dataset ini"]},
     "saya": {peran: "panduan", contoh: ["Dashboard apa yang saya buat?", "Bagaimana membagikan dashboard ke rekan?"]},
     "ml": {peran: "analis", contoh: ["Jelaskan hasil perbandingan model ini", "Alur apa yang cocok untuk mencari data tidak wajar?"]},
+    "metrik": {peran: "data-engineer", contoh: ["Metrik resmi mana yang menunggu persetujuan?", "Bagaimana cara mengubah rumus metrik resmi?"]},
     "katalog": {peran: "data-engineer", contoh: ["Dataset apa yang berisi data penjualan?", "Siapa pemilik dataset ini?"]},
     "jejak": {peran: "data-engineer", contoh: ["Chart apa saja yang memakai dataset ini?", "Jelaskan jejak data di halaman ini"]},
     "prep": {peran: "data-engineer", contoh: ["Bagaimana cara menggabung dua tabel di sini?", "Bagaimana membersihkan data yang kosong di sini?"]},

@@ -1793,6 +1793,78 @@ def jalankan_semua() -> None:
                 T.hapus(k, nm, x)
         return "6 baris ke karantina, 194 keluar; melebihi batas membiarkan hasil lama; rumus masuk = keluar + ditolak"
 
+    @uji("Data", "Metrik resmi (D11): ubah/hapus langsung ditolak jadi usulan dengan angka sebelum-sesudah; setuju menaikkan versi; riwayat; dataset resmi")
+    def _():
+        import sps_resmi as R
+        from superset.connectors.sqla.models import SqlMetric
+        t = ds.get("latihan_penjualan")
+        if t is None:
+            return "dilewati: dataset latihan belum ada"
+        nama = f"uji_resmi_{secrets.token_hex(3)}"
+        m = SqlMetric(metric_name=nama, expression="SUM(total)", table_id=t.id)
+        db.session.add(m)
+        db.session.commit()
+        mid = m.id
+        try:
+            with override_user(admin):
+                R.tandai_metrik(m, "admin", "uji")
+                m.expression = "SUM(total) * 2"                          # upaya ubah langsung (editor dataset / API)
+                try:
+                    db.session.commit()
+                    raise RuntimeError("perubahan langsung metrik resmi harus ditolak")
+                except R.DilarangResmi as exc:
+                    db.session.rollback()
+                    if "Usulan perubahan #" not in str(exc):
+                        raise RuntimeError(f"pesan tidak menyebut usulan: {exc}") from exc
+                m = db.session.get(SqlMetric, mid)
+                if m.expression != "SUM(total)":
+                    raise RuntimeError("rumus berubah padahal ditolak")
+                u = R.daftar_usulan("menunggu")
+                mine = [x for x in u if x["metrik_id"] == mid]
+                if len(mine) != 1 or mine[0]["rumus_baru"] != "SUM(total) * 2" or not mine[0]["sebelum"] or not mine[0]["sesudah"] \
+                        or mine[0]["sebelum"] == mine[0]["sesudah"] or mine[0]["sebelum"].startswith("galat"):
+                    raise RuntimeError(f"usulan otomatis salah: {mine}")
+                db.session.delete(m)
+                try:
+                    db.session.commit()
+                    raise RuntimeError("hapus metrik resmi harus ditolak")
+                except R.DilarangResmi:
+                    db.session.rollback()
+                m = db.session.get(SqlMetric, mid)
+                R.setujui(mine[0]["id"], "admin")
+                m = db.session.get(SqlMetric, mid)
+                r = R.resmi_dari(mid)
+                if m.expression != "SUM(total) * 2" or r["versi"] != 2 or [v["versi"] for v in R.riwayat(mid)] != [2, 1]:
+                    raise RuntimeError(f"persetujuan tidak menaikkan versi: {r} {m.expression}")
+                if any(x["id"] == mine[0]["id"] for x in R.daftar_usulan("menunggu")):
+                    raise RuntimeError("usulan yang disetujui masih menunggu")
+                u2 = R.usul(m, "SUM(total) * 3", "admin")
+                if R.boleh_putuskan({"oleh": admin.username}, {"pemilik": "orang-lain"}, admin, True) is not False:
+                    raise RuntimeError("Admin tidak boleh menyetujui usulannya sendiri bila pemilik orang lain")
+                R.tolak(u2, "admin", "uji")
+                if m.expression != "SUM(total) * 2" or [x for x in R.daftar_usulan("menunggu") if x["id"] == u2]:
+                    raise RuntimeError("penolakan harus membiarkan rumus dan menutup usulan")
+                if not any(x["metrik_id"] == mid and x["dipakai"] == 0 for x in R.daftar_metrik()):
+                    raise RuntimeError("daftar metrik resmi tidak memuat metrik uji")
+                R.tandai_dataset(t.id, "admin", "uji")
+                if t.id not in R.dataset_resmi():
+                    raise RuntimeError("dataset tidak ditandai resmi")
+                import sps_katalog
+                if not any(d["resmi"] for d in sps_katalog.daftar() if d["id"] == t.id):
+                    raise RuntimeError("Katalog tidak menampilkan tanda resmi")
+        finally:
+            R.cabut_dataset(t.id, "uji")
+            R.cabut_metrik(mid, "uji")
+            db.session.rollback()
+            with R._mesin().begin() as c:
+                c.execute(R.USULAN.delete().where(R.USULAN.c.metrik_id == mid))
+                c.execute(R.VERSI.delete().where(R.VERSI.c.metrik_id == mid))
+            x = db.session.get(SqlMetric, mid)
+            if x is not None:
+                db.session.delete(x)
+                db.session.commit()
+        return "ubah/hapus langsung ditolak, usulan dengan angka, setuju v2, tolak, dataset resmi tampil di Katalog"
+
     @uji("Keamanan", "Kolom pribadi: admin melihat asli, peran lain samaran dihitung di database; peran yang diizinkan melihat asli; cache terpisah (K09)")
     def _():
         import sps_samar as SM

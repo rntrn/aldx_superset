@@ -21,6 +21,9 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
   pernah berhasil masuk (60 hari) tidak ikut terkunci oleh serangan dari tempat lain; jawaban diperlambat 1, 2, lalu 4 detik
   mulai salah ke-3; serangan dari banyak alamat dicatat dan muncul di Kesiapan produksi (butir "Tidak ada serangan sandi").
 
+- **Dataset dan metrik resmi** (D10, D11): halaman *Metrik resmi* (`/metrik/`, menu Telusuri). Metrik resmi punya pemilik, versi, dan
+  riwayat; mengubah rumus atau menghapusnya lewat jalan apa pun otomatis ditolak dan menjadi usulan dengan angka sebelum dan sesudah;
+  pemilik (atau Admin lain, bukan pengusul) menyetujui, yang menaikkan versi. Dataset resmi bertanda *Resmi* di Katalog.
 - **Aturan mutu data dan karantina** (D08): tombol *Mutu* di Pusat Kendali › Ekstrak (mode Penuh). Aturan `tidak_kosong`, `unik`,
   `rentang`, `daftar`, `pola`; baris yang melanggar masuk ke tabel `<ekstrak>__ditolak` dan tidak ikut ke hasil. Bila yang ditolak
   melebihi batas (bawaan 1%), penyegaran gagal dan hasil lama tetap dipakai. Selalu berlaku: masuk = keluar + ditolak + disaring.

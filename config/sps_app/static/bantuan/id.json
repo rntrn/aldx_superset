@@ -559,6 +559,16 @@
       "Jangan bagikan key; key disimpan terenkripsi di server."
     ]
   },
+  "metrik": {
+    "judul": "Metrik resmi",
+    "ringkas": "Satu definisi untuk satu angka: metrik resmi punya pemilik, versi, dan riwayat. Mengubah rumusnya butuh persetujuan pemilik.",
+    "langkah": [
+      "Lihat usulan perubahan yang menunggu: rumus lama dan baru, angka sebelum dan sesudah.",
+      "Pemilik metrik menekan Setujui atau Tolak; persetujuan menaikkan versi.",
+      "Admin atau pemilik dataset menandai metrik atau dataset sebagai resmi di bagian bawah.",
+      "Mengubah rumus lewat editor dataset otomatis menjadi usulan, bukan perubahan langsung."
+    ]
+  },
   "akses": {
     "judul": "Akses",
     "ringkas": "Siapa boleh melihat apa, dalam satu halaman: dataset dan aturan barisnya, pengguna dan perannya, status dua langkah. Khusus Admin, hanya baca.",

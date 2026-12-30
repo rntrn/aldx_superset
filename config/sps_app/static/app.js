@@ -23,6 +23,7 @@
     {id: "saya", grup: "", label: "Milik Saya", ikon: "pengguna", alamat: "/saya/", cocok: /^\/saya/},
     {id: "hubungkan", grup: "Data", label: "Hubungkan data", ikon: "sambung", alamat: "/pusat-kendali/?tab=hubungkan", izin: "Hubungkan data", langkah: 1, admin: true, cocok: /^\/(pusat-kendali\/\?tab=hubungkan|databaseview)/},
     {id: "dataset", grup: "Data", label: "Dataset", ikon: "tabel", alamat: "/tablemodelview/list/", izin: "Datasets", langkah: 1, cocok: /^\/(tablemodelview|dataset\/)/},
+    {id: "metrik", grup: "Data", label: "Metrik resmi", ikon: "tabel", alamat: "/metrik/", izin: "Datasets", tetap: true, cocok: /^\/metrik/},
     {id: "jejak", grup: "Data", label: "Jejak data", ikon: "telusur", alamat: "/jejak-data/", izin: "Datasets", tetap: true, cocok: /^\/jejak-data/},
     {id: "katalog", grup: "Data", label: "Katalog data", ikon: "cari", alamat: "/katalog/", izin: "Datasets", tetap: true, cocok: /^\/katalog/},
     {id: "prep", grup: "Data", label: "Persiapan data", ikon: "siapkan", alamat: "/studio/?tab=prep", izin: "Persiapan data", langkah: 2},
@@ -81,7 +82,7 @@
     {id: "analisis", label: "Buat", ikon: "studio"}, {id: "dashboard", label: "Dashboard", ikon: "dashboard"},
     {id: "ai", label: "Bantuan", ikon: "bantuan"}, {id: "kelola", label: "Kelola", ikon: "server"},
   ];
-  const TUJUAN_ITEM = {beranda: "beranda", saya: "beranda", hubungkan: "data", dataset: "data", jejak: "data", katalog: "data", prep: "data", ekstrak: "data",
+  const TUJUAN_ITEM = {beranda: "beranda", saya: "beranda", hubungkan: "data", dataset: "data", jejak: "data", katalog: "data", metrik: "data", prep: "data", ekstrak: "data",
     kueri: "analisis", sqllab: "analisis", tersimpan: "analisis", studio: "analisis", ml: "analisis",
     studiobebas: "analisis", story: "analisis", asisten: "analisis",
     dashboard: "dashboard", ruangkerja: "dashboard", kiriman: "dashboard", langganan: "dashboard", peringatan: "dashboard", berkas: "dashboard", sematkan: "dashboard",
@@ -89,7 +90,7 @@
   NAV.forEach(n => { n.tujuan = TUJUAN_ITEM[n.id] || (n.grup === "Kelola" ? "kelola" : ""); });
   // Urutan & kelompok yang tampil (tab di atas isi dan menu ponsel): mengikuti alur kerja, satu kelompok satu maksud.
   const SUSUNAN = [["", ["beranda", "saya"]],
-    ["Masukkan data", ["hubungkan", "dataset", "prep", "ekstrak"]], ["Telusuri", ["katalog", "jejak"]],
+    ["Masukkan data", ["hubungkan", "dataset", "prep", "ekstrak"]], ["Telusuri", ["katalog", "metrik", "jejak"]],
     ["Chart & dashboard", ["studio", "studiobebas", "asisten", "story"]], ["Kueri", ["kueri", "sqllab", "tersimpan"]], ["Prediksi", ["ml"]],
     ["Lihat", ["dashboard", "ruangkerja"]], ["Kirim & bagikan", ["kiriman", "langganan", "peringatan", "berkas", "sematkan"]],
     ["Bantuan", ["panduan"]]];
@@ -99,6 +100,7 @@
   // Sinonim / nama lama per item (Ctrl K, PK 2.4): mis. "alur" menemukan Persiapan data, "sumber" menemukan Hubungkan data.
   const ALIAS_NAV = {ml: "machine learning python r model prediksi regresi klasifikasi klaster skrip", saya: "portal pribadi punya saya dibagikan passkey login cepat sidik jari", hubungkan: "sumber koneksi database source connect", dataset: "tabel data set", jejak: "lineage silsilah asal data",
     katalog: "catalog cari jelajah pemilik owner koneksi metadata",
+    metrik: "metrik resmi definisi angka versi persetujuan pemilik dataset resmi",
     prep: "alur flow pipeline etl bersihkan", ekstrak: "cache engine clickhouse", kueri: "query builder penyusun kueri",
     sqllab: "sql editor", tersimpan: "saved query simpanan", studio: "visual chart grafik bagan explore analisis",
     dashboard: "papan dasbor", ruangkerja: "workspace kurasi mode aplikasi baca-saja", story: "cerita presentasi", langganan: "laporan email jadwal report",

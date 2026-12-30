@@ -118,6 +118,11 @@ def daftar(q: str = "", pemilik: str = "", koneksi: str = "", diubah: str = "") 
         for sid in _sumber_alur(graf):
             turunan[sid] = turunan.get(sid, 0) + 1
 
+    try:
+        import sps_resmi
+        resmi = set(sps_resmi.dataset_resmi())
+    except Exception:  # noqa: BLE001 - tabel penanda belum ada
+        resmi = set()
     hasil = []
     for t in aksesibel.values():
         nama_pemilik = _pemilik(t)
@@ -135,7 +140,7 @@ def daftar(q: str = "", pemilik: str = "", koneksi: str = "", diubah: str = "") 
             "pemilik": nama_pemilik, "koneksi": t.database.database_name, "database_id": t.database_id,
             "diubah": _waktu(t.changed_on), "virtual": bool(t.sql),
             "chart": jml_chart.get(t.id, 0), "dashboard": len(dash_id.get(t.id, ())),
-            "dari_alur": t.id in asal_graf, "turunan": turunan.get(t.id, 0),
+            "dari_alur": t.id in asal_graf, "turunan": turunan.get(t.id, 0), "resmi": t.id in resmi,
             "url": f"/explore/?datasource_type=table&datasource_id={t.id}",
             "url_alur": f"/studio/?tab=prep&alur=graf&muat={t.id}" if t.id in asal_graf else None,
         })
