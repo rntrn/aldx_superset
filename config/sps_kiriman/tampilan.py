@@ -78,6 +78,15 @@ PERIKSA = _KEPALA + """
 <input type="hidden" name="id" value="{{ u.id }}"><input name="alasan" size="40" maxlength="500" placeholder="Catatan (wajib bila menolak)">
 <button name="apa" value="setuju">Setujui</button><button name="apa" value="tolak">Tolak</button></form>{% endif %}"""
 
+M06 = _KEPALA + """
+<h2>Semua penerima akan melihat seluruh data</h2>
+<p>{{ pesan }}</p>
+<form method="post" action="/kiriman/kirim"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+<input type="hidden" name="objek" value="{{ f.objek }}">{% for n in f.orang %}<input type="hidden" name="orang" value="{{ n }}">{% endfor %}
+{% for n in f.peran %}<input type="hidden" name="peran" value="{{ n }}">{% endfor %}<input type="hidden" name="pesan" value="{{ f.pesan }}">
+<p><label>Alasan tetap mengirim (masuk jejak audit)<br><input name="alasan" size="60" maxlength="500" required></label></p>
+<a href="/rowlevelsecurity/list/">Buat aturan</a> &nbsp; <a href="/kiriman/">Batal</a> &nbsp; <button>Tetap kirim</button></form>"""
+
 _GALAT = '<!doctype html><meta charset="utf-8"><p>{{ pesan }}</p><a href="/kiriman/">Kembali</a>'
 
 
@@ -180,8 +189,17 @@ def putuskan():
 def kirim():
     user, f = _masuk(), request.form
     jenis, _, oid = f.get("objek", "").partition(":")
-    return _lakukan(lambda: data.kirim(user, jenis, int(oid) if oid.isdigit() else 0, f.getlist("orang")[:200],
-                                       f.getlist("peran")[:30], f.get("pesan", "")))
+    try:
+        data.kirim(user, jenis, int(oid) if oid.isdigit() else 0, f.getlist("orang")[:200], f.getlist("peran")[:30],
+                   f.get("pesan", ""), f.get("alasan", ""))
+    except data.PerluAlasan as exc:               # M06: dataset tanpa aturan baris, perlu alasan atau aturan dulu
+        from flask_wtf.csrf import generate_csrf
+        return render_template_string(M06, pesan=str(exc), csrf=generate_csrf(), f={
+            "objek": f.get("objek", ""), "orang": f.getlist("orang")[:200], "peran": f.getlist("peran")[:30],
+            "pesan": f.get("pesan", "")}), 409
+    except ValueError as exc:
+        return render_template_string(_GALAT, pesan=str(exc)), 400
+    return redirect("/kiriman/")
 
 
 @bp.route("/kiriman/cabut", methods=["POST"])
