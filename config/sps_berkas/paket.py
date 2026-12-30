@@ -165,8 +165,11 @@ def _info_dataset(isi: dict[str, str]) -> list[dict]:
     return hasil
 
 
-def _salin_data(ds_info: dict, maks_baris: int) -> tuple[bytes | None, dict]:
-    """Ambil isi dataset SEBAGAI pengguna yang login (aturan RLS berlaku) -> Parquet."""
+def _salin_data(ds_info: dict, maks_baris: int, awal: int = 0, jumlah: int = 0) -> tuple[bytes | None, dict]:
+    """Ambil isi dataset SEBAGAI pengguna yang login (aturan RLS berlaku) -> Parquet.
+
+    `jumlah` > 0: ambil bertahap mulai baris `awal` (urut kolom pertama agar tahap tidak tumpang tindih); `terpotong` berarti
+    masih ada baris sesudahnya. `total` = jumlah baris sebenarnya bila hasil terpotong (None bila gagal dihitung)."""
     from superset import db, security_manager as sm
     from superset.connectors.sqla.models import SqlaTable
 
@@ -175,18 +178,31 @@ def _salin_data(ds_info: dict, maks_baris: int) -> tuple[bytes | None, dict]:
         return None, {"lewati": "tidak berhak mengakses dataset"}
     kolom = [c.column_name for c in t.columns if not c.expression]
     # metrics None = kueri baris mentah; daftar kosong membuat Superset GROUP BY semua kolom (baris kembar hilang)
+    batas = jumlah or maks_baris
     hasil = t.query({"columns": kolom, "metrics": None, "groupby": None, "filter": [], "extras": {},
-                     "is_timeseries": False, "row_limit": (maks_baris + 1) if maks_baris else None,
-                     "orderby": [], "granularity": None, "from_dttm": None, "to_dttm": None})
+                     "is_timeseries": False, "row_limit": (batas + 1) if batas else None,
+                     "row_offset": awal if jumlah else 0,
+                     "orderby": [(kolom[0], True)] if jumlah and kolom else [], "granularity": None, "from_dttm": None, "to_dttm": None})
     if hasil.status != "success" or hasil.df is None:
         return None, {"lewati": "kueri gagal: " + str(hasil.error_message or "")[:200]}
     df = hasil.df
-    terpotong = bool(maks_baris) and len(df) > maks_baris
+    terpotong = bool(batas) and len(df) > batas
     if terpotong:
-        df = df.head(maks_baris)
+        df = df.head(batas)
+    total = None
+    if terpotong:
+        try:
+            n = t.query({"columns": [], "metrics": [{"expressionType": "SQL", "sqlExpression": "COUNT(*)", "label": "n"}], "groupby": None,
+                         "filter": [], "extras": {}, "is_timeseries": False, "row_limit": 1, "orderby": [],
+                         "granularity": None, "from_dttm": None, "to_dttm": None})
+            total = int(n.df["n"].iloc[0]) if n.status == "success" and n.df is not None else None
+        except Exception:  # noqa: BLE001 - jumlah sebenarnya bonus; salinan tetap sah tanpa itu
+            total = None
+    elif not jumlah or awal == 0:
+        total = len(df)
     buf = io.BytesIO()
     df.to_parquet(buf, index=False)
-    return buf.getvalue(), {"baris": len(df), "terpotong": terpotong}
+    return buf.getvalue(), {"baris": len(df), "terpotong": terpotong, "total": total}
 
 
 def _nama_berkas(judul: str, format_: str) -> str:

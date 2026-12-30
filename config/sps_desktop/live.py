@@ -97,8 +97,9 @@ def api_live_kueri(dataset_id: int):
         lembar.periksa_tanda(spek)
         hasil = lembar.jalankan(t, spek)
         kolom = list(dict.fromkeys([p.label for p in spek.dimensi] + [p.label for p in spek.ukuran_semua]))
+        # X4: beri tahu bila hasil berhenti di batas baris (jangan dikira seluruh data)
         return jsonify(kolom=kolom, baris=[[_nilai(b.get(k)) for k in kolom] for b in hasil["baris"]],
-                       rahasia=_rahasia())
+                       terpotong=bool(spek.batas) and len(hasil["baris"]) >= spek.batas, batas=spek.batas, rahasia=_rahasia())
     return _jalankan(kerja)
 
 

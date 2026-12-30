@@ -37,7 +37,8 @@ def api_daftar():
         return jsonify(error=str(exc)), 429
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
-    sps_audit.catat("desktop", "Minta sambungan ALDs", d.get("username"), {"perangkat": str(d.get("perangkat"))[:128]},
+    sps_audit.catat("desktop", "Minta sambungan ALDs", d.get("username"),
+                    {"perangkat": str(d.get("perangkat"))[:128], "aplikasi": str(d.get("aplikasi") or "ALDs")[:20]},
                     oleh=str(d.get("username")))
     return jsonify(id=pid, kunci=kunci), 202
 
@@ -195,8 +196,15 @@ def api_ambil(dataset_id: int):
         if t is None:
             return jsonify(error="Data tidak ditemukan."), 404
         maks = int(paket._atur().get("berkas.baris_snapshot") or 0)
+        try:                                                    # X5: pengambilan bertahap ?awal=&jumlah= (bila jumlah diisi)
+            awal = max(int(request.args.get("awal") or 0), 0)
+            jumlah = max(int(request.args.get("jumlah") or 0), 0)
+        except ValueError:
+            return jsonify(error="awal dan jumlah harus angka."), 400
+        if jumlah:
+            jumlah = min(jumlah, maks) if maks else jumlah
         try:
-            isi, info = paket._salin_data({"uuid": str(t.uuid)}, maks)
+            isi, info = paket._salin_data({"uuid": str(t.uuid)}, maks, awal, jumlah)
         except (ValueError, TypeError, OverflowError) as exc:          # kolom bertipe campuran dsb.
             log.warning("ALDs ambil dataset %s: %s", dataset_id, exc)
             return jsonify(error="Data ini tidak bisa disalin (tipe kolom tidak didukung)."), 400
@@ -206,9 +214,24 @@ def api_ambil(dataset_id: int):
         kiriman.tandai(user.username, [("dataset", dataset_id)], True)
         sps_audit.catat("desktop", "Ambil data ke ALDs", t.table_name,
                         {"perangkat": r.perangkat, "baris": info["baris"]}, oleh=user.username)
-    return Response(isi, mimetype="application/octet-stream",
-                    headers={"X-ALDs-Baris": str(info["baris"]), "X-ALDs-Terpotong": "1" if info["terpotong"] else "0",
-                             "Cache-Control": "no-store"})
+    kepala = {"X-ALDs-Baris": str(info["baris"]), "X-ALDs-Terpotong": "1" if info["terpotong"] else "0",
+              "X-ALDs-Total-Baris": str(info["total"]) if info.get("total") is not None else "",   # X2
+              "X-ALDs-Diperbarui": _diperbarui(t),                                                  # X3
+              "X-ALDs-Awal": str(awal), "X-ALDs-Ada-Lagi": "1" if info["terpotong"] else "0",       # X5
+              "Cache-Control": "no-store"}
+    return Response(isi, mimetype="application/octet-stream", headers=kepala)
+
+
+def _diperbarui(t) -> str:
+    """Waktu data dataset terakhir diperbarui (ISO) bila diketahui (hasil ekstrak); kosong = membaca sumber langsung."""
+    try:
+        from sps_engine import ekstrak
+        for e in ekstrak.daftar():
+            if e.get("dataset_id") == t.id and e.get("selesai"):
+                return str(e["selesai"])
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
 
 
 # --- Halaman Admin -----------------------------------------------------------
