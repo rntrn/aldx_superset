@@ -2883,6 +2883,74 @@ def jalankan_semua() -> None:
             return "PERINGATAN: non-Admin bisa melihat semua data: " + ", ".join(x["username"] for x in semua[:5])
         return "Pengguna bersih; tidak ada non-Admin dengan akses semua data"
 
+    @uji("Keamanan", "Kontrak sambungan (X1-X6): Alira dikenal, jumlah sebenarnya, waktu diperbarui, bertahap, penanda terpotong")
+    def _():
+        import io
+        import json
+        import secrets
+        from pathlib import Path
+        import pandas as pd
+        from flask import current_app
+        from sps_desktop import data as D
+        from sps_izin import data as I
+        kontrak = json.loads((Path(__file__).resolve().parent.parent / "docs" / "kontrak" / "sambungan-aldx.json").read_text(encoding="utf-8")) \
+            if (Path(__file__).resolve().parent.parent / "docs" / "kontrak").exists() else None
+        t = ds.get("latihan_penjualan")
+        assert t is not None, "dataset latihan belum ada"
+        try:
+            D.daftar_baru({"username": "uji-x", "aplikasi": "Bukan"}, "uji-otomatis")
+            raise RuntimeError("nama aplikasi asing harus ditolak")
+        except ValueError:
+            pass
+        nama = "uji-kontrak-" + secrets.token_hex(4)
+        akun = sm.add_user(nama, "Uji", "Kontrak", f"{nama}@uji.lokal", [sm.find_role("Pengguna")], password=secrets.token_urlsafe(16))
+        pid, kunci = D.daftar_baru({"username": nama, "perangkat": "uji", "aplikasi": "Alira"}, "uji-otomatis")
+        klien = current_app.test_client()
+        try:
+            if not any("[Alira]" in r.perangkat for r in D.semua() if r.id == pid):
+                raise RuntimeError("Alira tidak tercatat sebagai aplikasi sendiri (X1)")
+            D.putuskan(pid, "disetujui", "uji", akun.id)
+            kepala = {"Authorization": "Bearer " + D.status(pid, kunci)["token"]}
+            I.minta(akun.id, "data", "uji otomatis")
+            I.putuskan(I.daftar(akun.id)[0].id, "disetujui", admin, 1)
+            r = klien.get(f"/desktop/api/data/{t.id}?awal=0&jumlah=5", headers=kepala)
+            assert r.status_code == 200, f"{r.status_code} {r.data[:200]}"
+            h = r.headers
+            if kontrak:
+                for k in kontrak["ambil_data"]["GET /desktop/api/data/<dataset_id>"]["kepala_jawab"]:
+                    assert k in h, f"kepala {k} tidak ada"
+            semua = int(h["X-ALDs-Total-Baris"] or 0)
+            assert int(h["X-ALDs-Baris"]) == 5 and h["X-ALDs-Terpotong"] == "1" and h["X-ALDs-Ada-Lagi"] == "1", dict(h)
+            assert semua > 5, f"jumlah sebenarnya tidak dilaporkan: {semua}"
+            kumpul, awal, putaran = [], 0, 0
+            while True:                                         # X5: ambil sampai habis, tanpa tumpang tindih
+                r = klien.get(f"/desktop/api/data/{t.id}?awal={awal}&jumlah=40", headers=kepala)
+                assert r.status_code == 200
+                kumpul.append(pd.read_parquet(io.BytesIO(r.data)))
+                awal += int(r.headers["X-ALDs-Baris"])
+                putaran += 1
+                if r.headers["X-ALDs-Ada-Lagi"] != "1" or putaran > 5000:
+                    break
+            df = pd.concat(kumpul)
+            assert len(df) == semua, f"bertahap {len(df)} != total {semua}"
+            utuh = pd.read_parquet(io.BytesIO(klien.get(f"/desktop/api/data/{t.id}", headers=kepala).data))
+            assert len(utuh) == len(df) or int(klien.get(f"/desktop/api/data/{t.id}", headers=kepala).headers["X-ALDs-Terpotong"]) == 1
+            q = klien.post(f"/desktop/api/live/{t.id}/kueri", headers=kepala,
+                           json={"tanda": "batang", "kolom": [{"field": "nm_cabang", "peran": "dimensi"}],
+                                 "baris": [{"field": "__baris__", "peran": "ukuran"}], "batas": 1})
+            assert q.status_code == 200, f"{q.status_code} {q.data[:200]}"
+            j = q.get_json()
+            assert j["terpotong"] is True and j["batas"] == 1, j
+            return f"{semua} baris dalam {putaran} tahap; kepala kontrak lengkap"
+        finally:
+            from flask import g
+            g.pop("_login_user", None)
+            db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
+            db.session.execute(I.IZIN.delete().where(I.IZIN.c.user_id == akun.id))
+            akun.roles = []
+            db.session.delete(akun)
+            db.session.commit()
+
     @uji("Keamanan", "ALDs ambil data: perlu token, akses dataset, dan izin unduh; RLS berlaku")
     def _():
         import io
@@ -4220,7 +4288,7 @@ def jalankan_semua() -> None:
                 _, info = paket._salin_data({"uuid": str(utama.uuid)}, 0)
                 _, batas = paket._salin_data({"uuid": str(utama.uuid)}, 3)
             assert info["baris"] == 6, f"baris hasil salin {info.get('baris')} dari 6"
-            assert batas == {"baris": 3, "terpotong": True}, batas
+            assert (batas["baris"], batas["terpotong"]) == (3, True), batas
             I.bagikan_data(aturan.id, [])
             assert terlihat(rekan, ids) == [False, False], "masih terlihat setelah dicabut"
             return "2 chart, 6 baris"

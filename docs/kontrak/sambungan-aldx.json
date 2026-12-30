@@ -1,0 +1,28 @@
+{
+  "nama": "Kontrak sambungan ALDx untuk aplikasi pendamping (ALDs, ALDm, Alira)",
+  "versi": 1,
+  "catatan": "Dipakai bersama oleh repo ALDx, ALDs, ALDm, dan Alira. Uji kontrak di repo ALDx: tests/kontrak dan uji 'Kontrak sambungan' di sps_uji. Aplikasi lain menjalankan berkas ini terhadap server uji.",
+  "daftar_sambungan": {
+    "POST /desktop/api/daftar": {"badan": ["username", "aplikasi (ALDs|ALDm|Alira, bawaan ALDs)", "perangkat", "first_name", "last_name", "email"],
+                                   "jawab": {"202": ["id", "kunci"], "400": ["error"], "429": ["error"]}},
+    "GET /desktop/api/daftar/<id>": {"kepala": ["Authorization: Bearer <kunci>"], "jawab": {"200": ["status", "token (bila disetujui)"], "401": ["error"]}}
+  },
+  "ambil_data": {
+    "GET /desktop/api/data/<dataset_id>": {
+      "kepala_minta": ["Authorization: Bearer <token>"],
+      "parameter": {"awal": "baris pertama (bertahap, mulai 0)", "jumlah": "baris per tahap; urut kolom pertama; bila diisi, ada tahap berikutnya selama X-ALDs-Ada-Lagi = 1"},
+      "kepala_jawab": {
+        "X-ALDs-Baris": "baris dalam jawaban ini",
+        "X-ALDs-Terpotong": "1 bila masih ada baris di luar jawaban ini (X2)",
+        "X-ALDs-Total-Baris": "jumlah baris sebenarnya bila terpotong; kosong bila tak diketahui (X2)",
+        "X-ALDs-Diperbarui": "waktu data terakhir diperbarui (ISO); kosong = membaca sumber langsung (X3)",
+        "X-ALDs-Awal": "baris pertama jawaban ini (X5)",
+        "X-ALDs-Ada-Lagi": "1 bila perlu meminta tahap berikutnya (X5)"
+      },
+      "isi": "Parquet; aturan baris (RLS) akun yang dipautkan berlaku"
+    }
+  },
+  "kueri_live": {
+    "POST /desktop/api/live/<dataset_id>/kueri": {"jawab": ["kolom", "baris", "terpotong (X4)", "batas (X4)", "rahasia"]}
+  }
+}

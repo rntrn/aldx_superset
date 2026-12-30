@@ -47,11 +47,17 @@ def _teks(v, maks: int) -> str:
     return "".join(c for c in str(v or "") if c.isprintable())[:maks]
 
 
+APLIKASI = ("ALDs", "ALDm", "Alira")                              # aplikasi pendamping yang dikenal kontrak sambungan
+
+
 def daftar_baru(d: dict, alamat: str) -> tuple[str, str]:
     """Catat permintaan. Tidak membuat akun atau hak apa pun sebelum disetujui Admin."""
     username = str(d.get("username") or "")
     if not _NAMA.match(username):
         raise ValueError("Nama pengguna tidak sah.")
+    aplikasi = str(d.get("aplikasi") or "ALDs")                  # X1: Alira mengenalkan diri sebagai dirinya sendiri
+    if aplikasi not in APLIKASI:
+        raise ValueError("Nama aplikasi tidak dikenal.")
     db = _db()
     jumlah = select(func.count()).select_from(PERANGKAT)
     sejam = datetime.now() - timedelta(hours=1)
@@ -63,7 +69,7 @@ def daftar_baru(d: dict, alamat: str) -> tuple[str, str]:
     db.session.execute(PERANGKAT.insert().values(
         id=pid, username=username, kunci_hash=_hash(kunci), status="menunggu", alamat=alamat[:64],
         nama=_teks(f"{d.get('first_name') or ''} {d.get('last_name') or ''}".strip(), 256),
-        surel=_teks(d.get("email"), 256), perangkat=_teks(d.get("perangkat"), 128), dibuat=datetime.now()))
+        surel=_teks(d.get("email"), 256), perangkat=_teks(f"[{aplikasi}] {d.get('perangkat') or ''}".strip(), 128), dibuat=datetime.now()))
     db.session.commit()
     return pid, kunci
 

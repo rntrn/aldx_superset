@@ -10,6 +10,17 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.82 · Kontrak sambungan untuk Alira (W26)
+
+- **Kontrak sambungan** `docs/kontrak/sambungan-aldx.json` dipakai bersama ALDx, ALDs, ALDm, dan Alira; ada ujinya di sps_uji.
+- Aplikasi pendamping menyebut namanya saat meminta sambungan (`aplikasi`: ALDs, ALDm, atau Alira), tercatat di daftar dan audit (X1).
+- Pengambilan data memberi kepala `X-ALDs-Total-Baris` (jumlah sebenarnya saat terpotong, X2), `X-ALDs-Diperbarui` (waktu data diperbarui, X3),
+  dan pengambilan bertahap `?awal=&jumlah=` dengan `X-ALDs-Ada-Lagi` (X5).
+- Jawaban kueri live memberi `terpotong` dan `batas` bila hasil berhenti di batas baris (X4); ini juga memperbaiki ALDs.
+- Belum: menjalankan uji kontrak dari repo ALDs, ALDm, dan Alira (dipasang di masing-masing repo).
+
+**Perlu dilakukan setelah memperbarui:** tidak ada tindakan khusus.
+
 ## 2026.12.19.81 · Tahap 2: jejak audit berantai, penguncian login yang adil
 
 **Keamanan**
