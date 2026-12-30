@@ -1734,6 +1734,101 @@ def jalankan_semua() -> None:
             T.hapus(k, nm, tabel + "__baru")
         return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
 
+    @uji("Keamanan", "Kolom pribadi: admin melihat asli, peran lain samaran dihitung di database; peran yang diizinkan melihat asli; cache terpisah (K09)")
+    def _():
+        import sps_samar as SM
+        t = ds.get("latihan_penjualan")
+        if t is None:
+            return "dilewati: dataset latihan belum ada"
+        kolom = "nm_cabang"
+        nm = secrets.token_hex(3)
+        pengguna = sm.add_user(f"uji-samar-{nm}", "Uji", "Samar", f"uji-samar-{nm}@contoh.id", [sm.find_role("Pengguna")],
+                               password=secrets.token_urlsafe(12) + "Aa1!")
+        peran_lihat = sm.find_role("Analis") or sm.add_role("Analis")
+        istimewa = sm.add_user(f"uji-samar-i-{secrets.token_hex(3)}", "Uji", "Boleh", f"uji-samar-i-{secrets.token_hex(3)}@contoh.id",
+                               [sm.find_role("Pengguna"), peran_lihat], password=secrets.token_urlsafe(12) + "Aa1!")
+        qo = {"columns": [kolom], "metrics": [], "is_timeseries": False, "row_limit": 50, "granularity": None, "from_dttm": None,
+              "to_dttm": None, "filter": [], "extras": {}, "orderby": []}
+
+        def nilai(user):
+            with override_user(user):
+                df = t.query(dict(qo)).df
+                return sorted(set(df[kolom].astype(str))), sm.get_rls_cache_key(t), t.get_query_str(dict(qo))
+        try:
+            asli_admin, kunci_admin, _s = nilai(admin)
+            SM.tambah(t.id, kolom, "samar", ["Analis"], "uji")
+            adm, k_adm, _s1 = nilai(admin)
+            ora, k_ora, sql_ora = nilai(pengguna)
+            bol, k_bol, _s2 = nilai(istimewa)
+            if adm != asli_admin:
+                raise RuntimeError("admin harus tetap melihat nilai asli")
+            if not ora or any(not v.startswith("****") or len(v) != 8 for v in ora):
+                raise RuntimeError(f"pengguna biasa harus melihat samaran ****xxxx: {ora[:3]}")
+            if kolom + ")" in sql_ora.split("FROM")[0] and "****" not in sql_ora:
+                raise RuntimeError("SQL pengguna biasa memuat kolom asli")
+            if bol != asli_admin:
+                raise RuntimeError("peran yang diizinkan harus melihat asli")
+            if k_ora == k_adm or k_ora == kunci_admin:
+                raise RuntimeError(f"kunci cache harus berbeda untuk yang disamarkan: {k_ora} vs {k_adm}")
+            SM.tambah(t.id, kolom, "sembunyi", [], "uji")
+            if nilai(pengguna)[0] != [SM.TEKS_SEMBUNYI] or nilai(istimewa)[0] != [SM.TEKS_SEMBUNYI]:
+                raise RuntimeError("mode sembunyi harus berlaku untuk semua selain Admin")
+            if nilai(admin)[0] != asli_admin:
+                raise RuntimeError("admin tetap melihat asli pada mode sembunyi")
+        finally:
+            for r in SM.daftar():
+                if r["dataset_id"] == t.id and r["kolom"] == kolom:
+                    SM.hapus(r["id"], "uji")
+            for u in (pengguna, istimewa):
+                try:
+                    u.roles = []
+                    db.session.delete(u)
+                    db.session.commit()
+                except Exception:  # noqa: BLE001
+                    db.session.rollback()
+        if nilai(admin)[0] != asli_admin:
+            raise RuntimeError("setelah dicabut nilai harus kembali asli")
+        return f"{len(asli_admin)} nilai: admin asli, pengguna ****xxxx, peran diizinkan asli, sembunyi untuk semua selain Admin"
+
+    @uji("Keamanan", "Dataset baru mewarisi aturan baris tabel sumbernya (S18): dataset virtual dari tabel beraturan ikut tercakup")
+    def _():
+        import types
+
+        from superset.connectors.sqla.models import RowLevelSecurityFilter
+        sumber = ds.get("latihan_penjualan")
+        if sumber is None:
+            return "dilewati: dataset latihan belum ada"
+        aturan = RowLevelSecurityFilter(name=f"uji-warisan-{secrets.token_hex(3)}", filter_type="Regular", clause="1 = 1",
+                                        roles=[sm.find_role("Pengguna")], tables=[sumber])
+        db.session.add(aturan)
+        db.session.commit()
+        virtual = tidak_terkait = None
+        try:
+            virtual = SqlaTable(table_name=f"uji__warisan_{secrets.token_hex(3)}", database_id=sumber.database_id,
+                                sql=f"SELECT * FROM {sumber.table_name} WHERE 1 = 1")
+            tidak_terkait = SqlaTable(table_name=f"uji__lain_{secrets.token_hex(3)}", database_id=sumber.database_id,
+                                      sql="SELECT 1 AS satu")
+            db.session.add_all([virtual, tidak_terkait])
+            db.session.commit()
+            db.session.refresh(aturan)
+            if virtual not in aturan.tables:
+                raise RuntimeError("dataset virtual dari tabel beraturan tidak mewarisi aturan")
+            if tidak_terkait in aturan.tables:
+                raise RuntimeError("dataset tak terkait ikut tercakup aturan")
+        finally:
+            db.session.rollback()
+            for x in (virtual, tidak_terkait):
+                if x is not None and x.id:
+                    db.session.delete(db.session.get(SqlaTable, x.id))
+            db.session.commit()
+            db.session.delete(db.session.get(RowLevelSecurityFilter, aturan.id))
+            db.session.commit()
+        from sps_samar import warisan
+        if warisan.tabel_sumber(types.SimpleNamespace(sql="WITH a AS (SELECT * FROM x.t1) SELECT * FROM a JOIN t2 ON 1=1", schema=None, table_name="v")) \
+                != {("x", "t1"), (None, "t2")}:
+            raise RuntimeError("penguraian tabel sumber salah")
+        return "virtual mewarisi, tak terkait tidak, CTE dikenali"
+
     @uji("Keamanan", "Jejak audit berantai HMAC (S17): utuh, baris diubah/dihapus/baris akhir dihapus terdeteksi, jangkar pembersihan")
     def _():
         import tempfile

@@ -249,6 +249,8 @@ def _pasang_tambahan(app) -> None:
     sps_pptx.daftarkan(app)                 # Ekspor dashboard ke PowerPoint (.pptx)
     import sps_dua_langkah
     sps_dua_langkah.daftarkan(app)          # verifikasi dua langkah (TOTP) untuk Admin bersandi, bila dinyalakan
+    import sps_samar
+    sps_samar.pasang(app)                   # penyamaran kolom pribadi + dataset baru mewarisi aturan baris (W23)
     import sps_akses_ui
     sps_akses_ui.daftarkan(app)             # /akses/: halaman Akses (L06), khusus Admin
     import sps_siap

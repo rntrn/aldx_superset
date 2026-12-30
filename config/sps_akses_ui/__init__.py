@@ -42,7 +42,7 @@ def ringkas() -> dict:
         kolom = [c.column_name for c in t.columns]
         wilayah = [k for k in kolom if WILAYAH.search(k or "")]
         pribadi = [k for k in kolom if PRIBADI.search(k or "")]
-        dataset.append({"id": t.id, "nama": t.table_name, "wilayah": wilayah[:3], "pribadi": pribadi[:4],
+        dataset.append({"id": t.id, "nama": t.table_name, "kolom": kolom, "wilayah": wilayah[:3], "pribadi": pribadi[:4],
                         "aturan": aturan.get(t.id, [])[:3], "pembaca": pembaca(t)})
     terbuka = [d for d in dataset if not d["aturan"] and (d["wilayah"] or d["pribadi"])]
     pengguna = []
@@ -67,7 +67,8 @@ def ringkas() -> dict:
     orang = max((d["pembaca"] for d in terbuka), default=0)
     kalimat = (f"{len(terbuka)} dataset berkolom wilayah atau pribadi belum punya aturan baris (terbaca sampai {orang} orang). Periksa satu per satu."
                if terbuka else "Semua dataset berkolom wilayah atau pribadi sudah punya aturan baris.")
-    return {"kalimat": kalimat, "dataset": dataset, "pengguna": pengguna, "dua_langkah": {"nyala": DL.nyala()},
+    import sps_samar
+    return {"samar": sps_samar.daftar(), "kalimat": kalimat, "dataset": dataset, "pengguna": pengguna, "dua_langkah": {"nyala": DL.nyala()},
             "tautan": [{"nama": "Pengguna", "url": "/users/list/"}, {"nama": "Role", "url": "/roles/list/"},
                        {"nama": "Aturan baris (RLS)", "url": "/rowlevelsecurity/list/"}, {"nama": "Izin unduh", "url": "/izin/"},
                        {"nama": "Uji sebagai (Lihat sebagai)", "url": "/lihat-sebagai/"}, {"nama": "Kiriman data", "url": "/kiriman/"},

@@ -21,6 +21,12 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
   pernah berhasil masuk (60 hari) tidak ikut terkunci oleh serangan dari tempat lain; jawaban diperlambat 1, 2, lalu 4 detik
   mulai salah ke-3; serangan dari banyak alamat dicatat dan muncul di Kesiapan produksi (butir "Tidak ada serangan sandi").
 
+- **Kolom pribadi disamarkan menurut peran** (K09): di halaman Akses, Admin menandai kolom `samar` (****1234) atau `sembunyi`
+  dan menyebut peran yang boleh melihat isi asli. Samarannya dihitung di database, jadi nilai asli tidak sampai ke peramban,
+  cache, ekspor, maupun AI. SQL Lab membaca tabel langsung; jangan beri SQL Lab ke peran yang hanya boleh melihat samaran.
+- **Dataset baru mewarisi aturan baris** (S18): dataset baru (termasuk dataset virtual) dari tabel yang sudah beraturan baris
+  otomatis masuk ke aturan yang sama, kecuali klausa aturan menyebut kolom yang tidak ada di dataset baru.
+
 **Perlu dilakukan setelah memperbarui**
 - Restart `sps_superset` (kolom `rantai` dan tabel baru dibuat otomatis). Baris audit lama tetap ada dan ditandai "belum berantai".
 

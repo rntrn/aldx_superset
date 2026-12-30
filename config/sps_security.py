@@ -222,6 +222,12 @@ class SpsSecurityManager(SupersetSecurityManager):
         sql = getattr(datasource, "sql", "") or ""
         if any("sps_" in k for k in kunci) or "sps_akses" in sql or "sps_profil" in sql:
             kunci.append("sps-akses:" + sps_akses.sidik_akses())
+        try:
+            import sps_samar
+            if (s := sps_samar.sidik(getattr(datasource, "id", None))):          # kolom disamarkan: cache tidak dibagi dengan yang berhak
+                kunci.append("samar:" + s)
+        except Exception:  # noqa: BLE001 - tabel penyamaran belum ada: tidak ada yang disamarkan
+            pass
         if any("current_username" in k for k in kunci):      # aturan per pengguna (mis. data impor .aldx)
             from flask import g
             kunci.append("pengguna:" + str(getattr(getattr(g, "user", None), "username", "")))
