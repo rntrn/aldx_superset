@@ -49,6 +49,7 @@ AUDIT = Table("sps_audit", _meta,
               Column("objek", String(250)), Column("rincian", Text), Column("rantai", String(64)))
 JANGKAR = Table("sps_audit_jangkar", _meta, Column("kunci", Integer, primary_key=True),
                 Column("id_terakhir", Integer), Column("rantai", String(64)))
+MASA_PERALIHAN_MENIT = 30      # baris tanpa rantai sesudah rantai dimulai ditoleransi selama ini (pekerja versi lama)
 KUNCI_KUNCI = 7340117          # kunci advisory lock PostgreSQL: satu penulis rantai pada satu waktu
 
 KELOMPOK = {"buka": "Buka dashboard/chart", "login": "Login", "data": "Unduh data", "objek": "Ekspor/impor objek", "keamanan": "Pengguna & hak akses",
@@ -168,6 +169,9 @@ def catat(kelompok: str, aksi: str, objek: str = "", rincian: dict | None = None
                                     .order_by(AUDIT.c.id.desc()).limit(1)).scalar() or ""
                 nomor = c.execute(insert(AUDIT).values(**baris)).inserted_primary_key[0]
                 c.execute(update(AUDIT).where(AUDIT.c.id == nomor).values(rantai=hitung_rantai(sebelum, nomor, baris)))
+                if not sebelum and c.execute(select(JANGKAR.c.kunci).where(JANGKAR.c.kunci == 2)).first() is None:
+                    # rantai dimulai: pekerja versi lama yang belum dimuat ulang masih menulis tanpa rantai selama masa peralihan
+                    c.execute(insert(JANGKAR).values(kunci=2, id_terakhir=nomor, rantai=f"{baris['waktu']:%Y-%m-%d %H:%M:%S}"))
             _salin_bila_perlu()
             return
         except Exception as exc:  # noqa: BLE001
@@ -231,9 +235,14 @@ def periksa(koneksi=None) -> dict:
     from contextlib import nullcontext
     with (nullcontext(koneksi) if koneksi is not None else _engine().connect()) as c:
         jangkar = c.execute(select(JANGKAR).where(JANGKAR.c.kunci == 1)).mappings().first()
+        mulai = c.execute(select(JANGKAR.c.rantai).where(JANGKAR.c.kunci == 2)).scalar()
+        akhir_peralihan = (datetime.strptime(mulai, "%Y-%m-%d %H:%M:%S") + timedelta(minutes=MASA_PERALIHAN_MENIT)) if mulai else None
         for r in c.execute(select(AUDIT).order_by(AUDIT.c.id)).mappings():
             if r["rantai"] is None and sebelum is None:
                 belum += 1                                  # baris lama sebelum rantai dipasang
+                continue
+            if r["rantai"] is None and akhir_peralihan and r["waktu"] <= akhir_peralihan:
+                belum += 1                                  # ditulis pekerja versi lama saat peralihan
                 continue
             if sebelum is None:
                 sebelum = jangkar["rantai"] if jangkar and jangkar["id_terakhir"] < r["id"] else ""

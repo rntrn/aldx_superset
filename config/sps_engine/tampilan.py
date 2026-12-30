@@ -88,6 +88,22 @@ def api_buat():
     return jsonify(ekstrak=E.ambil(e["id"]), kirim=status)
 
 
+@bp.route("/<int:eid>/mutu", methods=["GET", "POST"])
+@_khusus_admin()
+def api_mutu(eid: int):
+    """GET: aturan mutu (teks) dan hasil terakhir. POST {teks}: simpan; teks kosong = tanpa aturan."""
+    from sps_ai import alat
+    if request.method == "POST":
+        try:
+            e = E.ubah_mutu(eid, str(_data().get("teks") or ""))
+        except E.mutu.AturanSalah as exc:
+            raise alat.InputSalah(str(exc)) from exc
+    else:
+        e = E.ambil(eid)
+    return jsonify(teks=e["mutu_teks"], hasil=e["mutu_hasil"], ringkas=E.mutu.ringkas_teks(e["mutu_hasil"]),
+                   karantina=e["tabel"] + "__ditolak")
+
+
 @bp.route("/impor/koneksi")
 @_khusus_admin()
 def api_impor_koneksi():

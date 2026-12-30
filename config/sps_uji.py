@@ -1734,6 +1734,65 @@ def jalankan_semua() -> None:
             T.hapus(k, nm, tabel + "__baru")
         return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
 
+    @uji("Engine", "Aturan mutu data (D08): baris melanggar masuk karantina, masuk = keluar + ditolak, melebihi batas = hasil lama tetap")
+    def _():
+        import pandas as pd
+
+        from sps_engine import mutu
+        k, nm = K.klien(), K.nama_db()
+        tabel = f"uji__mutu_{secrets.token_hex(3)}"
+        cfg = mutu.parse_teks("tidak_kosong: nip\nunik: nip\nrentang: gaji 0 1000000\ndaftar: status aktif,nonaktif\npola: npwp ^\\d{15}$\nbatas: 5")
+        if mutu.parse_teks(mutu.ke_teks(cfg)) != cfg:
+            raise RuntimeError("teks aturan tidak bolak-balik")
+        n = 200
+        df = pd.DataFrame({"id": range(1, n + 1), "nip": [str(i) for i in range(1, n + 1)], "gaji": [1000.0] * n,
+                           "status": ["aktif"] * n, "npwp": ["123456789012345"] * n})
+        df.loc[9, "nip"] = df.loc[10, "nip"] = "dup"           # 2 baris kunci ganda
+        df.loc[19, "nip"] = ""                                 # kosong
+        df.loc[29, "gaji"] = -5.0                              # di luar rentang
+        df.loc[39, "status"] = "x"                             # bukan nilai yang dibolehkan
+        df.loc[49, "npwp"] = "abc"                             # pola salah
+        try:
+            hasil: dict = {}
+            baris, _ = T.isi_penuh(k, nm, tabel, [df], [], lambda kl, d, s: mutu.terapkan(kl, d, s, tabel + "__ditolak", cfg, hasil))
+            if (baris, hasil["masuk"], hasil["ditolak"], hasil["keluar"]) != (194, 200, 6, 194):
+                raise RuntimeError(f"hitungan salah: {baris} {hasil}")
+            if T.statistik(k, nm, tabel)["baris"] != 194 or int(k.kueri_df(f"SELECT count() AS n FROM {nm}.`{tabel}`")["n"].iloc[0]) != 194:
+                raise RuntimeError("hasil tidak berisi 194 baris")
+            tolak = k.kueri_df(f"SELECT id, _alasan FROM {nm}.`{tabel}__ditolak` ORDER BY id")
+            if list(tolak["id"]) != [10, 11, 20, 30, 40, 50] or tolak["_alasan"].eq("").any():
+                raise RuntimeError(f"karantina salah: {tolak.to_dict('records')}")
+            if hasil["masuk"] != hasil["keluar"] + hasil["ditolak"] + hasil["disaring"]:
+                raise RuntimeError("rumus masuk = keluar + ditolak + disaring tidak berlaku")
+            if ekstrak.status_cocok(194, 200, 6)["cocok"] is not True or ekstrak.status_cocok(194, 200, 0)["cocok"] is not False:
+                raise RuntimeError("pencocokan jumlah harus memperhitungkan baris ditolak")
+            # melebihi batas: hasil lama (194 baris) tidak berubah
+            ketat = mutu.parse_teks("tidak_kosong: nip\nunik: nip\nbatas: 1")
+            gagal = False
+            try:
+                T.isi_penuh(k, nm, tabel, [df], [], lambda kl, d, s: mutu.terapkan(kl, d, s, tabel + "__ditolak", ketat, {}))
+            except mutu.MutuGagal:
+                gagal = True
+            if not gagal:
+                raise RuntimeError("3 dari 200 baris ditolak harus melebihi batas 1%")
+            if T.ada(k, nm, tabel + "__baru") or int(k.kueri_df(f"SELECT count() AS n FROM {nm}.`{tabel}`")["n"].iloc[0]) != 194:
+                raise RuntimeError("hasil lama harus utuh dan tabel sementara dibuang setelah gagal")
+            # tanpa pelanggaran: karantina lama dibersihkan
+            bersih = pd.DataFrame({"id": [1, 2], "nip": ["1", "2"], "gaji": [1.0, 2.0], "status": ["aktif"] * 2, "npwp": ["123456789012345"] * 2})
+            h2: dict = {}
+            T.isi_penuh(k, nm, tabel, [bersih], [], lambda kl, d, s: mutu.terapkan(kl, d, s, tabel + "__ditolak", cfg, h2))
+            if h2["ditolak"] != 0 or T.ada(k, nm, tabel + "__ditolak"):
+                raise RuntimeError("karantina lama harus dibuang bila tidak ada pelanggaran")
+            try:
+                mutu.terapkan(k, nm, tabel, tabel + "__x", mutu.parse_teks("tidak_kosong: tidak_ada"), {})
+                raise RuntimeError("kolom yang tidak ada harus ditolak")
+            except mutu.AturanSalah:
+                pass
+        finally:
+            for x in (tabel, tabel + "__ditolak", tabel + "__baru"):
+                T.hapus(k, nm, x)
+        return "6 baris ke karantina, 194 keluar; melebihi batas membiarkan hasil lama; rumus masuk = keluar + ditolak"
+
     @uji("Keamanan", "Kolom pribadi: admin melihat asli, peran lain samaran dihitung di database; peran yang diizinkan melihat asli; cache terpisah (K09)")
     def _():
         import sps_samar as SM

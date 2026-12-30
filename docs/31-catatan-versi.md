@@ -21,6 +21,10 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
   pernah berhasil masuk (60 hari) tidak ikut terkunci oleh serangan dari tempat lain; jawaban diperlambat 1, 2, lalu 4 detik
   mulai salah ke-3; serangan dari banyak alamat dicatat dan muncul di Kesiapan produksi (butir "Tidak ada serangan sandi").
 
+- **Aturan mutu data dan karantina** (D08): tombol *Mutu* di Pusat Kendali › Ekstrak (mode Penuh). Aturan `tidak_kosong`, `unik`,
+  `rentang`, `daftar`, `pola`; baris yang melanggar masuk ke tabel `<ekstrak>__ditolak` dan tidak ikut ke hasil. Bila yang ditolak
+  melebihi batas (bawaan 1%), penyegaran gagal dan hasil lama tetap dipakai. Selalu berlaku: masuk = keluar + ditolak + disaring.
+  Ekstrak inkremental belum diperiksa aturan mutu.
 - **Kolom pribadi disamarkan menurut peran** (K09): di halaman Akses, Admin menandai kolom `samar` (****1234) atau `sembunyi`
   dan menyebut peran yang boleh melihat isi asli. Samarannya dihitung di database, jadi nilai asli tidak sampai ke peramban,
   cache, ekspor, maupun AI. SQL Lab membaca tabel langsung; jangan beri SQL Lab ke peran yang hanya boleh melihat samaran.

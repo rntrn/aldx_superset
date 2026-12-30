@@ -16,6 +16,14 @@ container `engine`.
 
 ---
 
+## Aturan mutu data dan karantina (D08)
+
+Setiap ekstrak mode **Penuh** bisa diberi aturan mutu lewat tombol **Mutu** di Pusat Kendali › Ekstrak: satu aturan per baris, mis.
+`tidak_kosong: nip`, `unik: nip`, `rentang: gaji 0 100000000`, `daftar: status aktif,nonaktif`, `pola: npwp ^\d{15,16}$`, `batas: 1`.
+Saat penyegaran, baris yang melanggar dipindah ke tabel `<nama tabel ekstrak>__ditolak` (dengan kolom `_alasan`) dan tidak masuk ke hasil.
+Bila yang ditolak lebih dari `batas` persen, penyegaran GAGAL dan hasil lama tetap dipakai. Ringkasan *masuk = keluar + ditolak + disaring*
+tampil di tombol Mutu. Ekstrak inkremental belum diperiksa; kunci ganda pada `unik` ditolak seluruhnya agar dipilah manusia.
+
 ## 1. Kenapa perlu ekstrak?
 
 ```
