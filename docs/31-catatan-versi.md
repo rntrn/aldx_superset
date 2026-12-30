@@ -10,6 +10,18 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.77 · Studio: "% dari total" kini dari seluruh data
+
+**Diperbaiki**
+- Pada chart Studio yang dibatasi (mis. 5 teratas), "% dari total" sebelumnya membagi dengan jumlah baris yang tampil,
+  sehingga cabang terbesar dari 20 cabang tampil 20,41% padahal sebenarnya 5,52%, dan lima cabang berjumlah 100%.
+  Kini pembaginya jumlah **seluruh data** (filter tetap berlaku; Top N tidak), dan layar menyebutkannya.
+
+**Baru**
+- Pilihan **% dari yang tampil** untuk perilaku lama, dan **% dari total (seluruh data)** sebagai bawaan.
+
+---
+
 ## 2026.12.19.76 · HTTPS bawaan, sandi sementara acak, alamat IP audit yang benar
 
 **Keamanan**
