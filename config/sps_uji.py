@@ -1665,6 +1665,78 @@ def jalankan_semua() -> None:
             T.hapus(k, nm, tabel + "__baru")
         return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
 
+    @uji("Keamanan", "Sandi sementara wajib diganti: dialihkan, API 403, bebas setelah ganti sandi; tanpa P@ssw0rd di installer")
+    def _():
+        import re as _re
+        from pathlib import Path as _P
+
+        import sps_sandi_pertama as SP
+        from superset import security_manager as _sm
+        sandi = SP.sandi_acak()
+        if len(sandi) != 14 or sandi == SP.sandi_acak() or _re.search(r"[0OIl1]", sandi):
+            raise RuntimeError(f"sandi acak tidak sesuai: {sandi!r}")
+        nama = f"uji-sandi-{secrets.token_hex(3)}@contoh.id"
+        peran = _sm.add_role("Pengguna") if _sm.find_role("Pengguna") is None else _sm.find_role("Pengguna")
+        user = _sm.add_user(nama, "Uji", "Sandi", nama, [peran], password=sandi)
+        try:
+            from superset import db
+            db.session.commit()
+            SP.tandai(user.username, user.password)
+            if not SP.harus_ganti(user):
+                raise RuntimeError("akun bersandi sementara tidak ditandai wajib ganti")
+            from concurrent.futures import ThreadPoolExecutor
+
+            from flask import current_app
+            app, uid = current_app._get_current_object(), user.id
+
+            def minta(url, **kw):
+                def satu():                              # utas baru: konteks & sesi db sendiri
+                    kl = app.test_client()
+                    with kl.session_transaction(base_url="https://localhost") as s:
+                        s["_user_id"], s["_fresh"] = str(uid), True
+                    return kl.get(url, base_url="https://localhost", **kw)
+                with ThreadPoolExecutor(1) as utas:
+                    return utas.submit(satu).result()
+            r = minta("/dashboard/list/")
+            if r.status_code != 302 or SP.ALAMAT_GANTI not in r.headers.get("Location", ""):
+                raise RuntimeError(f"halaman biasa: {r.status_code} {r.headers.get('Location')}")
+            r = minta("/api/v1/dashboard/", headers={"Accept": "application/json"})
+            if r.status_code != 403 or "Ganti sandi" not in r.get_data(True):
+                raise RuntimeError(f"API: {r.status_code}")
+            if minta(SP.ALAMAT_GANTI).status_code != 200:
+                raise RuntimeError("halaman ganti sandi tidak terbuka")
+            _sm.reset_password(user.id, SP.sandi_acak())               # pengguna mengganti sandi
+            db.session.commit()
+            db.session.refresh(user)
+            if SP.harus_ganti(user):
+                raise RuntimeError("masih wajib ganti setelah sandi diganti")
+        finally:
+            from superset import db
+            db.session.rollback()
+            u = _sm.find_user(username=nama)
+            if u is not None:
+                db.session.delete(u)
+                db.session.commit()
+            with db.engine.begin() as c:
+                c.execute(SP.WAJIB.delete().where(SP.WAJIB.c.username == nama))
+        akar = next((p for p in (_P("/app"), _P(__file__).resolve().parent.parent) if (p / "installer").exists()), None)
+        if akar is not None:
+            teks = (akar / "installer" / "pasang.ps1").read_text(encoding="utf-8")
+            if "P@ssw0rd" in teks or "PW_BAWAAN" in teks:
+                raise RuntimeError("installer masih memakai sandi bawaan")
+        return "dialihkan, API 403, bebas setelah ganti; sandi acak 14 karakter"
+
+    @uji("Keamanan", "Alamat IP audit: header X-Forwarded-For palsu dari klien tidak tercatat")
+    def _():
+        from flask import current_app
+
+        import sps_audit
+        with current_app.test_request_context("/", headers={"X-Forwarded-For": "6.6.6.6, 7.7.7.7", "X-Real-IP": "8.8.8.8"},
+                                              environ_base={"REMOTE_ADDR": "10.1.2.3"}):
+            if sps_audit._alamat() != "10.1.2.3":
+                raise RuntimeError(f"tercatat {sps_audit._alamat()}")
+        return "tercatat alamat sambungan, bukan header klien"
+
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():
         e = ekstrak.daftar()

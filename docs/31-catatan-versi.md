@@ -10,6 +10,23 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.76 · HTTPS bawaan, sandi sementara acak, alamat IP audit yang benar
+
+**Keamanan**
+- Pemasangan baru memakai **HTTPS secara bawaan** (kotak Pakai HTTPS tercentang; `.env.example` berisi `SPS_HTTPS=1`).
+  Pemasangan yang sudah ada tidak diubah.
+- Akun tambahan dengan password dikosongkan tidak lagi memakai `P@ssw0rd`. Installer membuat **sandi sementara acak**
+  (14 karakter) yang tampil sekali di layar akhir, dan pemilik akun **dipaksa menggantinya saat masuk pertama**.
+  Akun lama yang masih memakai `P@ssw0rd` tidak dipaksa (agar alur kerja yang sudah ada tidak terputus); daftarnya
+  akan tampil sebagai peringatan di halaman Kesiapan produksi.
+- Alamat IP di jejak audit kini diambil dari sambungan yang sebenarnya, bukan dari header `X-Forwarded-For` yang bisa
+  dipalsukan pengirim.
+
+**Perlu dilakukan setelah memperbarui**
+- Ganti sandi akun yang masih memakai `P@ssw0rd` (Info pengguna > Ganti sandi).
+
+---
+
 ## 2026.12.19.75 · Ekstrak macet pulih sendiri; berkas .aldx jahat ditolak
 
 **Diperbaiki**

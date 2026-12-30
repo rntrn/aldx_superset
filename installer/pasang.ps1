@@ -11,7 +11,7 @@
       1. Pemeriksaan      Docker menyala, CPU/RAM Docker, disk, port bebas, internet
       2. Superadmin       WAJIB: email, nama, password (akun lokal; tidak butuh LDAP)
       3. Identitas    (L) nama aplikasi & perusahaan, warna, logo, port, HTTPS (semua bisa diubah nanti)
-      4. Pengguna     (L) opsional: akun lain (email + peran), password kosong = P@ssw0rd
+      4. Pengguna     (L) opsional: akun lain (email + peran), password kosong = sandi sementara acak
       5. Login kantor (L) opsional: LDAP / Active Directory (boleh diisi nanti; uji koneksi tidak wajib)
       6. Asisten AI   (L) opsional: periksa model lokal (Ollama / LM Studio) atau key cloud
       7. Data lama        hanya bila ada metadata versi lama (XAMPP / MariaDB) -> PostgreSQL
@@ -61,7 +61,17 @@ $TEBAL = New-Object System.Drawing.Font("Segoe UI Semibold", 10)
 $JUDUL = New-Object System.Drawing.Font("Segoe UI Semibold", 14)
 $KARAKTER_TERLARANG = '[\$"''`#\s\\]'      # merusak .env / docker compose
 $POLA_EMAIL = '^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
-$PW_BAWAAN = "P@ssw0rd"
+$SANDI_ABJAD = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"   # tanpa huruf yang mudah tertukar
+function Sandi-Acak([int]$panjang = 14) {
+    <# Sandi sementara acak (pembangkit acak sistem). Tidak ada sandi bawaan yang sama untuk semua pemasangan. #>
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $b = New-Object byte[] 1
+    $hasil = ""
+    while ($hasil.Length -lt $panjang) {
+        $rng.GetBytes($b)
+        if ($b[0] -lt 228) { $hasil += $SANDI_ABJAD[$b[0] % $SANDI_ABJAD.Length] }       # 228 = 4 x 57: tanpa bias
+    }
+    return $hasil
+}
 
 # ============================================================================
 # 2. Jendela & kerangka halaman
@@ -300,7 +310,7 @@ foreach ($t in @($iNama[1], $iPerusahaan[1])) { $t.Add_TextChanged({ $script:idn
 $aPort = Isian "Port web" 205 (Nilai "SUPERSET_PORT" "8088") -lebar 80 -Bantu "Nomor pintu alamat web: http://localhost:8088. Biarkan 8088. Ganti (mis. 8090) hanya bila Pemeriksaan menyebut port dipakai program lain."
 $cHttps = New-Object System.Windows.Forms.CheckBox
 $cHttps.Text = "Pakai HTTPS (koneksi terenkripsi; sertifikat dibuat otomatis)"; $cHttps.Location = "230,240"; $cHttps.AutoSize = $true
-$cHttps.Checked = (Nilai "SPS_HTTPS") -eq "1"
+$cHttps.Checked = $(if ($sudahTerpasang) { (Nilai "SPS_HTTPS") -eq "1" } else { $true })   # pemasangan baru: HTTPS bawaan
 $aNamaServer = Isian "Nama/IP server (opsional)" 268 (Nilai "SPS_HTTPS_NAMA") -lebar 300 -Bantu "Hanya untuk HTTPS. Nama komputer ini di jaringan (lihat Settings > System > About > Device name) dan/atau IP-nya (cmd: ipconfig). Pisah koma, mis. PC-DATA01,10.1.2.3. Kosong = otomatis."
 $pIdn.Controls.AddRange(@((Teks "Nama, warna & logo untuk halaman login dan seluruh aplikasi. Semua bisa diganti kapan saja di Pusat Kendali > Identitas & Tema (tanpa restart)." 0 6)) +
     $iNama + $iPerusahaan + @((Teks "Tema warna" 0 108 220), $iPreset, $iWarna1, $iWarna2) + $iLogo + @($btnLogo,
@@ -351,7 +361,7 @@ $HALAMAN += @{ Judul = "Akun Superadmin"; Sub = "Email & password untuk masuk pe
 } }
 
 # --- 3.4 Pengguna lain ------------------------------------------------------------------
-# Password dikosongkan = password bawaan P@ssw0rd (minta segera diganti).
+# Password dikosongkan = sandi sementara ACAK yang tampil sekali di akhir; wajib diganti pada login pertama.
 # Akun dibuat SETELAH Superset menyala (config\sps_pengguna.py, dikirim lewat stdin: tidak pernah ditulis ke berkas).
 $pPengguna = New-Object System.Windows.Forms.Panel; $pPengguna.Dock = "Fill"
 $tabelPengguna = New-Object System.Windows.Forms.DataGridView
@@ -373,7 +383,7 @@ $tabelPengguna.Add_CellFormatting({ param($s, $e)
 $tabelPengguna.Add_EditingControlShowing({ param($s, $e)
     if ($e.Control -is [System.Windows.Forms.TextBox]) { $e.Control.UseSystemPasswordChar = ($KOLOM_RAHASIA -contains $tabelPengguna.CurrentCell.ColumnIndex) } })
 $pPengguna.Controls.AddRange(@((Teks "Tambahkan pengguna lain (boleh kosong; bisa ditambah nanti di Kelola > Pengguna):" 0 0 712 $REDUP), $tabelPengguna,
-    (Teks ("Password & ulangi dikosongkan = password bawaan $PW_BAWAAN (minta pengguna segera menggantinya di Info pengguna).`r`n" +
+    (Teks ("Password & ulangi dikosongkan = sandi sementara acak (tampil sekali di akhir pemasangan; wajib diganti saat masuk pertama).`r`n" +
         "Peran:  Pengguna = lihat dashboard, Studio Visual, Asisten AI.   Analis = + SQL Lab & Kueri Visual.   Admin = semua menu & Pusat Kendali.   Superadmin = Admin + pengaturan vital.") 0 266 712 $REDUP)))
 
 function Daftar-Pengguna {
@@ -385,7 +395,7 @@ function Daftar-Pengguna {
         if (-not $m) { continue }
         $pw = [string]$b.Cells["password"].Value
         $daftar += [ordered]@{ username = $m; email = $m; nama = ([string]$b.Cells["nama"].Value).Trim()
-                               password = $(if ($pw) { $pw } else { $PW_BAWAAN }); ulang = [string]$b.Cells["ulang"].Value
+                               password = $(if ($pw) { $pw } else { Sandi-Acak }); ulang = [string]$b.Cells["ulang"].Value
                                bawaan = -not $pw; peran = [string]$b.Cells["peran"].Value }
     }
     return ,$daftar
@@ -400,7 +410,7 @@ $HALAMAN += @{ Judul = "Pengguna lain"; Sub = "Opsional - akun dengan email & pe
         $ada[$a.email] = 1
         if (-not $a.nama) { return "Isi nama lengkap untuk '$($a.email)'." }
         if (-not $a.bawaan) {
-            if ($a.password.Length -lt 8) { return "Password '$($a.email)' minimal 8 karakter (atau kosongkan untuk $PW_BAWAAN)." }
+            if ($a.password.Length -lt 8) { return "Password '$($a.email)' minimal 8 karakter (atau kosongkan untuk sandi sementara acak)." }
             if ($a.password -ne $a.ulang) { return "Ulangan password '$($a.email)' tidak sama." }
         }
         if (-not $a.peran) { return "Pilih peran untuk '$($a.email)'." }
@@ -721,7 +731,8 @@ function Buat-Pengguna {
        Daftar (berisi password) dikirim lewat stdin, tidak pernah ke berkas. #>
     $lain = Daftar-Pengguna
     $script:jumlahPengguna = $lain.Count; $script:jumlahBawaan = @($lain | Where-Object { $_.bawaan }).Count
-    $daftar = @($lain | ForEach-Object { [ordered]@{ username = $_.username; email = $_.email; nama = $_.nama; password = $_.password; peran = $_.peran } })
+    $script:sandiSementara = @($lain | Where-Object { $_.bawaan } | ForEach-Object { "$($_.email)  =  $($_.password)" })
+    $daftar = @($lain | ForEach-Object { [ordered]@{ username = $_.username; email = $_.email; nama = $_.nama; password = $_.password; peran = $_.peran; sementara = [bool]$_.bawaan } })
     if ($sPw[1].Text -and $sMail[1].Text.Trim()) {
         $daftar = @([ordered]@{ username = $sMail[1].Text.Trim(); email = $sMail[1].Text.Trim(); nama = $sNama[1].Text.Trim()
                                 password = $sPw[1].Text; peran = "Superadmin" }) + $daftar
@@ -777,7 +788,7 @@ function Pasang {
         Tulis-Log "`r`nSELESAI. Password admin dihapus dari .env."
         $login = "Superadmin: $(Get-EnvValue 'ADMIN_USERNAME')" +
             $(if ($script:jumlahPengguna) { " + $($script:jumlahPengguna) akun lain" } else { "" }) +
-            $(if ($script:jumlahBawaan) { "`r`n$($script:jumlahBawaan) akun memakai password bawaan ${PW_BAWAAN}: minta segera diganti (Info pengguna)." } else { "" }) +
+            $(if ($script:sandiSementara.Count) { "`r`nSandi sementara (tampil SEKALI ini; wajib diganti saat masuk pertama):`r`n" + ($script:sandiSementara -join "`r`n") } else { "" }) +
             $(if ($cLdap.Checked) { "`r`nPengguna juga bisa login dengan username & password jaringan kantor." } else { "" })
         $lblSelesai.Text = $(if ($siap) { "Instalasi selesai." } else { "Instalasi selesai, tetapi web belum menjawab. Tunggu 2-3 menit lalu klik Buka aplikasi. Bila tetap tidak terbuka: scripts\diagnose.ps1" }) +
             "`r`n`r`nAlamat   : $url`r`n$login" +

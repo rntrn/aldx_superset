@@ -132,7 +132,7 @@ Instalasi ulang: kosongkan email & password bila Superadmin tidak ingin diubah.
 |---|---|
 | Email (login) | satu email = satu akun |
 | Nama lengkap | wajib |
-| Password + Ulangi password | minimal 8 karakter dan harus sama. **Dikosongkan = password bawaan `P@ssw0rd`**: minta pengguna segera menggantinya (Info pengguna → ganti password) |
+| Password + Ulangi password | minimal 8 karakter dan harus sama. **Dikosongkan = sandi sementara acak (14 karakter)** yang tampil sekali di layar akhir; pemilik akun **dipaksa menggantinya** saat masuk pertama. Tidak ada lagi sandi bawaan yang sama untuk semua pemasangan |
 | Peran | **Pengguna** = lihat dashboard, Studio Visual, Asisten AI · **Analis** = + SQL Lab & Kueri Visual · **Admin** = semua menu · **Superadmin** = Admin + pengaturan vital |
 
 Password dikirim langsung ke aplikasi, **tidak** disimpan di `.env`/berkas. Mengulang installer dengan email yang

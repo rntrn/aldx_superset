@@ -14,6 +14,7 @@ Peran:
     Superadmin  Admin + pengaturan vital server, batas data, hak akses -> Admin + Superadmin
 Akun yang sudah ada: nama, email, password & peran diperbarui; "nama" / "peran" kosong = tidak diubah
 (dipakai scripts\\atur-password.ps1). Password tidak pernah dicetak.
+"sementara": true = sandi acak dari installer, wajib diganti pada login pertama.
 """
 
 from __future__ import annotations
@@ -48,6 +49,15 @@ def periksa(a: dict) -> str | None:
     return None
 
 
+def _wajib_ganti(user) -> None:
+    """Sandi akun ini sementara: wajib diganti pada login pertama (sps_sandi_pertama)."""
+    import sps_sandi_pertama
+    from superset import db
+    db.session.commit()
+    sps_sandi_pertama.tandai(user.username, user.password)
+    print(f"OK    {user.username}: sandi sementara, wajib diganti saat masuk pertama")
+
+
 def simpan(daftar: list[dict]) -> int:
     from superset import db, security_manager as sm
     gagal = 0
@@ -70,6 +80,8 @@ def simpan(daftar: list[dict]) -> int:
                 gagal += 1
                 continue
             print(f"OK    {nama_akun} dibuat ({a['peran']})")
+            if a.get("sementara"):
+                _wajib_ganti(user)
         else:
             if a.get("nama"):
                 user.first_name, user.last_name = depan[:64], (belakang or "-")[:64]
@@ -79,6 +91,9 @@ def simpan(daftar: list[dict]) -> int:
             user.active = True
             sm.reset_password(user.id, a["password"])
             print(f"OK    {nama_akun} diperbarui ({a.get('peran') or 'peran tetap'})")
+            if a.get("sementara"):
+                db.session.commit()
+                _wajib_ganti(sm.find_user(username=nama_akun))
     db.session.commit()
     return gagal
 
