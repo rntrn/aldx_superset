@@ -257,6 +257,8 @@ def _pasang_tambahan(app) -> None:
     sps_menu.daftarkan(app)
     sps_app.daftarkan(app)
     import sps_panduan
+    import sps_sandi_pertama
+    sps_sandi_pertama.daftarkan(app)        # sandi sementara wajib diganti pada login pertama
     import sps_batas_login
     sps_batas_login.daftarkan(app)          # batas percobaan login pada jalur yang menerima sandi
     sps_panduan.daftarkan(app)              # /panduan/: dokumentasi docs/ di dalam aplikasi
