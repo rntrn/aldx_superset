@@ -1,5 +1,13 @@
 # 02 · Instalasi
 
+> **Jalur produksi: Linux.** Untuk server yang dipakai orang banyak, pasang ALDx di **Linux** (Ubuntu Server 22.04) dengan
+> Docker Engine atau tanpa Docker ([46-pasang-tanpa-docker.md](46-pasang-tanpa-docker.md)). **Windows dengan Docker Desktop
+> adalah jalur latihan dan laptop.** Alasan utama: **lisensi Docker Desktop**. Docker Desktop gratis hanya untuk perorangan,
+> pendidikan, proyek sumber terbuka non-komersial, dan usaha kecil (di bawah 250 karyawan **dan** di bawah USD 10 juta pendapatan
+> tahunan). **Instansi pemerintah dan perusahaan di atas batas itu wajib berlangganan berbayar**. Docker Engine di Linux tidak
+> memiliki syarat itu. Periksa ketentuan terbaru di situs Docker dan tanyakan ke bagian hukum/pengadaan sebelum memasang
+> Docker Desktop untuk pemakaian kantor. ALDx tidak menanggung lisensi Docker.
+
 ## Cara termudah: `PASANG.cmd`
 
 Jalankan **`ALDx-Setup.exe`** (Releases › ALDx terbaru), atau klik dua kali **`PASANG.cmd`** di folder proyek (mis. `D:\superset`), lalu ikuti wizard (Next-Next).

@@ -26,6 +26,11 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
   kunci `server\kunci-cadangan.key` yang dibuat otomatis dan tidak ikut disalin ke NAS. Pulih dan uji pulih membuka `.enc`
   sendiri. Cadangan polos lama tetap bisa dipulihkan.
 
+- **Jalur produksi Linux** dinyatakan di panduan (README, docs/02, docs/46) beserta syarat lisensi Docker Desktop untuk
+  instansi pemerintah dan perusahaan besar.
+- **Pemindai kerentanan** (Trivy) berjalan pada setiap rilis; laporan `laporan-pindai.txt` terlampir di rilis. Rilis bisa
+  dihentikan oleh temuan KRITIS yang sudah punya perbaikan bila variabel repo `PINDAI_GAGALKAN=1`.
+
 **Perlu dilakukan setelah memperbarui**
 - Jalankan `scripts\terapkan-server.ps1` agar container `sps_antrean` menyala.
 - Setelah cadangan pertama, **salin `server\kunci-cadangan.key` ke tempat lain yang aman**. Tanpa kunci itu cadangan terenkripsi
