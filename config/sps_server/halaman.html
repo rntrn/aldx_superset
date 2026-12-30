@@ -210,7 +210,7 @@ select{font:inherit;padding:7px 9px;border:1px solid var(--garis);border-radius:
     <div class="kartu ket">Ekstrak = salinan dataset dari database sumber ke <b>ALDx Engine</b>, database analitik internal.
       Dashboard menjadi jauh lebih cepat dan sumber tidak terbebani. Aturan hak akses data (RLS) ikut disalin otomatis.
       <b>Penuh</b> = ganti semua isi (tukar atomik, dashboard tak pernah melihat data setengah jadi);
-      <b>Inkremental</b> = hanya tambah baris yang kolom inkrementalnya lebih besar dari nilai terakhir.</div>
+      <b>Inkremental</b> = ambil ulang beberapa hari terakhir dan <b>ganti</b> barisnya, jadi data susulan dan koreksi ikut masuk. Tiap Minggu jumlah seluruh baris dicocokkan dengan sumber.</div>
     <h2>Daftar ekstrak</h2>
     <div class="kartu" data-ekspor="Daftar ekstrak" style="overflow:auto"><table id="tabelEkstrak"></table></div>
     <div id="pesanEkstrak"></div>
@@ -221,6 +221,7 @@ select{font:inherit;padding:7px 9px;border:1px solid var(--garis);border-radius:
         <label>Nama ekstrak<input type="text" id="ekNama" placeholder="mis. penerimaan_harian"></label>
         <label>Mode<select id="ekMode"><option value="penuh">Penuh</option><option value="inkremental">Inkremental</option></select></label>
         <label id="ekKolomL" style="display:none">Kolom inkremental<select id="ekKolom"></select></label>
+        <label id="ekJendelaL" style="display:none">Ambil ulang mundur (hari)<input type="number" id="ekJendela" min="0" max="365" value="3"></label>
         <label>Jadwal<select id="ekJadwal"></select></label>
         <label id="ekJamL">Jam<input type="number" id="ekJam" min="0" max="23" value="2"></label>
         <label id="ekHariL" style="display:none">Hari<select id="ekHari"></select></label>
@@ -498,7 +499,7 @@ function aturForm() {
   $("#ekJamL").style.display = ["harian", "mingguan"].includes(j) ? "" : "none";
   $("#ekHariL").style.display = j === "mingguan" ? "" : "none";
   $("#ekSetiapL").style.display = j === "jam" ? "" : "none";
-  $("#ekKolomL").style.display = $("#ekMode").value === "inkremental" ? "" : "none";
+  $("#ekKolomL").style.display = $("#ekJendelaL").style.display = $("#ekMode").value === "inkremental" ? "" : "none";
   if (s) {
     $("#ekKolom").innerHTML = s.kolom.map(k => `<option ${k.waktu ? "selected" : ""}>${esc(k.nama)}</option>`).join("");
     if (!$("#ekNama").dataset.diisi) $("#ekNama").value = s.nama.toLowerCase().replace(/[^a-z0-9_]/g, "_");
@@ -533,7 +534,7 @@ async function muatEkstrak() {
     + kpi("Ukuran di engine", ukuran(e.ukuran_byte), "setelah kompresi");
   $("#tabelEkstrak").innerHTML = "<tr><th>Ekstrak</th><th>Mode</th><th>Jadwal</th><th>Status</th><th>Terakhir</th><th class='n'>Baris</th><th class='n'>Ukuran</th><th>Berikutnya</th><th></th></tr>" +
     (list.map(x => `<tr><td><b>${esc(x.nama)}</b><div class="ket">${esc(x.tabel)}${x.chart_dipindah.length ? ` · ${x.chart_dipindah.length} chart memakai ekstrak` : ""}</div></td>
-      <td>${x.mode === "inkremental" ? "Inkremental<div class='ket'>" + esc(x.kolom_inkremental) + "</div>" : "Penuh"}</td>
+      <td>${x.mode === "inkremental" ? "Inkremental<div class='ket'>" + esc(x.kolom_inkremental) + " · mundur <input type='number' class='jendela' data-jendela='" + x.id + "' min='0' max='365' value='" + (x.jendela_hari ?? 3) + "' style='width:3.5em'> hari</div>" : "Penuh"}</td>
       <td><select data-jadwal="${x.id}">${Object.entries(JADWAL).map(([k, v]) => `<option value="${k}" ${x.jadwal.jenis === k ? "selected" : ""}>${k === x.jadwal.jenis ? esc(teksJadwal(x.jadwal)) : v}</option>`).join("")}</select></td>
       <td><span class="st ${x.status}">${esc(x.status)}</span>${x.pesan ? `<div class="ket galat" title="${esc(x.pesan)}">${esc(x.pesan.slice(0, 80))}</div>` : ""}</td>
       <td>${esc(x.selesai || "–")}<div class="ket">${x.durasi_detik != null ? x.durasi_detik + " dtk" : ""}</div></td>
@@ -549,6 +550,10 @@ async function muatEkstrak() {
      || "<tr><td colspan='9' class='ket'>Belum ada ekstrak. Buat di bawah.</td></tr>");
   document.querySelectorAll("#tabelEkstrak button").forEach(b => b.onclick = () => aksiEkstrak(b.dataset.aksi, +b.dataset.id, b));
   document.querySelectorAll("#tabelEkstrak select").forEach(sel => sel.onchange = () => ubahJadwal(+sel.dataset.jadwal, sel.value));
+  document.querySelectorAll("#tabelEkstrak input.jendela").forEach(i => i.onchange = async () => {
+    try { await api(`/pusat-kendali/api/ekstrak/${i.dataset.jendela}/jendela`, {hari: +i.value}); pesanEk("Ambil ulang mundur disimpan.", false); }
+    catch (e) { pesanEk(esc(e.message), true); }
+  });
   if (list.some(x => x.status === "berjalan") && $("#ekstrak").classList.contains("aktif")) TIMER_EK = setTimeout(muatEkstrak, 5000);
 }
 
@@ -590,7 +595,8 @@ $("#ekBuat").onclick = async () => {
   const b = $("#ekBuat"); b.disabled = true; $("#ekPesan").innerHTML = "Memproses…";
   try {
     const r = await api("/pusat-kendali/api/ekstrak", {dataset_id: +$("#ekSumber").value, nama: $("#ekNama").value, mode: $("#ekMode").value,
-      kolom_inkremental: $("#ekMode").value === "inkremental" ? $("#ekKolom").value : null, jadwal: jadwalForm()});
+      kolom_inkremental: $("#ekMode").value === "inkremental" ? $("#ekKolom").value : null, jadwal: jadwalForm(),
+      jendela_hari: $("#ekMode").value === "inkremental" ? +$("#ekJendela").value : null});
     $("#ekPesan").innerHTML = `<span class="sukses">Ekstrak '${esc(r.ekstrak.nama)}' dibuat${r.kirim === "antre" ? " dan sedang disegarkan di backgrounder" : ""}.</span>`;
     $("#ekNama").value = ""; delete $("#ekNama").dataset.diisi; aturForm();
   } catch (e) { $("#ekPesan").innerHTML = `<span class="galat">${esc(e.message)}</span>`; }

@@ -120,6 +120,47 @@ def isi_penuh(klien, db: str, tabel: str, potongan: Iterable[pd.DataFrame], urut
     return baris, tipe
 
 
+def literal_ch(tipe: str, nilai) -> str:
+    """Nilai sebagai literal ClickHouse yang cocok dengan tipe kolom (tanggal, angka, atau teks)."""
+    def _waktu(v):
+        return v if isinstance(v, dt.datetime) else dt.datetime.fromisoformat(str(v).replace("Z", ""))
+    if "DateTime" in tipe:
+        return f"toDateTime64('{_waktu(nilai).strftime('%Y-%m-%d %H:%M:%S.%f')}', 6)"
+    if "Date" in tipe:
+        return f"toDate32('{_waktu(nilai).strftime('%Y-%m-%d')}')"
+    if any(x in tipe for x in ("Int", "Float", "Decimal")):
+        return repr(float(nilai)) if "Float" in tipe or "Decimal" in tipe else str(int(float(nilai)))
+    return "'" + str(nilai).replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+class JumlahBeda(ValueError):
+    """Jumlah baris rentang di sumber dan yang masuk ke ekstrak berbeda: tabel tidak diubah."""
+
+
+def ganti_rentang(klien, db: str, tabel: str, kolom: str, mulai, potongan: Iterable[pd.DataFrame],
+                  tipe: dict[str, str], jumlah_sumber: int | None = None) -> int:
+    """Ganti SEMUA baris dengan kolom >= mulai (bukan menambah): baris susulan dengan nilai yang sama ikut masuk,
+    baris yang berubah atau dihapus di sumber ikut berubah. Tabel baru dibangun di samping lalu ditukar sekaligus;
+    gagal atau jumlah tidak cocok = tabel lama tidak berubah."""
+    target, baru = f"{db}.{kutip(tabel)}", f"{db}.{kutip(tabel + '__rentang')}"
+    k, lit = kutip(kolom), literal_ch(tipe[kolom], mulai)
+    klien.perintah(f"DROP TABLE IF EXISTS {baru}")
+    klien.perintah(f"CREATE TABLE {baru} AS {target}")
+    masuk = 0
+    try:
+        klien.perintah(f"INSERT INTO {baru} SELECT * FROM {target} WHERE {k} < {lit} OR {k} IS NULL")
+        for df in potongan:
+            if len(df):
+                klien.sisip_df(baru.replace("`", ""), sesuaikan(df, tipe))
+                masuk += len(df)
+        if jumlah_sumber is not None and masuk != jumlah_sumber:
+            raise JumlahBeda(f"Rentang sejak {mulai}: sumber {jumlah_sumber} baris, yang masuk {masuk} baris.")
+        klien.perintah(f"EXCHANGE TABLES {target} AND {baru}")
+    finally:
+        klien.perintah(f"DROP TABLE IF EXISTS {baru}")
+    return masuk
+
+
 def isi_tambah(klien, db: str, tabel: str, potongan: Iterable[pd.DataFrame], tipe: dict[str, str]) -> int:
     """Tambah baris lewat tabel sementara lalu satu INSERT ... SELECT: bila gagal/melebihi batas di tengah jalan,
     tabel tujuan tidak berubah sama sekali (tidak ada baris setengah masuk)."""

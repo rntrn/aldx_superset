@@ -59,7 +59,7 @@ Sumber bisa dataset dari database mana pun, termasuk **dataset virtual yang SQL-
 | Mode | Cara kerja | Pakai bila |
 |---|---|---|
 | **Penuh** | Salin seluruh isi ke tabel sementara, lalu **tukar atomik** (`EXCHANGE TABLES`). Dashboard tidak pernah melihat data setengah jadi. | data bisa berubah di masa lalu (koreksi), ukuran wajar |
-| **Inkremental** | Hanya ambil baris dengan *kolom inkremental* **>** nilai terbesar sebelumnya, lalu tambahkan. | data hanya bertambah: tanggal transaksi, periode, ID naik |
+| **Inkremental** | Ambil ulang baris dengan *kolom inkremental* **>=** (nilai terbesar sebelumnya dikurangi *Ambil ulang mundur*, bawaan **3 hari**) dan **ganti** baris rentang itu di ekstrak. Data susulan dan koreksi dalam rentang itu ikut masuk. Jumlah baris rentang dicocokkan dengan sumber; bila beda, ekstrak tidak diubah dan statusnya gagal. Tiap **Minggu** jumlah seluruh baris dicocokkan, dan bila beda diambil penuh. | data yang terus bertambah: tanggal transaksi, periode, ID naik |
 
 Tombol **Penuh** pada ekstrak inkremental = salin ulang semuanya (misalnya setelah ada koreksi data lama).
 

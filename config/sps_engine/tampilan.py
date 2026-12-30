@@ -82,7 +82,8 @@ def api_sumber():
 def api_buat():
     d = _data()
     e = E.buat(int(d.get("dataset_id") or 0), str(d.get("nama") or ""), str(d.get("mode") or "penuh"),
-               d.get("kolom_inkremental") or None, d.get("jadwal") or {}, g.user.username)
+               d.get("kolom_inkremental") or None, d.get("jadwal") or {}, g.user.username,
+               d.get("jendela_hari"))
     status = kirim_penyegaran(e["id"], "pertama", True) if d.get("segarkan_sekarang", True) else "baru"
     return jsonify(ekstrak=E.ambil(e["id"]), kirim=status)
 
@@ -121,6 +122,12 @@ def api_segarkan(ekstrak_id: int):
         raise E.GalatEkstrak("Penyegaran sedang berjalan.")
     status = kirim_penyegaran(ekstrak_id, f"manual:{g.user.username}", bool(_data().get("penuh")))
     return jsonify(ekstrak=E.ambil(ekstrak_id), kirim=status)
+
+
+@bp.route("/<int:ekstrak_id>/jendela", methods=["POST"])
+@_khusus_admin()
+def api_jendela(ekstrak_id: int):
+    return jsonify(ekstrak=E.ubah_jendela(ekstrak_id, _data().get("hari")))
 
 
 @bp.route("/<int:ekstrak_id>/jadwal", methods=["POST"])

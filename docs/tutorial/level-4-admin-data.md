@@ -190,12 +190,12 @@ Pusat Kendali → tab **Ekstrak** (role Admin).
 > Belum punya database kantor untuk dicoba? Pakai koneksi **Contoh sumber (PostgreSQL)** yang ikut terpasang
 > (skema `toko` & `sdm`, dataset `transaksi` & `pelanggan`). Untuk mencoba **Inkremental**: buat ekstrak `transaksi`
 > dengan kolom `id_transaksi`, jalankan `scripts\data-latihan.ps1 -TambahTransaksi 500`, lalu **Segarkan**:
-> hanya 500 baris baru yang disalin.
+> hanya 500 baris baru yang bertambah di ekstrak (baris batas diambil ulang dan digantikan, jadi tidak ganda).
 
 1. **(3)** Pilih dataset sumber (dari koneksi database mana pun).
 2. Nama ekstrak, **(4)** Mode:
    - **Penuh**: salin semua setiap kali;
-   - **Inkremental**: hanya baris baru (pilih kolom tanggal/periode yang selalu naik).
+   - **Inkremental**: mengambil ulang beberapa hari terakhir (bawaan 3 hari) dan mengganti barisnya, sehingga data susulan dan koreksi ikut masuk (pilih kolom tanggal/periode).
 3. **(5)** Jadwal: Harian jam 02:00 (disarankan, di luar jam kerja).
 4. **(6) Buat & segarkan sekarang**.
 5. Setelah status **siap**, klik **Pakai di chart** agar semua chart dataset itu memakai ekstrak.

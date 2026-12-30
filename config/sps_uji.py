@@ -1514,6 +1514,89 @@ def jalankan_semua() -> None:
             raise RuntimeError(f"jumlah baris {n}, seharusnya 3")
         return "3 baris benar"
 
+    @uji("Engine", "Ekstrak inkremental: baris susulan bernilai sama ikut masuk (uji emas S01, 150 dari 150)")
+    def _():
+        import types
+
+        import sqlalchemy as sa
+
+        mesin = sa.create_engine("sqlite://", poolclass=sa.pool.StaticPool)
+
+        class Kolom:
+            is_active, expression = True, None
+
+            def __init__(self, nama):
+                self.column_name = nama
+
+        class Database:
+            def get_dialect(self):
+                return mesin.dialect
+
+        def isi(s, awal, akhir, tanggal):
+            for i in range(awal, akhir):
+                s.execute(sa.text("insert into trx values (:i, :t)"), {"i": i, "t": tanggal})
+        asal = types.SimpleNamespace(columns=[Kolom("id"), Kolom("tgl")], sql=None, table_name="trx", schema=None,
+                                     database=Database())
+        with mesin.connect() as s:
+            s.execute(sa.text("create table trx (id int, tgl text)"))
+            isi(s, 1, 61, "2026-12-27"); isi(s, 61, 101, "2026-12-28")
+            hasil = {b.id: b.tgl for b in s.execute(sa.text(ekstrak._query_sumber(asal)))}
+            terakhir = max(hasil.values())
+            isi(s, 101, 141, "2026-12-28"); isi(s, 141, 151, "2026-12-29")          # 40 baris susulan bertanggal sama
+            for b in s.execute(sa.text(ekstrak._query_sumber(asal, "tgl", terakhir))):
+                hasil[b.id] = b.tgl
+            sumber = s.execute(sa.text("select count(*) from trx")).scalar()
+        if len(hasil) != sumber:
+            raise RuntimeError(f"ekstrak {len(hasil)} dari {sumber} baris")
+        return "150 dari 150"
+
+    @uji("Engine", "Ekstrak inkremental: rentang diganti sekaligus, tidak ganda, jumlah beda = tabel utuh")
+    def _():
+        from datetime import datetime as _dt
+        import pandas as pd
+        k, nm = K.klien(), K.nama_db()
+        tabel = f"uji_rentang_{secrets.token_hex(3)}"
+        hitung = lambda: int(k.kueri_df(f"SELECT count() AS n FROM {nm}.{tabel}")["n"].iloc[0])
+
+        def sumber(v55=1):
+            tgl = ["2026-12-27"] * 60 + ["2026-12-28"] * 90 + ["2026-12-29"] * 10
+            return pd.DataFrame({"id": range(1, 161), "tgl": pd.to_datetime(tgl), "v": [v55 if i == 55 else 1 for i in range(1, 161)]})
+        try:
+            awal = sumber().iloc[:100]
+            T.isi_penuh(k, nm, tabel, iter([awal]), [])
+            tipe = T.tipe_tabel(k, nm, tabel)
+            mulai = ekstrak.mulai_rentang(_dt(2026, 12, 28), 3)
+            if mulai != _dt(2026, 12, 25):
+                raise RuntimeError(f"mundur 3 hari: {mulai}")
+            for _ in range(5):                              # dijalankan berulang: tidak boleh ganda
+                masuk = T.ganti_rentang(k, nm, tabel, "tgl", mulai, iter([sumber(v55=9)]), tipe, 160)
+            if masuk != 160 or hitung() != 160:
+                raise RuntimeError(f"masuk {masuk}, tabel {hitung()} (seharusnya 160)")
+            if int(k.kueri_df(f"SELECT v FROM {nm}.{tabel} WHERE id = 55")["v"].iloc[0]) != 9:
+                raise RuntimeError("baris yang berubah di sumber tidak ikut berubah")
+            try:
+                T.ganti_rentang(k, nm, tabel, "tgl", mulai, iter([sumber()]), tipe, 999)
+                raise RuntimeError("jumlah beda diterima")
+            except T.JumlahBeda:
+                pass
+            if hitung() != 160 or T.ada(k, nm, tabel + "__rentang"):
+                raise RuntimeError("tabel berubah atau tabel sementara tertinggal setelah gagal")
+            for v, benar in ((_dt(2026, 12, 28, 13, 5), "toDateTime64('2026-12-28 13:05:00.000000', 6)"),
+                             ("2026-12-28", "'2026-12-28'"), (7, "7")):
+                tp = "Nullable(DateTime64(3))" if isinstance(v, _dt) else ("Nullable(Int64)" if v == 7 else "Nullable(String)")
+                if T.literal_ch(tp, v) != benar:
+                    raise RuntimeError(f"literal {tp}: {T.literal_ch(tp, v)}")
+            if T.literal_ch("Nullable(String)", "a'b\\c") != "'a\\'b\\\\c'":
+                raise RuntimeError("tanda kutip pada literal teks tidak diloloskan")
+            if str(ekstrak._batas(_dt(2026, 12, 25), "postgresql")) != "TIMESTAMP '2026-12-25 00:00:00'" \
+                    or "DATETIME2" not in str(ekstrak._batas(_dt(2026, 12, 25), "mssql+pyodbc")):
+                raise RuntimeError("literal tanggal sumber")
+            if ekstrak.mulai_rentang("2026-12-28", 3) != "2026-12-25" or ekstrak.mulai_rentang(41, 3) != 41:
+                raise RuntimeError("mulai_rentang teks/angka")
+        finally:
+            T.hapus(k, nm, tabel)
+        return "160 baris, 5 kali jalan, 1 baris berubah ikut, gagal = utuh"
+
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():
         e = ekstrak.daftar()

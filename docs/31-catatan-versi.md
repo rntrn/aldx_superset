@@ -10,6 +10,27 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.74 · Ekstrak inkremental tidak lagi melewatkan baris
+
+**Diperbaiki**
+- Ekstrak inkremental dengan kolom yang nilainya bisa sama (tanggal, bulan, periode) tidak lagi kehilangan baris susulan.
+  Sebelumnya hanya baris dengan nilai lebih besar dari nilai terakhir yang diambil, sehingga baris yang masuk belakangan
+  dengan tanggal yang sama tidak pernah terambil dan tidak ada tanda masalah.
+- Kini beberapa hari terakhir diambil ulang dan **menggantikan** barisnya di ekstrak. Data susulan dan koreksi ikut masuk.
+  Jumlah baris rentang dicocokkan dengan sumber; bila beda, ekstrak tidak diubah dan statusnya gagal.
+- Tiap Minggu jumlah seluruh baris dicocokkan dengan sumber; bila beda, ekstrak diambil penuh.
+- Ekstrak inkremental dengan kolom tanggal pada sumber PostgreSQL gagal menulis batas tanggalnya ("No literal value renderer"). Kini batas tanggal ditulis sesuai sintaks tiap database.
+
+**Baru**
+- Kolom **Ambil ulang mundur (hari)** pada ekstrak inkremental, bawaan 3 hari.
+- Uji emas `tests/emas/uji_s01_inkremental.py` (cetak biru W01).
+
+**Perlu dilakukan setelah memperbarui**
+- Ekstrak inkremental yang sudah ada tetap dipakai. Untuk memastikan tidak ada baris yang pernah terlewat, tekan **Penuh**
+  sekali pada tiap ekstrak inkremental.
+
+---
+
 ## 2026.12.19.73 · Uji sambungan ALDs
 
 **Diperbaiki**

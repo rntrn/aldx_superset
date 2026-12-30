@@ -12,6 +12,10 @@ Keamanan (sama seperti dataset sumber):
     - role yang boleh memakai sumber juga boleh memakai ekstrak
     - sumber dibaca utuh oleh sistem; pembatasan per pegawai terjadi saat query ekstrak
 
+Inkremental = "ambil ulang mundur": baris dengan kolom >= (nilai terakhir - jendela) diambil lagi dan MENGGANTI baris
+rentang itu di ekstrak, jadi data susulan dan koreksi ikut masuk. Setiap Minggu jumlah seluruh baris dicocokkan
+dengan sumber; bila beda, malam itu diambil penuh.
+
 Tabel metadata: sps_ekstrak (daftar ekstrak) & sps_ekstrak_log (riwayat penyegaran).
 """
 
@@ -25,12 +29,13 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table, Text, column, delete, insert,
-                        literal, select, text, update)
+                        literal, literal_column, select, text, update)
 
 from sps_engine import klien as K, tabel as T
 
 log = logging.getLogger(__name__)
 
+JENDELA_BAWAAN = 3                      # hari mundur untuk ekstrak inkremental
 POTONGAN = 50_000                       # baris per potongan baca/tulis
 NAMA_DB_ENGINE = "ALDx Engine (ClickHouse)"
 NAMA_DB_ENGINE_LAMA = ("SPS Engine (ClickHouse)",)          # nama sebelum ganti nama ke ALDx (dipindah otomatis)
@@ -59,7 +64,7 @@ EKSTRAK = Table(
     Column("status", String(20)), Column("pesan", Text), Column("mulai", DateTime), Column("selesai", DateTime),
     Column("durasi_detik", Integer), Column("baris_terakhir", Integer), Column("baris_total", Integer),
     Column("ukuran_byte", Integer), Column("chart_dipindah", Text), Column("dibuat", DateTime),
-    Column("oleh", String(64)))
+    Column("oleh", String(64)), Column("jendela_hari", Integer, default=JENDELA_BAWAAN))
 LOG = Table(
     "sps_ekstrak_log", _meta,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -72,9 +77,19 @@ class GalatEkstrak(ValueError):
 
 
 # --- Basis data metadata ------------------------------------------------------------------
+_siap = False
+
+
 def _engine_meta():
+    global _siap
     from superset import db
-    _meta.create_all(bind=db.engine, checkfirst=True)
+    if not _siap:
+        from sqlalchemy import inspect
+        _meta.create_all(bind=db.engine, checkfirst=True)
+        if "jendela_hari" not in {c["name"] for c in inspect(db.engine).get_columns("sps_ekstrak")}:   # instalasi lama
+            with db.engine.begin() as c:
+                c.execute(text(f"ALTER TABLE sps_ekstrak ADD COLUMN jendela_hari INTEGER DEFAULT {JENDELA_BAWAAN}"))
+        _siap = True
     return db.engine
 
 
@@ -179,6 +194,21 @@ def periksa_sumber(t) -> None:
         raise GalatEkstrak("Dataset belum punya kolom; buka dan sinkronkan kolomnya dulu.")
 
 
+def _batas(nilai, dialek: str):
+    """Nilai batas bawah sebagai literal SQL. SQLAlchemy 1.4 tidak bisa menulis literal tanggal untuk semua dialek,
+    jadi tanggal ditulis sendiri menurut sintaks tiap database."""
+    from datetime import date
+    if isinstance(nilai, (datetime, date)):
+        w = nilai if isinstance(nilai, datetime) else datetime(nilai.year, nilai.month, nilai.day)
+        teks = w.strftime("%Y-%m-%d %H:%M:%S")
+        if dialek.startswith("mssql"):
+            return literal_column(f"CAST('{teks}' AS DATETIME2)")
+        if "clickhouse" in dialek:
+            return literal_column(f"toDateTime('{teks}')")
+        return literal_column(f"TIMESTAMP '{teks}'")             # standar SQL: PostgreSQL, Oracle, MySQL, dll.
+    return literal(nilai)
+
+
 def _query_sumber(t, kolom_inkremental: str | None = None, nilai: Any = None):
     """SELECT seluruh kolom sumber (tanpa RLS: ekstrak dibaca utuh oleh sistem)."""
     from sqlalchemy import table
@@ -189,8 +219,33 @@ def _query_sumber(t, kolom_inkremental: str | None = None, nilai: Any = None):
         dari = table(t.table_name, *[column(k) for k in kolom], schema=t.schema or None).alias("sumber")
     q = select(*[dari.c[k] for k in kolom])
     if kolom_inkremental and nilai is not None:
-        q = q.where(dari.c[kolom_inkremental] > literal(nilai))
+        # >= : baris bernilai sama ikut diambil ulang
+        q = q.where(dari.c[kolom_inkremental] >= _batas(nilai, t.database.get_dialect().name))
     return str(q.compile(dialect=t.database.get_dialect(), compile_kwargs={"literal_binds": True}))
+
+
+def mulai_rentang(nilai, jendela_hari: int):
+    """Batas bawah pengambilan ulang: nilai terakhir dimundurkan `jendela_hari` hari bila berupa tanggal.
+    Angka dan teks biasa tidak dimundurkan (batasnya nilai terakhir itu sendiri, dengan >=)."""
+    from datetime import date
+    mundur = timedelta(days=max(0, int(jendela_hari or 0)))
+    if isinstance(nilai, datetime):
+        return nilai - mundur
+    if isinstance(nilai, date):
+        return nilai - mundur
+    if isinstance(nilai, str) and re.match(r"^\d{4}-\d{2}-\d{2}", nilai):
+        try:
+            d = datetime.fromisoformat(nilai) - mundur
+        except ValueError:
+            return nilai
+        return d.date().isoformat() if len(nilai) == 10 else d.isoformat(sep=nilai[10:11] or " ")
+    return nilai
+
+
+def _hitung_sumber(t, sql: str) -> int:
+    with t.database.get_sqla_engine(catalog=t.catalog, schema=t.schema) as eng:
+        with eng.connect() as conn:
+            return int(conn.execute(text(f"SELECT count(*) FROM ({sql}) AS hitung")).scalar() or 0)
 
 
 def _potongan(t, sql: str):
@@ -288,7 +343,8 @@ def _kolom_rls(t) -> list[str]:
 
 
 # --- Operasi -------------------------------------------------------------------------------------
-def buat(dataset_asal_id: int, nama: str, mode: str, kolom_inkremental: str | None, jadwal: dict, oleh: str) -> dict:
+def buat(dataset_asal_id: int, nama: str, mode: str, kolom_inkremental: str | None, jadwal: dict, oleh: str,
+         jendela_hari: int | None = None) -> dict:
     asal = _dataset(dataset_asal_id)
     periksa_sumber(asal)
     if mode not in ("penuh", "inkremental"):
@@ -308,9 +364,21 @@ def buat(dataset_asal_id: int, nama: str, mode: str, kolom_inkremental: str | No
         hasil = c.execute(insert(EKSTRAK).values(
             nama=nama, dataset_asal_id=asal.id, tabel=tabel, mode=mode, kolom_inkremental=kolom_inkremental,
             jadwal=json.dumps(j), berikutnya=datetime.now(), status="baru", dibuat=datetime.now(), oleh=oleh,
-            chart_dipindah="[]"))
+            chart_dipindah="[]", jendela_hari=_jendela(jendela_hari)))
         baru = hasil.inserted_primary_key[0]
     return ambil(baru)                          # dibaca setelah transaksi selesai (commit)
+
+
+def _jendela(v) -> int:
+    try:
+        return max(0, min(365, int(JENDELA_BAWAAN if v is None or v == "" else v)))
+    except (TypeError, ValueError):
+        raise GalatEkstrak("Ambil ulang mundur harus berupa jumlah hari (0 sampai 365).") from None
+
+
+def ubah_jendela(ekstrak_id: int, hari) -> dict:
+    _ubah(ekstrak_id, jendela_hari=_jendela(hari))
+    return ambil(ekstrak_id)
 
 
 def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> dict:
@@ -331,7 +399,14 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
         kolom_ink = next((c for c in asal.columns if c.column_name == e["kolom_inkremental"]), None)
         if isinstance(nilai_lama, str) and kolom_ink is not None and kolom_ink.is_temporal:
             nilai_lama = datetime.fromisoformat(nilai_lama)      # dibandingkan sebagai tanggal di sumber
-        sql = _query_sumber(asal, e["kolom_inkremental"] if tambah else None, nilai_lama)
+        if tambah and datetime.now().weekday() == 6:             # Minggu: cocokkan jumlah seluruh baris
+            sumber_total = _hitung_sumber(asal, _query_sumber(asal))
+            if sumber_total != T.statistik(k, db_engine, e["tabel"])["baris"]:
+                log.warning("ALDx ekstrak %s: jumlah beda dengan sumber (%s), diambil penuh", e["nama"], sumber_total)
+                tambah, nilai_lama = False, None
+        mulai_baca = mulai_rentang(nilai_lama, e.get("jendela_hari") if e.get("jendela_hari") is not None
+                                   else JENDELA_BAWAAN) if tambah else None
+        sql = _query_sumber(asal, e["kolom_inkremental"] if tambah else None, mulai_baca)
         from sps_server import batas, penyimpanan          # batas data: Pusat Kendali › Batas data
         atur = penyimpanan.nilai_semua()
         batas.periksa_kuota_engine(atur)
@@ -351,7 +426,13 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
 
         if tambah:
             tipe = T.tipe_tabel(k, db_engine, e["tabel"])
-            baris = T.isi_tambah(k, db_engine, e["tabel"], lacak(_potongan(asal, sql)), tipe)
+            nama_kolom = e["kolom_inkremental"]
+            try:
+                baris = T.ganti_rentang(k, db_engine, e["tabel"], nama_kolom, mulai_baca, lacak(_potongan(asal, sql)),
+                                        tipe, _hitung_sumber(asal, sql))
+            except T.JumlahBeda:       # baris sumber berubah di tengah jalan: ulangi sekali
+                baris = T.ganti_rentang(k, db_engine, e["tabel"], nama_kolom, mulai_baca,
+                                        lacak(_potongan(asal, sql)), tipe, _hitung_sumber(asal, sql))
         else:
             baris, tipe = T.isi_penuh(k, db_engine, e["tabel"], lacak(_potongan(asal, sql)), _kolom_rls(asal))
         ds = _daftarkan_dataset(e, asal, tipe)
@@ -361,7 +442,7 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
               baris_terakhir=baris, baris_total=st["baris"], ukuran_byte=st["ukuran_byte"], dataset_id=ds.id,
               nilai_terakhir=json.dumps(maks["nilai"], default=str),
               berikutnya=berikutnya(e["jadwal"], selesai))
-        _catat(ekstrak_id, mulai, "siap", baris, pemicu, f"{'Tambahan' if tambah else 'Penuh'}: {baris} baris")
+        _catat(ekstrak_id, mulai, "siap", baris, pemicu, f"{f'Rentang sejak {mulai_baca}' if tambah else 'Penuh'}: {baris} baris")
         log.info("ALDx ekstrak %s: %s baris (%s)", e["nama"], baris, "tambahan" if tambah else "penuh")
     except Exception as exc:  # noqa: BLE001 - simpan galat agar terlihat di Pusat Kendali
         from superset import db
