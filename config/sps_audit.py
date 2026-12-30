@@ -12,7 +12,13 @@ Dicatat otomatis:
 Perubahan pengaturan Pusat Kendali tetap di sps_server_riwayat; tab Riwayat menampilkan keduanya.
 
 Tabel sps_audit (database metadata): waktu, oleh, alamat (IP), kelompok, aksi, objek, rincian (JSON).
-Pencatatan TIDAK PERNAH menggagalkan permintaan: galat hanya ditulis ke log.
+Pencatatan TIDAK PERNAH menggagalkan permintaan: galat ditulis ke log dan ke berkas gagal.log (terbaca di Kesiapan produksi).
+
+Rantai HMAC (S17): setiap baris menyimpan `rantai` = HMAC(kunci, rantai baris sebelumnya + isi baris + id). Baris yang diubah
+atau dihapus memutus rantai dan ditemukan oleh `periksa()`. Kunci berasal dari SECRET_KEY, jadi pemegang database saja
+tidak bisa menulis ulang rantai. Baris TERAKHIR yang dihapus hanya terlihat lewat salinan di luar database: tiap hari
+`salin_kepala()` menambahkan {id, rantai, jumlah} ke server/audit-salinan/kepala.jsonl (ikut ke -Salin cadangan).
+Pembersihan menurut masa simpan menyimpan jangkar (rantai baris terakhir yang dibuang) agar rantai tetap terverifikasi.
 
 Pakai dari kode lain:
     import sps_audit
@@ -22,13 +28,16 @@ Pakai dari kode lain:
 from __future__ import annotations
 
 import csv
+import hashlib
+import hmac
 import io
 import json
 import logging
+import os
 import re
 from datetime import datetime, timedelta
 
-from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, Text, delete, insert, select
+from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, Text, delete, func, insert, select, update
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +46,10 @@ AUDIT = Table("sps_audit", _meta,
               Column("id", Integer, primary_key=True, autoincrement=True),
               Column("waktu", DateTime, index=True), Column("oleh", String(128)), Column("alamat", String(64)),
               Column("kelompok", String(20), index=True), Column("aksi", String(80)),
-              Column("objek", String(250)), Column("rincian", Text))
+              Column("objek", String(250)), Column("rincian", Text), Column("rantai", String(64)))
+JANGKAR = Table("sps_audit_jangkar", _meta, Column("kunci", Integer, primary_key=True),
+                Column("id_terakhir", Integer), Column("rantai", String(64)))
+KUNCI_KUNCI = 7340117          # kunci advisory lock PostgreSQL: satu penulis rantai pada satu waktu
 
 KELOMPOK = {"buka": "Buka dashboard/chart", "login": "Login", "data": "Unduh data", "objek": "Ekspor/impor objek", "keamanan": "Pengguna & hak akses",
             "koneksi": "Koneksi data", "berkas": "Berkas .ald/.aldx", "ulasan": "Moderasi ulasan",
@@ -74,8 +86,54 @@ def _engine():
     return penyimpanan.engine()
 
 
+_migrasi_selesai = False
+
+
 def pastikan_tabel() -> None:
-    _meta.create_all(bind=_engine(), checkfirst=True)
+    global _migrasi_selesai
+    mesin = _engine()
+    _meta.create_all(bind=mesin, checkfirst=True)
+    if not _migrasi_selesai:
+        from sqlalchemy import inspect, text
+        if "rantai" not in {c["name"] for c in inspect(mesin).get_columns("sps_audit")}:      # instalasi lama
+            with mesin.begin() as c:
+                c.execute(text("ALTER TABLE sps_audit ADD COLUMN rantai VARCHAR(64)"))
+        _migrasi_selesai = True
+
+
+# --- Rantai HMAC --------------------------------------------------------------------------------------
+def _rahasia() -> bytes:
+    kunci = os.environ.get("SUPERSET_SECRET_KEY", "")
+    try:
+        from flask import current_app
+        kunci = str(current_app.config.get("SECRET_KEY") or kunci)
+    except RuntimeError:
+        pass
+    return hashlib.sha256(b"sps-audit-rantai:" + kunci.encode()).digest()
+
+
+def _isi(nomor: int, b: dict) -> str:
+    waktu = b["waktu"].isoformat(timespec="microseconds") if hasattr(b["waktu"], "isoformat") else str(b["waktu"])
+    return json.dumps([nomor, waktu, b["oleh"] or "", b["alamat"] or "", b["kelompok"] or "", b["aksi"] or "",
+                       b["objek"] or "", b["rincian"] or ""], ensure_ascii=False, separators=(",", ":"))
+
+
+def hitung_rantai(sebelum: str, nomor: int, baris: dict, rahasia: bytes | None = None) -> str:
+    return hmac.new(rahasia or _rahasia(), f"{sebelum}|{_isi(nomor, baris)}".encode(), hashlib.sha256).hexdigest()
+
+
+def _salin_dir() -> str:
+    return os.environ.get("SPS_AUDIT_SALINAN") or "/app/server/audit-salinan"
+
+
+def _tulis_gagal(kelompok: str, aksi: str, galat) -> None:
+    """Pencatatan gagal: jejaknya disimpan di berkas agar Kesiapan produksi bisa memperingatkan Admin."""
+    try:
+        os.makedirs(_salin_dir(), exist_ok=True)
+        with open(os.path.join(_salin_dir(), "gagal.log"), "a", encoding="utf-8") as f:
+            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}\t{kelompok}/{aksi}\t{str(galat)[:160]}\n")
+    except OSError:
+        pass
 
 
 def _alamat() -> str:
@@ -103,7 +161,14 @@ def catat(kelompok: str, aksi: str, objek: str = "", rincian: dict | None = None
     for percobaan in (1, 2):
         try:
             with _engine().begin() as c:
-                c.execute(insert(AUDIT).values(**baris))
+                if c.dialect.name == "postgresql":
+                    from sqlalchemy import text
+                    c.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": KUNCI_KUNCI})
+                sebelum = c.execute(select(AUDIT.c.rantai).where(AUDIT.c.rantai.isnot(None))
+                                    .order_by(AUDIT.c.id.desc()).limit(1)).scalar() or ""
+                nomor = c.execute(insert(AUDIT).values(**baris)).inserted_primary_key[0]
+                c.execute(update(AUDIT).where(AUDIT.c.id == nomor).values(rantai=hitung_rantai(sebelum, nomor, baris)))
+            _salin_bila_perlu()
             return
         except Exception as exc:  # noqa: BLE001
             if percobaan == 1:
@@ -113,6 +178,7 @@ def catat(kelompok: str, aksi: str, objek: str = "", rincian: dict | None = None
                 except Exception:  # noqa: BLE001
                     pass
             log.warning("ALDx audit: gagal mencatat %s/%s (%s)", kelompok, aksi, exc)
+            _tulis_gagal(kelompok, aksi, exc)
             return
 
 
@@ -141,9 +207,112 @@ def ke_csv(baris: list[dict]) -> str:
 
 
 def bersihkan(hari: int) -> int:
-    """Hapus baris lebih tua dari `hari` hari. Kembalikan jumlah baris terhapus."""
+    """Hapus baris lebih tua dari `hari` hari. Kembalikan jumlah baris terhapus. Rantai baris terakhir yang dibuang
+    disimpan sebagai jangkar agar sisa rantai tetap bisa diperiksa."""
+    batas = datetime.now() - timedelta(days=hari)
     with _engine().begin() as c:
-        return c.execute(delete(AUDIT).where(AUDIT.c.waktu < datetime.now() - timedelta(days=hari))).rowcount
+        terakhir = c.execute(select(AUDIT.c.id, AUDIT.c.rantai).where(AUDIT.c.waktu < batas)
+                             .order_by(AUDIT.c.id.desc()).limit(1)).first()
+        if terakhir is None:
+            return 0
+        # semua baris sampai id terakhir yang tua, agar rantai tetap berurutan tanpa lubang di tengah
+        n = c.execute(delete(AUDIT).where(AUDIT.c.id <= terakhir.id)).rowcount
+        if terakhir.rantai:
+            c.execute(delete(JANGKAR).where(JANGKAR.c.kunci == 1))
+            c.execute(insert(JANGKAR).values(kunci=1, id_terakhir=terakhir.id, rantai=terakhir.rantai))
+        return n
+
+
+def periksa(koneksi=None) -> dict:
+    """Periksa seluruh rantai. {ok, diperiksa, belum_berantai, rusak: [{id, alasan}], salinan: True|False|None, pesan}.
+    Mendeteksi baris yang diubah, baris di tengah yang dihapus/disisipkan, dan (lewat salinan harian) baris akhir yang dihapus."""
+    rahasia = _rahasia()
+    rusak, diperiksa, belum, sebelum = [], 0, 0, None
+    from contextlib import nullcontext
+    with (nullcontext(koneksi) if koneksi is not None else _engine().connect()) as c:
+        jangkar = c.execute(select(JANGKAR).where(JANGKAR.c.kunci == 1)).mappings().first()
+        for r in c.execute(select(AUDIT).order_by(AUDIT.c.id)).mappings():
+            if r["rantai"] is None and sebelum is None:
+                belum += 1                                  # baris lama sebelum rantai dipasang
+                continue
+            if sebelum is None:
+                sebelum = jangkar["rantai"] if jangkar and jangkar["id_terakhir"] < r["id"] else ""
+            diperiksa += 1
+            if r["rantai"] is None:
+                rusak.append({"id": r["id"], "alasan": "tanpa rantai (disisipkan)"})
+            elif r["rantai"] != hitung_rantai(sebelum, r["id"], r, rahasia):
+                rusak.append({"id": r["id"], "alasan": "isi diubah atau baris sebelumnya dihapus"})
+            if len(rusak) >= 50:
+                break
+            sebelum = r["rantai"] or sebelum
+        salinan = None if rusak else _cocok_salinan(c)
+    ok = not rusak and salinan is not False
+    if ok:
+        pesan = "Rantai utuh."
+    elif not rusak:
+        pesan = "Baris terakhir yang pernah disalin tidak ada lagi di tabel: ada baris akhir yang dihapus."
+    else:
+        pesan = f"{len(rusak)} baris rusak; yang pertama id {rusak[0]['id']} ({rusak[0]['alasan']})."
+    return {"ok": ok, "diperiksa": diperiksa, "belum_berantai": belum, "rusak": rusak, "salinan": salinan, "pesan": pesan}
+
+
+def _cocok_salinan(c) -> bool | None:
+    """Setiap kepala yang pernah disalin harus masih ada di tabel dengan rantai yang sama (kecuali sudah dibersihkan)."""
+    berkas = os.path.join(_salin_dir(), "kepala.jsonl")
+    try:
+        baris = [json.loads(x) for x in open(berkas, encoding="utf-8") if x.strip()]
+    except (OSError, ValueError):
+        return None
+    if not baris:
+        return None
+    jangkar = c.execute(select(JANGKAR.c.id_terakhir).where(JANGKAR.c.kunci == 1)).scalar() or 0
+    for k in baris[-30:]:
+        if k["id"] <= jangkar:
+            continue                                         # sudah dibersihkan menurut masa simpan
+        if c.execute(select(AUDIT.c.rantai).where(AUDIT.c.id == k["id"])).scalar() != k["rantai"]:
+            return False
+    return True
+
+
+_salin_terakhir = 0.0
+
+
+def salin_kepala() -> bool:
+    """Tambahkan kepala rantai (id terakhir, rantai, jumlah) ke berkas di luar database."""
+    with _engine().connect() as c:
+        k = c.execute(select(AUDIT.c.id, AUDIT.c.rantai).where(AUDIT.c.rantai.isnot(None)).order_by(AUDIT.c.id.desc()).limit(1)).first()
+        n = c.execute(select(func.count()).select_from(AUDIT)).scalar()
+    if k is None:
+        return False
+    os.makedirs(_salin_dir(), exist_ok=True)
+    with open(os.path.join(_salin_dir(), "kepala.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"waktu": f"{datetime.now():%Y-%m-%d %H:%M:%S}", "id": k.id, "rantai": k.rantai, "jumlah": n}) + "\n")
+    return True
+
+
+def _salin_bila_perlu() -> None:
+    """Dipanggil tiap pencatatan: salin kepala bila berkas salinan lebih tua dari sehari (dicek paling sering tiap 10 menit)."""
+    global _salin_terakhir
+    sekarang = datetime.now().timestamp()
+    if sekarang - _salin_terakhir < 600:
+        return
+    _salin_terakhir = sekarang
+    try:
+        berkas = os.path.join(_salin_dir(), "kepala.jsonl")
+        if not os.path.exists(berkas) or sekarang - os.path.getmtime(berkas) > 86400:
+            salin_kepala()
+    except Exception as exc:  # noqa: BLE001 - salinan tidak boleh menggagalkan pencatatan
+        log.warning("ALDx audit: salinan kepala rantai gagal (%s)", exc)
+        _tulis_gagal("audit", "salinan kepala", exc)
+
+
+def gagal_terakhir(jam: int = 24) -> int:
+    """Jumlah kegagalan mencatat dalam `jam` jam terakhir (dari gagal.log)."""
+    try:
+        batas = f"{datetime.now() - timedelta(hours=jam):%Y-%m-%d %H:%M:%S}"
+        return sum(1 for x in open(os.path.join(_salin_dir(), "gagal.log"), encoding="utf-8") if x[:19] >= batas)
+    except OSError:
+        return 0
 
 
 # --- Pencatatan otomatis dari permintaan HTTP ----------------------------------------------------

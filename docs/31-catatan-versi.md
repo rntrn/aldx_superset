@@ -10,6 +10,20 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.81 · Tahap 2: jejak audit berantai, penguncian login yang adil
+
+**Keamanan**
+- **Jejak audit berantai HMAC** (S17): tiap baris `sps_audit` memuat HMAC yang mengikat baris sebelumnya; baris yang diubah,
+  disisipkan, atau dihapus ditemukan oleh pemeriksa (butir "Jejak audit utuh" di Kesiapan produksi). Tiap hari kepala rantai
+  disalin ke `server/audit-salinan/kepala.jsonl` (ikut ke `-Salin` cadangan) sehingga baris AKHIR yang dihapus pun ketahuan.
+  Pencatatan yang gagal tidak lagi hanya masuk log: dicatat di `gagal.log` dan memunculkan peringatan di Kesiapan produksi.
+- **Penguncian login per akun dan alamat** (S20): salah sandi dari satu alamat hanya mengunci akun untuk alamat itu; alamat yang
+  pernah berhasil masuk (60 hari) tidak ikut terkunci oleh serangan dari tempat lain; jawaban diperlambat 1, 2, lalu 4 detik
+  mulai salah ke-3; serangan dari banyak alamat dicatat dan muncul di Kesiapan produksi (butir "Tidak ada serangan sandi").
+
+**Perlu dilakukan setelah memperbarui**
+- Restart `sps_superset` (kolom `rantai` dan tabel baru dibuat otomatis). Baris audit lama tetap ada dan ditandai "belum berantai".
+
 ## 2026.12.19.80 · Tahap 1: antrean terpisah, TLS ke sumber data, privasi AI
 
 **Keamanan dan keandalan**

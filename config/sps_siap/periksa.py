@@ -77,6 +77,39 @@ def cadangan() -> dict:
                   "Jalankan scripts\\cadangkan.ps1 dan jadwalkan; uji pulih berkala.")
 
 
+def jejak_audit() -> dict:
+    """Rantai HMAC jejak audit utuh dan pencatatan tidak gagal (S17)."""
+    import sps_audit
+    h = sps_audit.periksa()
+    gagal = sps_audit.gagal_terakhir(24)
+    ok = h["ok"] and gagal == 0
+    detail = h["pesan"] + (f" ({h['diperiksa']} baris diperiksa.)" if h["ok"] else "")
+    if gagal:
+        detail += f" {gagal} pencatatan audit gagal dalam 24 jam terakhir."
+    return _butir("S17", "Jejak audit utuh", ok, detail,
+                  "Jejak yang bisa diubah diam-diam tidak bisa dijadikan bukti.", "/pusat-kendali/?tab=riwayat",
+                  "Selidiki baris yang disebut; pulihkan dari cadangan bila perlu. Periksa juga database yang menolak penulisan.")
+
+
+def serangan_sandi() -> dict:
+    """Akun yang dikunci atau diserang dari banyak alamat dalam 24 jam terakhir (S20): Admin diberi tahu di sini."""
+    from datetime import timedelta
+    import sps_audit
+    from sqlalchemy import func, select
+    batas = datetime.now() - timedelta(hours=24)
+    with sps_audit._engine().connect() as c:
+        banyak = c.execute(select(func.count()).select_from(sps_audit.AUDIT).where(
+            (sps_audit.AUDIT.c.aksi == "Akun diserang dari banyak alamat") & (sps_audit.AUDIT.c.waktu >= batas))).scalar() or 0
+        kunci = c.execute(select(func.count()).select_from(sps_audit.AUDIT).where(
+            (sps_audit.AUDIT.c.aksi == "Akun dikunci") & (sps_audit.AUDIT.c.waktu >= batas))).scalar() or 0
+    ok = banyak == 0 and kunci < 5
+    return _butir("S20", "Tidak ada serangan sandi", ok,
+                  "Tidak ada kejadian mencurigakan dalam 24 jam." if ok else
+                  f"24 jam terakhir: {kunci} penguncian akun, {banyak} akun diserang dari banyak alamat.",
+                  "Salah sandi berulang dari banyak alamat biasanya tebakan otomatis.", "/pusat-kendali/?tab=riwayat",
+                  "Lihat Jejak audit (kelompok Login). Batasi alamat di firewall; nyalakan verifikasi dua langkah untuk Admin.")
+
+
 def rahasia() -> dict:
     kunci = os.environ.get("SUPERSET_SECRET_KEY", "")
     lemah = len(kunci) < 32 or kunci.upper().startswith(("GANTI", "CHANGE", "THISISAN", "SECRET"))
@@ -112,7 +145,7 @@ def pekerja() -> dict:
                   "Ekstrak terjadwal dan laporan tidak berjalan.", "/pusat-kendali/?tab=status", "Buka Status, nyalakan ulang layanan yang mati.")
 
 
-PEMERIKSA = (https, sandi_bawaan, sandi_sementara, aturan_baris, cadangan, rahasia, batas_login, ekstrak_sehat, pekerja)
+PEMERIKSA = (https, sandi_bawaan, sandi_sementara, aturan_baris, cadangan, jejak_audit, serangan_sandi, rahasia, batas_login, ekstrak_sehat, pekerja)
 
 
 def periksa() -> list[dict]:

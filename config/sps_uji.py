@@ -1734,6 +1734,109 @@ def jalankan_semua() -> None:
             T.hapus(k, nm, tabel + "__baru")
         return "terputus -> dicoba 10 menit lagi -> 3 kali = gagal; satu pekerja saja"
 
+    @uji("Keamanan", "Jejak audit berantai HMAC (S17): utuh, baris diubah/dihapus/baris akhir dihapus terdeteksi, jangkar pembersihan")
+    def _():
+        import tempfile
+
+        import sps_audit as AU
+        from sqlalchemy import text as _t
+        for i in range(3):
+            AU.catat("keamanan", "Uji rantai", f"uji-rantai-{i}", {"i": i}, "uji")
+        awal = AU.periksa()
+        if not awal["ok"] or awal["diperiksa"] < 3:
+            raise RuntimeError(f"rantai nyata tidak utuh: {awal}")
+        semula = os.environ.get("SPS_AUDIT_SALINAN")
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["SPS_AUDIT_SALINAN"] = tmp
+            try:
+                AU.salin_kepala()
+                if AU.periksa()["salinan"] is not True:
+                    raise RuntimeError("salinan kepala yang baru dibuat harus cocok")
+                with AU._engine().connect() as c:
+                    tr = c.begin()                                   # semua perusakan di bawah dibatalkan (rollback) di akhir
+                    try:
+                        c.execute(_t("SELECT pg_advisory_xact_lock(:k)"), {"k": AU.KUNCI_KUNCI})      # penulis lain menunggu
+                        ids = [r[0] for r in c.execute(_t("select id from sps_audit where rantai is not null order by id desc limit 4"))]
+                        kepala, tengah = ids[0], ids[2]
+                        c.execute(_t("update sps_audit set objek='dipalsukan' where id=:i"), {"i": tengah})
+                        h = AU.periksa(c)
+                        if h["ok"] or not h["rusak"] or h["rusak"][0]["id"] != tengah:
+                            raise RuntimeError(f"baris diubah tidak terdeteksi: {h}")
+                        tr.rollback(); tr = c.begin()
+                        c.execute(_t("SELECT pg_advisory_xact_lock(:k)"), {"k": AU.KUNCI_KUNCI})
+                        c.execute(_t("delete from sps_audit where id=:i"), {"i": tengah})
+                        h = AU.periksa(c)
+                        if h["ok"] or not h["rusak"]:
+                            raise RuntimeError(f"baris dihapus tidak terdeteksi: {h}")
+                        tr.rollback(); tr = c.begin()
+                        c.execute(_t("SELECT pg_advisory_xact_lock(:k)"), {"k": AU.KUNCI_KUNCI})
+                        c.execute(_t("delete from sps_audit where id > :i"), {"i": kepala - 1})
+                        h = AU.periksa(c)
+                        if h["ok"] or h["salinan"] is not False:
+                            raise RuntimeError(f"baris akhir dihapus harus lolos hanya lewat salinan: {h}")
+                    finally:
+                        tr.rollback()
+                if not AU.periksa()["ok"]:
+                    raise RuntimeError("rantai nyata rusak setelah uji (rollback gagal?)")
+            finally:
+                if semula is None:
+                    os.environ.pop("SPS_AUDIT_SALINAN", None)
+                else:
+                    os.environ["SPS_AUDIT_SALINAN"] = semula
+        if AU.hitung_rantai("", 1, {"waktu": "t", "oleh": "a", "alamat": "", "kelompok": "k", "aksi": "x", "objek": "", "rincian": None}) \
+                == AU.hitung_rantai("", 1, {"waktu": "t", "oleh": "b", "alamat": "", "kelompok": "k", "aksi": "x", "objek": "", "rincian": None}):
+            raise RuntimeError("hash tidak memuat pelaku")
+        return f"{awal['diperiksa']} baris berantai utuh; diubah, dihapus, dan akhir dihapus terdeteksi"
+
+    @uji("Keamanan", "Penguncian login per akun dan alamat (S20): alamat lain tidak terkunci, alamat dikenal lolos, perlambatan bertahap")
+    def _():
+        import sps_kunci as KU
+        maks, _menit = KU._aturan()
+        if maks <= 0:
+            return "dilewati: penguncian dimatikan di pengaturan"
+        nama = f"uji-kunci-{secrets.token_hex(3)}@contoh.id"
+        asli_alamat, asli_tunda = KU._alamat_ini, KU.TUNDA_MAKS_DETIK
+        sekarang = {"a": ""}
+        KU._alamat_ini = lambda: sekarang["a"]
+        KU.TUNDA_MAKS_DETIK = 0
+        try:
+            if [KU.tunda_detik(n) for n in (1, 2, 3, 4, 5, 9)] != [0.0] * 6:
+                raise RuntimeError("perlambatan salah saat batas 0")
+            KU.TUNDA_MAKS_DETIK = asli_tunda
+            if [KU.tunda_detik(n) for n in (1, 2, 3, 4, 5, 9)] != [0.0, 0.0, 1.0, 2.0, 4.0, 4.0]:
+                raise RuntimeError("perlambatan bertahap salah")
+            KU.TUNDA_MAKS_DETIK = 0
+            sekarang["a"] = "10.9.9.1"
+            KU.gagal(nama, "uji")
+            for _i in range(maks - 1):
+                KU.gagal(nama, "uji")
+            if KU.terkunci_sampai(nama, "10.9.9.1") is None:
+                raise RuntimeError("alamat penyerang harus terkunci")
+            if KU.terkunci_sampai(nama, "10.9.9.2") is not None:
+                raise RuntimeError("alamat lain tidak boleh ikut terkunci oleh serangan dari jauh (S20)")
+            sekarang["a"] = "10.9.9.3"
+            KU.berhasil(nama)                                   # komputer biasa pemilik akun
+            if not KU.dikenal(nama, "10.9.9.3") or KU.dikenal(nama, "10.9.9.1"):
+                raise RuntimeError("alamat dikenal salah")
+            for k in range(KU.KALI_DARI_BANYAK_ALAMAT * maks):  # serangan dari banyak alamat
+                sekarang["a"] = f"10.8.{k // (maks - 1)}.{k % (maks - 1)}"
+                KU.gagal(nama, "uji")
+            if KU.terkunci_sampai(nama, "10.7.7.7") is None:
+                raise RuntimeError("serangan dari banyak alamat harus mengunci alamat yang belum dikenal")
+            if KU.terkunci_sampai(nama, "10.9.9.3") is not None:
+                raise RuntimeError("pemilik akun dari komputer biasa tetap harus bisa masuk")
+            if not any(x["username"] == nama for x in KU.daftar_terkunci()):
+                raise RuntimeError("daftar terkunci tidak memuat akun")
+            KU.buka(nama, "uji")
+            if KU.terkunci_sampai(nama, "10.7.7.7") is not None or KU.terkunci_sampai(nama, "10.9.9.1") is not None:
+                raise RuntimeError("buka kunci tidak membersihkan")
+        finally:
+            KU._alamat_ini, KU.TUNDA_MAKS_DETIK = asli_alamat, asli_tunda
+            KU.buka(nama, "uji")
+            with KU._engine().begin() as c:
+                c.execute(KU.DIKENAL.delete().where(KU.DIKENAL.c.username == KU._kunci(nama)))
+        return "terkunci hanya dari alamat penyerang; alamat dikenal lolos; perlambatan 1/2/4 dtk"
+
     @uji("Keamanan", "Dua langkah (TOTP): vektor RFC 6238, jendela waktu, kode cadangan sekali pakai, rahasia terenkripsi, reset")
     def _():
         import sps_dua_langkah as DL

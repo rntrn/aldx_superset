@@ -163,6 +163,8 @@ if ($Salin) {
     try {
         New-Item -ItemType Directory -Force $Salin | Out-Null
         foreach ($b in $dibuat) { Copy-Item -Path $b -Destination $Salin -Recurse -Force }
+        # Kepala rantai jejak audit (S17): salinan di luar server membuktikan tidak ada baris akhir yang dihapus.
+        if (Test-Path "server\audit-salinan") { Copy-Item -Path "server\audit-salinan" -Destination $Salin -Recurse -Force }
         Write-Host "Disalin ke       : $Salin" -ForegroundColor Green
     } catch {
         Catat "salin" "GAGAL" "$Salin ($($_.Exception.Message))"
