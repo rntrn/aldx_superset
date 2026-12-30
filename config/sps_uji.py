@@ -2047,8 +2047,8 @@ def jalankan_semua() -> None:
                 raise RuntimeError("1000 tugas tidak utuh di antrean, atau bocor ke Redis cache")
         finally:
             ka.delete(kunci)
-        from superset import app as _app
-        if _app.config["CELERY_CONFIG"].broker_url != a.url(0):
+        from flask import current_app
+        if current_app.config["CELERY_CONFIG"].broker_url != a.url(0):
             raise RuntimeError("Celery tidak memakai Redis antrean")
         return "antrean noeviction + appendonly; cache allkeys-lru; Celery memakai antrean"
 
