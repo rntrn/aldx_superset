@@ -374,6 +374,7 @@ CANGKANG = [
     ('Peringatan data', 'Data alerts', 'データアラート'),
     ('Jejak data', 'Data lineage', 'データリネージ'),
     ('Kesehatan kueri', 'Query health', 'クエリの健全性'),
+    ('Kesiapan produksi', 'Production readiness', '本番稼働の準備状況'),
     ('Ekspor dashboard ini ke PowerPoint (chart pada tab yang tampil)', 'Export this dashboard to PowerPoint (charts on the visible tab)',
      'このダッシュボードを PowerPoint に書き出す（表示中のタブのチャート）'),
     ('Menyiapkan PowerPoint', 'Preparing PowerPoint', 'PowerPoint を準備中'),

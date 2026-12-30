@@ -1809,6 +1809,44 @@ def jalankan_semua() -> None:
                 db.session.commit()
         return f"dataset {ds.table_name}: ditolak tanpa alasan, lolos dengan alasan tercatat"
 
+    @uji("Keamanan", "Kesiapan produksi: butir diperiksa otomatis, kalimat ringkas, khusus Admin")
+    def _():
+        from concurrent.futures import ThreadPoolExecutor
+
+        from flask import current_app
+
+        import sps_siap
+        r = sps_siap.ringkas()
+        kode = {b["kode"] for b in r["butir"]}
+        if not {"O03", "S04", "S08", "O04", "S02"} <= kode or r["total"] != len(r["butir"]):
+            raise RuntimeError(f"butir kurang: {sorted(kode)}")
+        if any(not b["ok"] and not (b["akibat"] and b["tindakan"]) for b in r["butir"]):
+            raise RuntimeError("butir yang belum beres harus menyebut akibat dan tindakan")
+        if r["siap"] != (r["perlu"] == 0) or ("Siap" in r["kalimat"]) != r["siap"]:
+            raise RuntimeError(f"kalimat tidak sesuai: {r['kalimat']}")
+        app = current_app._get_current_object()
+        admin = next(u for u in sm.get_all_users() if u.is_active and any(x.name == "Admin" for x in u.roles))
+        biasa = next((u for u in sm.get_all_users() if u.is_active and {x.name for x in u.roles} == {"Pengguna"}), None)
+
+        def minta(uid, url):
+            def satu():
+                kl = app.test_client()
+                if uid:
+                    with kl.session_transaction(base_url="https://localhost") as s:
+                        s["_user_id"], s["_fresh"] = str(uid), True
+                return kl.get(url, base_url="https://localhost")
+            with ThreadPoolExecutor(1) as utas:
+                return utas.submit(satu).result()
+        if minta(admin.id, "/kesiapan/api/periksa").status_code != 200 or minta(admin.id, "/kesiapan/").status_code != 200:
+            raise RuntimeError("Admin tidak bisa membuka halaman")
+        if "attachment" not in minta(admin.id, "/kesiapan/api/laporan").headers.get("Content-Disposition", ""):
+            raise RuntimeError("laporan tidak bisa diunduh")
+        if minta(None, "/kesiapan/api/periksa").status_code != 401:
+            raise RuntimeError("terbuka tanpa login")
+        if biasa is not None and minta(biasa.id, "/kesiapan/api/periksa").status_code != 403:
+            raise RuntimeError("terbuka untuk non-Admin")
+        return r["kalimat"]
+
     @uji("Engine", "Daftar & jadwal ekstrak terbaca")
     def _():
         e = ekstrak.daftar()

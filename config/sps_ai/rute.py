@@ -51,6 +51,7 @@ POLA: tuple[tuple[str, str], ...] = (
     (r"/lihat-sebagai", "lihatsebagai"),
     (r"/rowlevelsecurity", "rls"),
     (r"/kesehatan-kueri", "kesehatan"),
+    (r"/kesiapan", "siap"),
     (r"/ulasan/moderasi", "moderasi"),
 )
 _POLA = tuple((re.compile(p), r) for p, r in POLA)

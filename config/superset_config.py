@@ -247,6 +247,8 @@ def _pasang_tambahan(app) -> None:
     sps_sso.daftarkan(app)                  # Masuk dengan SSO (OpenID Connect), tambahan di samping login password
     import sps_pptx
     sps_pptx.daftarkan(app)                 # Ekspor dashboard ke PowerPoint (.pptx)
+    import sps_siap
+    sps_siap.daftarkan(app)                 # /kesiapan/: Kesiapan produksi (L10), khusus Admin
     import sps_kesehatan
     sps_kesehatan.daftarkan(app)            # Kesehatan kueri: chart lambat, kueri gagal, saran (khusus Admin)
     sps_ulasan.daftarkan(app)

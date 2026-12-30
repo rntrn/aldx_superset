@@ -50,6 +50,7 @@
     "role": {peran: "panduan", contoh: ["Apa bedanya role Analis dan Viewer?", "Bagaimana cara memakai halaman ini?"]},
     "lihatsebagai": {peran: "panduan", contoh: ["Bagaimana memeriksa tampilan pengguna lain?", "Bagaimana cara memakai halaman ini?"]},
     "rls": {peran: "panduan", contoh: ["Bagaimana membatasi data per cabang?", "Bagaimana cara memakai halaman ini?"]},
+    "siap": {peran: "hw-engineer", contoh: ["Apa yang masih perlu dibereskan sebelum dipakai untuk data asli?", "Bagaimana cara memakai halaman ini?"]},
     "kesehatan": {peran: "hw-engineer", contoh: ["Kueri mana yang paling lambat?", "Server terasa lambat, apa yang perlu dicek?"]},
     "riwayat": {peran: "data-engineer", contoh: ["Jelaskan riwayat kueri di halaman ini", "Bagaimana cara memakai halaman ini?"]},
     "moderasi": {peran: "panduan", contoh: ["Bagaimana memoderasi ulasan?", "Bagaimana cara memakai halaman ini?"]},

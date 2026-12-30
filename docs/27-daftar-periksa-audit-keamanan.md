@@ -4,6 +4,10 @@ Untuk **pemeriksa keamanan independen** (bukan pembuat aplikasi) sebelum ALDx di
 Isi kolom *Hasil* dengan LULUS / GAGAL / CATATAN, lampirkan bukti (tangkapan layar, keluaran perintah).
 Semua perintah dijalankan di folder `D:\superset` server, PowerShell.
 
+> Sebagian butir daftar ini diperiksa otomatis oleh halaman **Kelola › Kesiapan produksi** (HTTPS, sandi bawaan dan
+> sementara, aturan baris untuk data per wilayah, cadangan, kunci rahasia, batas login, ekstrak, layanan latar).
+> Unduh laporannya dan lampirkan sebagai bukti; butir lain tetap diperiksa manual oleh pemeriksa.
+
 ## 1. Lingkup & persiapan
 
 | No | Periksa | Cara | Hasil |

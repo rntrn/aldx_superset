@@ -10,6 +10,17 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.79 · Halaman Kesiapan produksi
+
+**Baru**
+- **Kelola › Kesiapan produksi** (khusus Admin), halaman pertama di Kelola. Satu kalimat menjawab "bolehkah server ini
+  dipakai untuk data asli?", diikuti butir yang diperiksa otomatis dari keadaan server: HTTPS, akun bersandi bawaan,
+  sandi sementara yang belum diganti, dataset per wilayah tanpa aturan baris, cadangan, kunci rahasia, batas login,
+  ekstrak yang gagal atau macet, dan layanan latar. Tiap butir yang belum beres menyebut akibat dan tautan perbaikan.
+  Tombol **Unduh laporan** menyimpan hasil pemeriksaan.
+
+---
+
 ## 2026.12.19.78 · Peringatan sebelum mengirim dataset tanpa aturan baris
 
 **Keamanan**
