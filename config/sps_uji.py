@@ -1744,12 +1744,23 @@ def jalankan_semua() -> None:
         DL.nyala = lambda: True
         try:
             def sesi(u, ok=False):
-                k = app.test_client()
+                k = _Segar(app.test_client())
                 with k.session_transaction() as s:
                     s["_user_id"], s["_fresh"] = str(u.id), True
                     if ok:
                         s["sps_2fa_ok"] = u.id
                 return k
+            class _Segar:      # tiap permintaan di konteks aplikasi baru: g._login_user tidak terbawa antar pengguna
+                def __init__(self, k):
+                    self.k = k
+
+                def session_transaction(self):
+                    return self.k.session_transaction()
+
+                def get(self, *a, **kw):
+                    with app.app_context():
+                        return self.k.get(*a, **kw)
+
             def kerja():
               with app.app_context():
                 url = "https://localhost"
