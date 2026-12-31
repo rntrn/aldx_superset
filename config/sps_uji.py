@@ -28,14 +28,25 @@ from contextlib import contextmanager
 HASIL: list[tuple[str, str, bool, str]] = []
 
 
+def _bersihkan_sesi() -> None:
+    """Satu uji yang menelan galat SQL tidak boleh meracuni uji berikutnya (transaksi sesi tinggal 'aborted')."""
+    try:
+        from superset import db
+        db.session.rollback()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def uji(kelompok: str, nama: str):
     def dekor(fungsi):
+        _bersihkan_sesi()
         mulai = time.monotonic()
         try:
             ket = fungsi() or ""
             HASIL.append((kelompok, nama, True, f"{ket} ({time.monotonic() - mulai:.1f} dtk)".strip()))
         except Exception as exc:  # noqa: BLE001 - semua galat dilaporkan sebagai GAGAL
             HASIL.append((kelompok, nama, False, str(exc).splitlines()[0][:160] if str(exc) else repr(exc)))
+            _bersihkan_sesi()
             if os.environ.get("SPS_UJI_RINCI"):
                 traceback.print_exc()
         return fungsi
