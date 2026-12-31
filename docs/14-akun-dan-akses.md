@@ -238,3 +238,10 @@ sekali per sesi. Delapan kode cadangan sekali pakai ditampilkan satu kali saat m
 
 `CLUSTER_BIND=127.0.0.1` (bawaan) = port 5433/8124/6379 hanya bisa diakses dari server itu sendiri.
 Mode multi-node (`0.0.0.0`): buka firewall **hanya untuk IP node tambahan** ([11-pusat-kendali-server.md](11-pusat-kendali-server.md)).
+
+
+## Metrik dan dataset resmi
+
+Halaman **Metrik resmi** (`/metrik/`, menu Telusuri): Admin atau pemilik dataset menandai metrik/dataset sebagai resmi. Metrik resmi punya
+pemilik, versi, dan riwayat; mengubah rumus atau menghapusnya lewat jalan apa pun ditolak dan menjadi usulan berisi angka sebelum dan sesudah.
+Pemilik (atau Admin lain, bukan pengusul) menyetujui; persetujuan menaikkan versi. Dataset resmi bertanda *Resmi* di Katalog.

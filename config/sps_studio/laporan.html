@@ -1,0 +1,114 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Laporan paginasi · {{ app_name }}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style nonce="{{ csp_nonce() }}">
+:root{--tinta:#18181B;--garis:#D4D4D8;--aksen:#0F766E}
+body{font:14px system-ui,sans-serif;margin:0;background:#E4E4E7;color:var(--tinta)}
+.rak{background:#fff;border-bottom:1px solid var(--garis);padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;position:sticky;top:0;z-index:5}
+.rak label{display:flex;flex-direction:column;font-size:12px;font-weight:600;gap:3px}
+.rak select,.rak input,.rak button{font:inherit;padding:6px 8px;border:1px solid var(--garis);border-radius:6px;background:#fff}
+.rak button{background:var(--aksen);color:#fff;border-color:var(--aksen);cursor:pointer}
+.rak button.sekunder{background:#fff;color:var(--tinta);border-color:var(--garis)}
+#kolomPilih{max-height:90px;overflow:auto;border:1px solid var(--garis);border-radius:6px;padding:4px 8px;min-width:220px;background:#fff}
+#kolomPilih label{flex-direction:row;font-weight:400;gap:5px;align-items:center}
+#pesan{padding:8px 20px;min-height:1.3em}.g{color:#9B1C1C}
+.lembaran{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px}
+.hal{background:#fff;box-shadow:0 1px 6px #0003;padding:14mm 12mm;box-sizing:border-box;display:flex;flex-direction:column;break-after:page}
+.hal.tegak{width:210mm;height:297mm}.hal.lintang{width:297mm;height:210mm}
+.hal header{display:flex;justify-content:space-between;border-bottom:2px solid var(--aksen);padding-bottom:5px;margin-bottom:8px}
+.hal header b{font-size:16px}.hal header small{color:#52525B}
+.hal .sub{font-size:12px;font-weight:600;margin:0 0 4px}
+.hal table{border-collapse:collapse;width:100%;font-size:11px}
+.hal thead{display:table-header-group}
+.hal th{background:#F4F4F5;text-align:left;border-bottom:1px solid #A1A1AA;padding:4px 6px}
+.hal td{border-bottom:1px solid #E4E4E7;padding:3px 6px}
+.hal td.n,.hal th.n{text-align:right;font-variant-numeric:tabular-nums}
+.hal tr.jml td{font-weight:700;background:#F0FDFA;border-top:1px solid var(--aksen)}
+.hal footer{margin-top:auto;display:flex;justify-content:space-between;font-size:10px;color:#52525B;border-top:1px solid var(--garis);padding-top:4px}
+@media print{
+  body{background:#fff}.rak,#pesan{display:none}.lembaran{padding:0;gap:0;display:block}
+  .hal{box-shadow:none;margin:0}
+  @page{margin:0}
+  body.arah-tegak .hal{width:210mm;height:297mm}
+  body.arah-lintang .hal{width:297mm;height:210mm}
+}
+</style>
+<body class="arah-tegak">
+<div class="rak">
+  <label>Dataset<select id="dataset" aria-label="Dataset"></select></label>
+  <label>Kolom laporan (urutan = urutan kolom)<div id="kolomPilih" aria-label="Kolom"></div></label>
+  <label>Judul<input id="judul" placeholder="Laporan" maxlength="120"></label>
+  <label>Arah kertas<select id="arah"><option value="tegak">Tegak (A4)</option><option value="lintang">Mendatar (A4)</option></select></label>
+  <label>Baris per halaman<input id="per" type="number" min="5" max="80" placeholder="otomatis" style="width:90px"></label>
+  <label>Halaman baru per<select id="pecah"><option value="">(tidak dipecah)</option></select></label>
+  <button id="susun">Susun laporan</button>
+  <button id="cetak" class="sekunder" disabled>Cetak / simpan PDF</button>
+</div>
+<div id="pesan" role="status">Pilih dataset dan kolom, lalu tekan <b>Susun laporan</b>. Untuk PDF: Cetak, lalu pilih "Simpan sebagai PDF".</div>
+<div class="lembaran" id="lembaran"></div>
+<script nonce="{{ csp_nonce() }}">
+const $ = i => document.getElementById(i), csrf = "{{ csrf }}", pengguna = "{{ pengguna }}";
+let bidang = null, hasil = null;
+const api = async (u, m, b) => { const r = await fetch(u, {method: m || "GET", headers: {"Content-Type": "application/json", "X-CSRFToken": csrf}, body: b ? JSON.stringify(b) : undefined});
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ("Galat " + r.status)); return j; };
+const tulis = (t, g) => { $("pesan").textContent = t; $("pesan").className = g ? "g" : ""; };
+const fmt = v => v == null ? "" : (typeof v === "number" ? v.toLocaleString("id-ID", {maximumFractionDigits: 2}) : String(v));
+async function awal() {
+  const d = await api("/studio/api/awal"); const s = $("dataset");
+  d.dataset.forEach(x => s.append(new Option(x.nama || x.table_name || x.name || ("dataset " + x.id), x.id)));
+  const q = new URLSearchParams(location.search).get("dataset"); if (q) s.value = q;
+  await ganti();
+}
+async function ganti() {
+  tulis("Memuat kolom…");
+  bidang = await api("/studio/api/bidang/" + $("dataset").value);
+  const box = $("kolomPilih"); box.textContent = "";
+  [...bidang.dimensi, ...bidang.ukuran].forEach((k, i) => {
+    const l = document.createElement("label"), c = document.createElement("input");
+    c.type = "checkbox"; c.value = k.field; c.dataset.peran = k.peran; c.checked = i < 5 && (k.peran === "dimensi" ? i < 2 : true);
+    l.append(c, document.createTextNode(k.label || k.field)); box.append(l);
+  });
+  segarkanPecah(); tulis("Pilih kolom, lalu tekan Susun laporan.");
+}
+function dipilih(peran) { return [...$("kolomPilih").querySelectorAll("input:checked")].filter(c => c.dataset.peran === peran).map(c => c.value); }
+function segarkanPecah() {
+  const s = $("pecah"), v = s.value; s.textContent = ""; s.append(new Option("(tidak dipecah)", ""));
+  dipilih("dimensi").forEach(f => { const k = bidang.dimensi.find(x => x.field === f); s.append(new Option(k.label || f, k.label || f)); });
+  s.value = [...s.options].some(o => o.value === v) ? v : "";
+}
+$("dataset").onchange = ganti; $("kolomPilih").onchange = segarkanPecah;
+$("susun").onclick = async () => {
+  const dim = dipilih("dimensi"), uk = dipilih("ukuran");
+  if (!dim.length) { tulis("Pilih minimal satu kolom teks/tanggal untuk baris.", true); return; }
+  tulis("Menyusun…"); $("cetak").disabled = true;
+  try {
+    hasil = await api("/studio/api/laporan", "POST", {arah: $("arah").value, per_halaman: Number($("per").value) || 0, pecah: $("pecah").value,
+      spec: {dataset_id: Number($("dataset").value), judul: $("judul").value || "Laporan",
+             baris: dim.map(f => ({field: f, peran: "dimensi"})), kolom: uk.map(f => ({field: f, peran: "ukuran", agg: "SUM"}))}});
+    gambar(); $("cetak").disabled = false;
+    tulis(hasil.halaman.length + " halaman, " + hasil.jumlah_baris + " baris" + (hasil.terpotong ? " (dipotong sampai 5000 baris pertama)" : "") + ".");
+  } catch (e) { tulis(e.message, true); }
+};
+function gambar() {
+  const box = $("lembaran"); box.textContent = ""; document.body.className = "arah-" + hasil.arah;
+  const n = hasil.halaman.length, tgl = new Date().toLocaleDateString("id-ID", {dateStyle: "long"});
+  const angka = new Set(hasil.jumlahkan);
+  hasil.halaman.forEach((h, i) => {
+    const hal = document.createElement("section"); hal.className = "hal " + hasil.arah;
+    const hd = document.createElement("header"), b = document.createElement("b"), sm = document.createElement("small");
+    b.textContent = hasil.judul; sm.textContent = tgl; hd.append(b, sm); hal.append(hd);
+    if (h.kelompok) { const p = document.createElement("p"); p.className = "sub"; p.textContent = hasil.pecah + ": " + h.kelompok; hal.append(p); }
+    const tb = document.createElement("table"), th = tb.createTHead().insertRow();
+    hasil.kolom.forEach(c => { const x = document.createElement("th"); x.textContent = c; if (angka.has(c)) x.className = "n"; th.append(x); });
+    const body = tb.createTBody();
+    h.baris.forEach(r => { const tr = body.insertRow(); r.forEach((v, j) => { const td = tr.insertCell(); td.textContent = fmt(v); if (typeof v === "number") td.className = "n"; }); });
+    const jml = (judul, nilai) => { const tr = body.insertRow(); tr.className = "jml"; hasil.kolom.forEach((c, j) => { const td = tr.insertCell(); td.textContent = j === 0 ? judul : (c in nilai ? fmt(nilai[c]) : ""); if (c in nilai) td.className = "n"; }); };
+    if (h.subtotal) jml("Subtotal " + h.kelompok, h.subtotal);
+    if (i === n - 1 && hasil.jumlahkan.length) jml("Total keseluruhan", hasil.total);
+    hal.append(tb);
+    const ft = document.createElement("footer"), a = document.createElement("span"), z = document.createElement("span");
+    a.textContent = "Dicetak oleh " + pengguna; z.textContent = "Halaman " + (i + 1) + " dari " + n; ft.append(a, z); hal.append(ft); box.append(hal);
+  });
+}
+$("cetak").onclick = () => window.print();
+awal().catch(e => tulis(e.message, true));
+</script></html>

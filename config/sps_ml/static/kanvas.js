@@ -5,17 +5,17 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const LEBAR = 184, TINGGI = 66, SIMPAN = "aldx-ml-alur";
   const JENIS = {data: "Data", kolom: "Pilih kolom", bersihkan: "Bersihkan data", bagi: "Bagi latih/uji", model: "Model",
-                 evaluasi: "Evaluasi", prediksi: "Prediksi", klaster: "Kelompokkan", anomali: "Cari anomali"};
+                 evaluasi: "Evaluasi", prediksi: "Prediksi", klaster: "Kelompokkan", anomali: "Cari anomali", jelajah: "Jelajahi data"};
   const URUT_MODEL = ["linear", "pohon", "hutan", "ekstra", "boosting", "adaboost", "knn", "svm", "bayes", "saraf", "sgd", "lda", "lasso", "elastis", "huber"];
   const IKON = {data: "M4 6c0-4 16-4 16 0v12c0 4-16 4-16 0zM4 6c0 4 16 4 16 0M4 12c0 4 16 4 16 0", kolom: "M4 4h4v16H4zM10 4h4v16h-4zM16 4h4v16h-4z",
     bersihkan: "M4 4h16l-6 8v7l-4-2v-5z", bagi: "M4 12h6l6-6h4M10 12l6 6h4", model: "M7 7h10v10H7zM12 2v5M12 17v5M2 12h5M17 12h5",
     evaluasi: "M4 20V10M10 20V4M16 20v-7M2 20h20", prediksi: "M13 2 4 14h7l-1 8 9-12h-7z", klaster: "M7 7m-3 0a3 3 0 106 0 3 3 0 10-6 0M17 9m-3 0a3 3 0 106 0 3 3 0 10-6 0M10 17m-3 0a3 3 0 106 0 3 3 0 10-6 0",
-    anomali: "M12 3 2 20h20zM12 10v4M12 17v.5"};
+    anomali: "M12 3 2 20h20zM12 10v4M12 17v.5", jelajah: "M3 20 9 11l4 4 8-11M3 20h18"};
   const ikon = j => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[j]}"/></svg>`;
   let skala = 1;
   const INDUK = {kolom: ["data", "bersihkan"], bersihkan: ["data", "kolom"], bagi: ["kolom", "bersihkan"],
                  model: ["kolom", "bersihkan", "bagi"], evaluasi: ["model"], prediksi: ["evaluasi", "model"],
-                 klaster: ["data", "kolom", "bersihkan"], anomali: ["data", "kolom", "bersihkan"], data: []};
+                 klaster: ["data", "kolom", "bersihkan"], anomali: ["data", "kolom", "bersihkan"], jelajah: ["data", "kolom", "bersihkan"], data: []};
   let awal = null, graf = {node: [], sisi: []}, pilih = null, sambung = null, hasil = null, csv = "", nomor = 1;
 
   const ambil = id => graf.node.find(n => n.id === id);
@@ -29,6 +29,7 @@
     if (n.jenis === "model") return (awal.model_alur[n.atur.algoritme] || {}).nama || "Model";
     if (n.jenis === "klaster" && n.atur.cara) return awal.klaster[n.atur.cara] || JENIS.klaster;
     if (n.jenis === "anomali" && n.atur.cara) return awal.anomali[n.atur.cara] || JENIS.anomali;
+    if (n.jenis === "jelajah") return awal.jelajah[n.atur.cara || "pca"] || JENIS.jelajah;
     return JENIS[n.jenis];
   }
   function ringkas(n) {
@@ -36,9 +37,10 @@
     if (n.jenis === "data") return (dataset() || {}).nama || "pilih dataset";
     if (n.jenis === "kolom") return a.target ? `target: ${a.target}` : `${(a.fitur || []).length} fitur`;
     if (n.jenis === "bersihkan") return `kosong: ${a.isi === "mean" ? "rata-rata" : a.isi === "most_frequent" ? "terbanyak" : "median"}`;
-    if (n.jenis === "bagi") return `uji ${a.uji || 25}%${a.lipat >= 2 ? `, CV ${a.lipat}` : ""}`;
+    if (n.jenis === "bagi") return `uji ${a.uji || 25}%${a.lipat >= 2 ? `, CV ${a.lipat}` : ""}${a.ulang >= 2 ? `, ulang ${a.ulang}x` : ""}${a.loo ? ", LOO" : ""}`;
     if (n.jenis === "klaster") return a.cara === "dbscan" ? "kelompok otomatis" : `${a.k || 4} kelompok`;
     if (n.jenis === "anomali") return `±${a.persen || 2}% teraneh`;
+    if (n.jenis === "jelajah") return a.cara === "peringkat" ? "butuh target" : a.cara === "asosiasi" ? `dukungan ${a.dukungan || 5}%` : a.cara === "topik" ? `${a.k || 4} tema` : a.cara === "nomogram" ? "target 2 kategori" : "tanpa model";
     if (n.jenis === "model" && hasil && hasil.terawasi) {
       const m = hasil.terawasi.model.find(x => x.id === n.id);
       if (m) return `${hasil.terawasi.utama} ${m.metrik[hasil.terawasi.utama]}${hasil.terawasi.terbaik === n.id ? " ★" : ""}`;
@@ -131,13 +133,16 @@
         <small>Kolom teks otomatis diubah menjadi angka 0/1.</small>`;
     } else if (n.jenis === "bagi") {
       isi = isian("uji", "Porsi data uji (%)", a.uji || 25, 10, 50) +
-        `<label>Validasi silang<select data-atur="lipat">${opsi([[0, "tidak"], [3, "3 lipat"], [5, "5 lipat"]], a.lipat || 0)}</select></label>`;
+        `<label>Validasi silang<select data-atur="lipat">${opsi([[0, "tidak"], [3, "3 lipat"], [5, "5 lipat"]], a.lipat || 0)}</select></label>` +
+        `<label>Bagi acak berulang<select data-atur="ulang">${opsi([[0, "tidak"], [10, "10 kali"], [20, "20 kali"]], a.ulang || 0)}</select></label>` +
+        `<label class="centang"><input type="checkbox" data-atur="loo"${a.loo ? " checked" : ""}> Leave-one-out (data kecil, paling banyak 300 baris latih)</label>`;
     } else if (n.jenis === "model") {
       isi = `<label>Algoritma<select data-atur="algoritme">${opsi(URUT_MODEL.filter(k => awal.model_alur[k]).map(k => [k, awal.model_alur[k].nama]), a.algoritme)}</select></label>` +
         (["pohon", "hutan", "ekstra", "boosting"].includes(a.algoritme) ? isian("kedalaman", "Kedalaman pohon", a.kedalaman || (a.algoritme === "hutan" ? 12 : 6), 1, 30) : "") +
         (["hutan", "ekstra"].includes(a.algoritme) ? isian("pohon", "Jumlah pohon", a.pohon || 100, 10, 300) : "") +
         (a.algoritme === "knn" ? isian("tetangga", "Jumlah tetangga", a.tetangga || 7, 1, 50) : "") +
         (a.algoritme === "saraf" ? isian("neuron", "Jumlah neuron", a.neuron || 64, 4, 256) : "") +
+        ((awal.setel || []).includes(a.algoritme) ? `<label class="centang"><input type="checkbox" data-atur="setel"${a.setel ? " checked" : ""}> Setel otomatis (cari pengaturan terbaik)</label>` : "") +
         `<small>Tambahkan beberapa kotak Model untuk membandingkannya.</small>`;
     } else if (n.jenis === "klaster" || n.jenis === "anomali") {
       const cara = n.jenis === "klaster" ? awal.klaster : awal.anomali;
@@ -145,6 +150,13 @@
         (n.jenis === "klaster" ? (a.cara === "dbscan" ? "" : isian("k", "Jumlah kelompok", a.k || 4, 2, 12)) : isian("persen", "Perkiraan yang aneh (%)", a.persen || 2, 1, 20)) +
         `<small>Fitur</small><div class="pilihan tegak" data-tanpa-terjemah>${kolom().map(k => `<label><input type="checkbox" data-fitur="${esc(k)}"${(a.fitur || []).includes(k) ? " checked" : ""}> ${esc(k)}</label>`).join("")}</div>
          <small>Bila tersambung ke "Pilih kolom", fitur dari sana yang dipakai.</small>`;
+    } else if (n.jenis === "jelajah") {
+      const cara = a.cara || "pca";
+      isi = `<label>Cara<select data-atur="cara">${opsi(Object.entries(awal.jelajah), cara)}</select></label>` +
+        (cara === "topik" ? isian("k", "Jumlah tema", a.k || 4, 2, 8) : "") +
+        (cara === "asosiasi" ? isian("dukungan", "Dukungan minimal (%)", a.dukungan || 5, 1, 50) + isian("keyakinan", "Keyakinan minimal (%)", a.keyakinan || 60, 10, 100) : "") +
+        `<small>Fitur</small><div class="pilihan tegak" data-tanpa-terjemah>${kolom().map(k => `<label><input type="checkbox" data-fitur="${esc(k)}"${(a.fitur || []).includes(k) ? " checked" : ""}> ${esc(k)}</label>`).join("")}</div>
+         <small>${cara === "peringkat" ? "Perlu kotak Pilih kolom dengan target." : "Bila tersambung ke Pilih kolom, fitur dan target (untuk mewarnai titik) dari sana yang dipakai."}</small>`;
     } else if (n.jenis === "evaluasi") {
       isi = `<small>Membandingkan semua model: angka mutu, matriks salah-benar, kurva ROC, dan kolom paling berpengaruh.</small>`;
     } else {
@@ -172,7 +184,7 @@
     if (c.jenis !== "tebak") {
       graf.sisi.push([b.id, tambah(c.jenis, {cara: c.cara, ...(c.k ? {k: c.k} : {}), ...(c.persen ? {persen: c.persen} : {})}, x(3), 170, false).id]);
     } else {
-      const g = tambah("bagi", {uji: c.uji || 25, lipat: c.lipat || 0}, x(3), 170, false);
+      const g = tambah("bagi", {uji: c.uji || 25, lipat: c.lipat || 0, ulang: c.ulang || 0, loo: Boolean(c.loo)}, x(3), 170, false);
       graf.sisi.push([b.id, g.id]);
       const e = tambah("evaluasi", {}, x(5), 170, false);
       c.model.forEach((al, i) => {
@@ -212,6 +224,98 @@
         fill="${anomali ? (t[2] ? "#DC2626" : "#94A3B8") : WARNA[t[2] % WARNA.length]}" fill-opacity=".75"/>`).join("")}</svg></figure>`;
   }
 
+  function histogram(x) {
+    const maks = Math.max(1, ...x.jumlah), n = x.jumlah.length, lebar = 300 / n;
+    const batang = x.jumlah.map((c, i) => `<rect x="${(8 + i * lebar).toFixed(1)}" y="${(112 - 100 * c / maks).toFixed(1)}" width="${Math.max(1, lebar - 1.5).toFixed(1)}" height="${(100 * c / maks).toFixed(1)}" fill="#2563EB" fill-opacity=".8"><title>${esc(x.jenis === "angka" ? `${x.batas[i]} sampai ${x.batas[i + 1]}` : x.batas[i])}: ${c}</title></rect>`).join("");
+    const ket = x.jenis === "angka" ? `${x.batas[0]} … ${x.batas[n]} · rata-rata ${x.rata}, median ${x.median}` : `${n} nilai terbanyak: ${x.batas.slice(0, 3).join(", ")}…`;
+    return `<figure><figcaption>${esc(x.kolom)}</figcaption><svg viewBox="0 0 316 116" class="grafik">${batang}</svg><small>${esc(ket)}${x.kosong ? ` · kosong ${x.kosong}` : ""}</small></figure>`;
+  }
+
+  function violin(v) {
+    const lebarSel = 100, tinggi = 120, n = v.kelompok.length || 1, lebar = 20 + n * lebarSel;
+    const lo = v.batas[0], hi = v.batas[v.batas.length - 1], dy = (hi - lo) || 1, y = b => 8 + (tinggi - 16) * (1 - (b - lo) / dy);
+    const bentuk = v.kelompok.map((k, i) => {
+      const cx = 10 + lebarSel * (i + 0.5), titik = k.kepadatan.map((d, j) => [(v.batas[j] + v.batas[j + 1]) / 2, d * (lebarSel / 2 - 6)]);
+      const kanan = titik.map(([b, d]) => `${(cx + d).toFixed(1)},${y(b).toFixed(1)}`), kiri = [...titik].reverse().map(([b, d]) => `${(cx - d).toFixed(1)},${y(b).toFixed(1)}`);
+      return `<polygon points="${kanan.concat(kiri).join(" ")}" fill="${WARNA[i % WARNA.length]}" fill-opacity=".6"/><line x1="${cx - 14}" x2="${cx + 14}" y1="${y(k.median).toFixed(1)}" y2="${y(k.median).toFixed(1)}" stroke="#18181B" stroke-width="2"/>` +
+        `<text x="${cx}" y="${tinggi + 12}" text-anchor="middle" font-size="9">${esc(k.nama)} (${k.n})</text>`;
+    }).join("");
+    return `<figure><figcaption>${esc(v.kolom)} <small>garis hitam = median · ${lo} … ${hi}</small></figcaption><svg viewBox="0 0 ${lebar} ${tinggi + 18}" class="grafik">${bentuk}</svg></figure>`;
+  }
+
+  function silang(s) {
+    const tot = s.amati.flat().reduce((a, b) => a + b, 0) || 1, totKol = s.kolom.map((_, j) => s.amati.reduce((a, r) => a + r[j], 0));
+    let x = 0, mosaik = "";
+    s.kolom.forEach((k, j) => {
+      const w = 400 * totKol[j] / tot; let yy = 0;
+      s.baris.forEach((b, i) => {
+        const h = totKol[j] ? 200 * s.amati[i][j] / totKol[j] : 0, r = s.sisa[i][j], kuat = Math.min(1, Math.abs(r) / 3);
+        mosaik += `<rect x="${(x + 1).toFixed(1)}" y="${(yy + 1).toFixed(1)}" width="${Math.max(0, w - 2).toFixed(1)}" height="${Math.max(0, h - 2).toFixed(1)}" fill="${r >= 0 ? "#DC2626" : "#2563EB"}" fill-opacity="${(0.12 + 0.7 * kuat).toFixed(2)}"><title>${esc(b)} × ${esc(k)}: ${s.amati[i][j]} (dugaan ${s.harap[i][j]})</title></rect>`;
+        yy += h;
+      });
+      x += w;
+    });
+    const tab = `<div class="gulir" data-tanpa-terjemah><table class="matriks"><tr><th>${esc(s.baris_nama)} / ${esc(s.kolom_nama)}</th>${s.kolom.map(k => `<th>${esc(k)}</th>`).join("")}</tr>${s.baris.map((b, i) =>
+      `<tr><th>${esc(b)}</th>${s.amati[i].map((v, j) => `<td data-sisa="${s.sisa[i][j]}">${v} <small>(dugaan ${s.harap[i][j]})</small></td>`).join("")}</tr>`).join("")}</table></div>`;
+    return `<small>Khi-kuadrat ${s.chi2}, db ${s.dk}, p = ${s.p}</small><figure><figcaption>Mosaik: lebar = jumlah kolom, tinggi = porsi baris</figcaption><svg viewBox="0 0 400 200" class="grafik">${mosaik}</svg></figure>${tab}`;
+  }
+
+  function dendro(d) {
+    const xs = d.x.flat(), ys = d.y.flat(), x0 = Math.min(...xs), dx = (Math.max(...xs) - x0) || 1, dy = Math.max(...ys) || 1;
+    const garis = d.x.map((xi, k) => `<polyline fill="none" stroke="#475569" points="${xi.map((v, m) => `${(8 + 300 * (1 - d.y[k][m] / dy)).toFixed(1)},${(8 + 484 * (v - x0) / dx).toFixed(1)}`).join(" ")}"/>`).join("");
+    const label = d.label.map((l, i) => `<text x="312" y="${(8 + 484 * (5 + 10 * i - x0) / dx + 3).toFixed(1)}" font-size="8">${esc(l)}</text>`).join("");
+    return `<figure><figcaption>Dendrogram (kanan = baris sangat mirip, kiri = berbeda jauh)</figcaption><svg viewBox="0 0 400 500" class="grafik">${garis}${label}</svg></figure>`;
+  }
+
+  function deretWaktu(d) {
+    const semua = [...d.aktual, ...d.bawah, ...d.atas, ...d.ramalan], lo = Math.min(...semua), hi = Math.max(...semua), dy = (hi - lo) || 1, n = d.aktual.length + d.ramalan.length;
+    const px = i => 8 + 404 * i / (n - 1), py = v => 252 - 244 * (v - lo) / dy, k = d.aktual.length;
+    const pita = d.atas.map((v, i) => `${px(k + i).toFixed(1)},${py(v).toFixed(1)}`).concat([...d.bawah].reverse().map((v, i) => `${px(k + d.bawah.length - 1 - i).toFixed(1)},${py(v).toFixed(1)}`));
+    return `<figure><figcaption>${esc(d.kolom)}: aktual (biru) dan ramalan ARIMA(${d.p},${d.d},${d.q})${d.musim ? `(${d.P},1,${d.Q})${d.musim}` : ""} (merah)</figcaption><svg viewBox="0 0 420 260" class="grafik"><polygon points="${pita.join(" ")}" fill="#E11D74" fill-opacity=".15"/>` +
+      `<polyline fill="none" stroke="#2563EB" stroke-width="2" points="${d.aktual.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(" ")}"/>` +
+      `<polyline fill="none" stroke="#E11D74" stroke-width="2" stroke-dasharray="4 3" points="${[d.aktual[k - 1], ...d.ramalan].map((v, i) => `${px(k - 1 + i).toFixed(1)},${py(v).toFixed(1)}`).join(" ")}"/></svg></figure>`;
+  }
+
+  function lift(model) {
+    const ada = model.filter(m => m.lift);
+    if (!ada.length) return "";
+    const maks = Math.max(1.2, ...ada.flatMap(m => m.lift.map(p => p[1])));
+    return `<figure><figcaption>Kurva lift (kelas "${esc(ada[0].positif)}"): berapa kali lebih baik dari acak pada tiap 10% teratas</figcaption><svg viewBox="0 0 260 200" class="grafik">
+      <line x1="10" x2="250" y1="${190 - 180 / maks}" y2="${190 - 180 / maks}" stroke="#CBD5E1" stroke-dasharray="4 4"/>${ada.map((m, i) =>
+      `<polyline fill="none" stroke="${WARNA[i % WARNA.length]}" stroke-width="2" points="${m.lift.map(p => `${10 + 240 * p[0] / 100},${190 - 180 * p[1] / maks}`).join(" ")}"/>`).join("")}</svg>
+      <div class="legenda">${ada.map((m, i) => `<span><i data-warna="${WARNA[i % WARNA.length]}"></i>${esc(m.nama)}</span>`).join("")}</div></figure>`;
+  }
+
+  function kalibrasi(model) {
+    const ada = model.filter(m => m.kalibrasi);
+    if (!ada.length) return "";
+    return `<figure><figcaption>Kurva kalibrasi: peluang yang diucapkan model (mendatar) vs yang benar-benar terjadi (tegak); garis putus = sempurna</figcaption><svg viewBox="0 0 260 260" class="grafik">
+      <path d="M10 250 L250 10" stroke="#CBD5E1" stroke-dasharray="4 4" fill="none"/>${ada.map((m, i) =>
+      `<polyline fill="none" stroke="${WARNA[i % WARNA.length]}" stroke-width="2" points="${m.kalibrasi.map(p => `${10 + 240 * p[0]},${250 - 240 * p[1]}`).join(" ")}"/>`).join("")}</svg>
+      <div class="legenda">${ada.map((m, i) => `<span><i data-warna="${WARNA[i % WARNA.length]}"></i>${esc(m.nama)}</span>`).join("")}</div></figure>`;
+  }
+
+  function kotakJelajah(r) {
+    let h = `<div class="kotak lebar"><b>${esc(r.judul)}</b> <small>${r.baris} baris · ${r.fitur.length} kolom</small>`;
+    h += (r.peringatan || []).map(p => `<div class="galat">${esc(p)}</div>`).join("");
+    if (r.catatan) h += `<small>${esc(r.catatan)}</small>`;
+    if (r.varians) h += `<small>Varians dijelaskan: ${r.varians.map((v, i) => `PC${i + 1} ${v}%`).join(", ")}</small>`;
+    if (r.sebar) h += sebar(r.sebar).replace("Sebaran data (2 sumbu ringkasan, PCA)", `${esc(r.judul)}${r.warna_target ? `, warna = ${esc(r.warna_target)}` : ""}`);
+    if (r.histogram) h += `<div class="deret">${r.histogram.map(histogram).join("")}</div>`;
+    if (r.violin) h += `<div class="deret">${r.violin.map(violin).join("")}</div>`;
+    if (r.silang) h += silang(r.silang);
+    if (r.dendro) h += dendro(r.dendro);
+    if (r.deret) h += deretWaktu(r.deret);
+    if (r.korelasi) {
+      const k = r.korelasi;
+      h += `<div class="gulir" data-tanpa-terjemah><table class="matriks"><tr><th></th>${k.kolom.map(c => `<th>${esc(c)}</th>`).join("")}</tr>${k.nilai.map((b, i) =>
+        `<tr><th>${esc(k.kolom[i])}</th>${b.map(v => `<td data-kuat="${Math.abs(v).toFixed(2)}">${v}</td>`).join("")}</tr>`).join("")}</table></div>`;
+    }
+    if (r.batang) h += r.batang.slice(0, 12).map(p => `<div><small>${esc(p.kolom)} · ${p.persen}%</small><div class="pita" data-lebar="${p.persen}"></div></div>`).join("");
+    if (r.tabel) h += tabel(r.tabel);
+    return h + `</div>`;
+  }
+
   function roc(model) {
     const ada = model.filter(m => m.roc);
     if (!ada.length) return "";
@@ -231,7 +335,8 @@
       h += `<div class="kotak lebar"><b>Perbandingan model</b> <small>${t.tugas === "klasifikasi" ? "tebak kategori" : "tebak angka"} "${esc(t.target)}" · latih ${t.baris_latih}, uji ${t.baris_uji} baris. ${esc(t.banding)}</small>
         ${t.peringatan.map(p => `<div class="galat">${esc(p)}</div>`).join("")}
         <div class="gulir"><table><tr><th>Model</th>${kunci.map(k => `<th>${esc(k)}</th>`).join("")}</tr>${t.model.map(m =>
-        `<tr${m.id === t.terbaik ? ` class="terbaik"` : ""}><td>${esc(m.nama)}${m.id === t.terbaik ? " ★" : ""}${m.catatan ? `<br><small>${esc(m.catatan)}</small>` : ""}</td>${kunci.map(k => `<td>${esc(m.metrik[k] ?? "-")}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
+        `<tr${m.id === t.terbaik ? ` class="terbaik"` : ""}><td>${esc(m.nama)}${m.id === t.terbaik ? " ★" : ""}${m.catatan ? `<br><small>${esc(m.catatan)}</small>` : ""}${m.setelan ? `<br><small>Setelan terbaik: ${esc(Object.entries(m.setelan.terbaik).map(([a, b]) => `${a}=${b}`).join(", "))} (${m.setelan.dicoba} dicoba, CV ${m.setelan.skor_cv})</small>` : ""}</td>${kunci.map(k => `<td>${esc(m.metrik[k] ?? "-")}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
+      h += t.model.filter(m => m.aturan).map(m => `<details class="kotak lebar"><summary>Aturan pohon keputusan (${esc(m.nama)})</summary><pre data-tanpa-terjemah>${esc(m.aturan)}</pre></details>`).join("");
       h += `<div class="kotak lebar"><b>Kolom paling berpengaruh</b> <small>menurut model terbaik</small>${t.pengaruh.slice(0, 10).map(p =>
         `<div><small>${esc(p.kolom)} · ${p.persen}%</small><div class="pita" data-lebar="${p.persen}"></div></div>`).join("")}</div>`;
       if (t.tugas === "klasifikasi") {
@@ -239,7 +344,7 @@
           const maks = Math.max(1, ...m.matriks.flat());
           return `<figure><figcaption>${esc(m.nama)}</figcaption><table class="matriks"><tr><th></th>${t.kelas.map(k => `<th>${esc(k)}</th>`).join("")}</tr>${m.matriks.map((b, i) =>
             `<tr><th>${esc(t.kelas[i])}</th>${b.map(v => `<td data-kuat="${(v / maks).toFixed(2)}">${v}</td>`).join("")}</tr>`).join("")}</table></figure>`;
-        }).join("")}</div>${roc(t.model)}</div>`;
+        }).join("")}</div>${roc(t.model)}${lift(t.model)}${kalibrasi(t.model)}</div>`;
       }
     }
     for (const r of hasil.tanpa_target) {
@@ -247,6 +352,7 @@
         ? `<div class="kotak lebar"><b>Kelompok data</b> <small>${r.baris} baris${r.siluet !== undefined ? ` · skor siluet ${r.siluet} (mendekati 1 = terpisah jelas)` : ""}</small>${tabel(r.ringkasan)}${sebar(r.sebar)}</div>`
         : `<div class="kotak lebar"><b>Data yang tidak lazim</b> <small>${r.anomali} dari ${r.baris} baris ditandai. 50 teratas:</small>${tabel(r.ringkasan)}${sebar(r.sebar, true)}</div>`;
     }
+    for (const r of hasil.jelajah || []) h += kotakJelajah(r);
     if (hasil.prediksi) h += `<div class="kotak lebar"><b>Prediksi</b> <small>${esc(hasil.prediksi.catatan)}</small>${tabel(hasil.prediksi.contoh)}</div>`;
     if (csv) h += `<div class="baris"><button type="button" id="unduhAlur">Unduh hasil (CSV)</button></div>`;
     h += `<details class="kotak lebar"${hasil.hanya_data ? " open" : ""}><summary>Profil data (${hasil.data.baris} baris)</summary>` +
@@ -255,6 +361,7 @@
     el.innerHTML = h;
     el.querySelectorAll(".pita").forEach(e => { e.style.width = e.dataset.lebar + "%"; });
     el.querySelectorAll("[data-warna]").forEach(e => { e.style.background = e.dataset.warna; });
+    el.querySelectorAll("[data-sisa]").forEach(e => { const r = Number(e.dataset.sisa), k = Math.min(1, Math.abs(r) / 3); e.style.background = `${r >= 0 ? "rgba(220,38,38," : "rgba(37,99,235,"}${(0.1 + 0.6 * k).toFixed(2)})`; });
     el.querySelectorAll("[data-kuat]").forEach(e => { e.style.background = `rgba(37,99,235,${0.08 + 0.45 * e.dataset.kuat})`; });
   }
 
@@ -274,7 +381,7 @@
     const d = await kirim("/ml/api/alur", graf);
     $("#jalankanAlur").disabled = false; $("#papan").classList.remove("jalan");
     if (d.error) { hasil = null; csv = ""; gambar(); gambarHasil(); return pesan(d.error); }
-    hasil = d; csv = d.csv; pesan(d.hanya_data ? "Data terbaca. Sambungkan Model, Kelompokkan, atau Cari anomali untuk menghitung." : "Selesai.");
+    hasil = d; csv = d.csv; pesan(d.hanya_data ? "Data terbaca. Sambungkan Model, Kelompokkan, Cari anomali, atau Jelajahi data untuk menghitung." : "Selesai.");
     gambar(); gambarHasil();
     $("#hasilAlur").scrollIntoView({behavior: "smooth", block: "nearest"});
   }
@@ -417,11 +524,11 @@
         if (el.checked) s.add(el.dataset.fitur); else s.delete(el.dataset.fitur);
         n.atur.fitur = [...s];
       } else if (el.dataset.atur) {
-        n.atur[el.dataset.atur] = el.type === "checkbox" ? el.checked : el.type === "number" || el.dataset.atur === "lipat" ? Number(el.value) : el.value;
+        n.atur[el.dataset.atur] = el.type === "checkbox" ? el.checked : el.type === "number" || el.dataset.atur === "lipat" || el.dataset.atur === "ulang" ? Number(el.value) : el.value;
         if (el.dataset.atur === "target") n.atur.fitur = (n.atur.fitur || []).filter(f => f !== el.value);
         if (el.dataset.atur === "dataset_id") graf.node.forEach(x => {          // kolom lama tidak berlaku lagi
           if (x.jenis === "kolom") x.atur = {fitur: fiturAwal()};
-          if (x.jenis === "klaster" || x.jenis === "anomali") delete x.atur.fitur;
+          if (x.jenis === "klaster" || x.jenis === "anomali" || x.jenis === "jelajah") delete x.atur.fitur;
         });
       }
       hasil = null; gambar(); gambarHasil();
@@ -465,7 +572,7 @@
       baris.push(r.jenis === "klaster" ? `Kelompok (siluet ${r.siluet ?? "-"}): ${r.ringkasan.kolom.join(", ")}` : `Anomali: ${r.anomali} dari ${r.baris} baris. Teratas: ${r.ringkasan.kolom.join(", ")}`,
                  ...r.ringkasan.baris.slice(0, 5).map(b => b.join(", ")));
     }
-    baris.push("Kotak yang tersedia: Data, Pilih kolom, Bersihkan, Bagi latih/uji, Model, Evaluasi, Prediksi, Kelompokkan, Cari anomali. Untuk data tidak wajar pakai Contoh alur 'Cari data tidak lazim'.");
+    baris.push("Kotak yang tersedia: Data, Pilih kolom, Bersihkan, Bagi latih/uji, Model, Evaluasi, Prediksi, Kelompokkan, Cari anomali, Jelajahi data (PCA, t-SNE, MDS, korelasi, peringkat fitur, aturan asosiasi). Untuk data tidak wajar pakai Contoh alur 'Cari data tidak lazim'.");
     return baris.join("\n");
   };
 

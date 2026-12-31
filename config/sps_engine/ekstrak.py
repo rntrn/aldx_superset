@@ -494,7 +494,8 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
             nilai_lama = datetime.fromisoformat(nilai_lama)      # dibandingkan sebagai tanggal di sumber
         if tambah and datetime.now().weekday() == 6:             # Minggu: cocokkan jumlah seluruh baris
             sumber_total = _hitung_sumber(asal, _query_sumber(asal))
-            if sumber_total != T.statistik(k, db_engine, e["tabel"])["baris"]:
+            tolak_lama = int((json.loads(e["mutu_ringkas"]) if e.get("mutu_ringkas") else {}).get("ditolak", 0) or 0)
+            if sumber_total != T.statistik(k, db_engine, e["tabel"])["baris"] + tolak_lama:
                 log.warning("ALDx ekstrak %s: jumlah beda dengan sumber (%s), diambil penuh", e["nama"], sumber_total)
                 tambah, nilai_lama = False, None
         mulai_baca = mulai_rentang(nilai_lama, e.get("jendela_hari") if e.get("jendela_hari") is not None
@@ -517,18 +518,40 @@ def segarkan(ekstrak_id: int, pemicu: str = "manual", penuh: bool = False) -> di
                     maks["nilai"] = m if maks["nilai"] is None or m > maks["nilai"] else maks["nilai"]
                 yield df
 
+        cfg_mutu = json.loads(e["aturan_mutu"]) if e.get("aturan_mutu") else None
+        hasil_mutu: dict = {}
         if tambah:
             tipe = T.tipe_tabel(k, db_engine, e["tabel"])
             nama_kolom = e["kolom_inkremental"]
+            tolak_baru = e["tabel"] + "__ditolak_baru"
+            pakai_mutu = bool(cfg_mutu and cfg_mutu.get("aturan"))
+
+            def _mutu_rentang(klien_, db_, sementara_):
+                k.perintah(f"DROP TABLE IF EXISTS {db_engine}.{T.kutip(tolak_baru)}")
+                return mutu.terapkan(klien_, db_, sementara_, tolak_baru, cfg_mutu, hasil_mutu)
             try:
-                baris = T.ganti_rentang(k, db_engine, e["tabel"], nama_kolom, mulai_baca, lacak(_potongan(asal, sql)),
-                                        tipe, _hitung_sumber(asal, sql))
-            except T.JumlahBeda:       # baris sumber berubah di tengah jalan: ulangi sekali
-                baris = T.ganti_rentang(k, db_engine, e["tabel"], nama_kolom, mulai_baca,
-                                        lacak(_potongan(asal, sql)), tipe, _hitung_sumber(asal, sql))
+                try:
+                    baris = T.ganti_rentang(k, db_engine, e["tabel"], nama_kolom, mulai_baca, lacak(_potongan(asal, sql)),
+                                            tipe, _hitung_sumber(asal, sql), _mutu_rentang if pakai_mutu else None)
+                except T.JumlahBeda:       # baris sumber berubah di tengah jalan: ulangi sekali
+                    hasil_mutu.clear()
+                    baris = T.ganti_rentang(k, db_engine, e["tabel"], nama_kolom, mulai_baca,
+                                            lacak(_potongan(asal, sql)), tipe, _hitung_sumber(asal, sql),
+                                            _mutu_rentang if pakai_mutu else None)
+            except mutu.MutuGagal:
+                k.perintah(f"DROP TABLE IF EXISTS {db_engine}.{T.kutip(tolak_baru)}")
+                _ubah(ekstrak_id, mutu_ringkas=json.dumps(hasil_mutu))
+                raise
+            if pakai_mutu:
+                total_tolak = mutu.gabung_ditolak(k, db_engine, e["tabel"] + "__ditolak", tolak_baru, nama_kolom,
+                                                  T.literal_ch(tipe[nama_kolom], mulai_baca))
+                total_baris = T.statistik(k, db_engine, e["tabel"])["baris"]
+                hasil_mutu.update(rentang_masuk=hasil_mutu.get("masuk"), rentang_ditolak=hasil_mutu.get("ditolak"),
+                                  masuk=total_baris + total_tolak, keluar=total_baris, ditolak=total_tolak)
+                _ubah(ekstrak_id, mutu_ringkas=json.dumps(hasil_mutu))
+            elif e.get("mutu_ringkas"):
+                _ubah(ekstrak_id, mutu_ringkas=None)
         else:
-            cfg_mutu = json.loads(e["aturan_mutu"]) if e.get("aturan_mutu") else None
-            hasil_mutu: dict = {}
 
             def _mutu(klien_, db_, sementara_):
                 return mutu.terapkan(klien_, db_, sementara_, e["tabel"] + "__ditolak", cfg_mutu, hasil_mutu)
@@ -588,8 +611,6 @@ def ubah_mutu(ekstrak_id: int, teks: str) -> dict:
     """Simpan aturan mutu (teks per baris). Teks kosong = tanpa aturan. Kolom diperiksa terhadap tabel ekstrak bila sudah ada."""
     cfg = mutu.parse_teks(teks)
     e = ambil(ekstrak_id)
-    if cfg["aturan"] and e["mode"] != "penuh":
-        raise mutu.AturanSalah("Aturan mutu berlaku untuk ekstrak mode Penuh. Ekstrak inkremental belum diperiksa.")
     if cfg["aturan"] and T.ada(K.klien(), K.nama_db(), e["tabel"]):
         mutu.periksa_kolom(cfg, set(T.tipe_tabel(K.klien(), K.nama_db(), e["tabel"])))
     _ubah(ekstrak_id, aturan_mutu=json.dumps(cfg) if cfg["aturan"] else None, mutu_ringkas=None if not cfg["aturan"] else e.get("mutu_ringkas"))

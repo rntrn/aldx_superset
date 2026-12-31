@@ -165,7 +165,7 @@ def spec_dari(tanda: str, ukuran: list[dict], dims: list[str], mendatar: bool = 
 def jenis_cocok(nd: int, nu: int, geo_titik: bool = False) -> list[str]:
     """Semua jenis chart yang menerima jumlah dimensi & ukuran ini (aturan Tampilkan Saya)."""
     from sps_studio.aturan import ATURAN_TANDA
-    return [k for k, a in ATURAN_TANDA.items() if a["dim"][0] <= nd <= a["dim"][1] and a["ukuran"][0] <= nu <= a["ukuran"][1]
+    return [k for k, a in ATURAN_TANDA.items() if k != "kustom" and a["dim"][0] <= nd <= a["dim"][1] and a["ukuran"][0] <= nu <= a["ukuran"][1]
             and (a.get("geo") != "titik" or geo_titik) and not a.get("waktu")]
 
 

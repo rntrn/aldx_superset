@@ -94,3 +94,12 @@ Klien yang masuk lewat web (cookie sesi) atau token API, bukan token perangkat, 
 3. Unggahan kedua ditolak dengan alasan; alasan tampil di aplikasi.
 4. Atasan mengirim dashboard; penerima melihatnya; kolom "Dibuka" terisi.
 5. Mode rahasia menyala: tangkapan layar gagal di ALDm dan ALDs.
+
+
+## Kontrak sambungan bersama (ALDx, ALDs, ALDm, Alira)
+
+Berkas `docs/kontrak/sambungan-aldx.json` mendefinisikan permintaan sambungan (kunci `aplikasi`: ALDs, ALDm, Alira), pengambilan data
+(kepala `X-ALDs-Total-Baris`, `X-ALDs-Diperbarui`, `X-ALDs-Ada-Lagi`, parameter `?awal=&jumlah=` untuk pengambilan bertahap), dan kueri
+live (`terpotong`, `batas`). Ujinya ada di sps_uji ("Kontrak sambungan"). Menjalankan uji yang sama dari repo ALDs, ALDm, dan Alira belum dikerjakan.
+
+Tambahan (.85): `X-ALDs-Terbitan` pada `/desktop/api/terbit` (terbitan diganti, bukan digandakan), `GET /desktop/api/metrik`, `GET /desktop/api/versi`.

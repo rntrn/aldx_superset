@@ -1,0 +1,39 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Analisis gambar dan sekuens</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style nonce="{{ csp_nonce() }}">body{font:14px system-ui;margin:24px;max-width:980px}h1{font-size:20px}h2{font-size:16px;margin-top:28px}
+input,textarea,button{font:inherit;padding:7px 10px}textarea{width:100%;min-height:150px;font-family:ui-monospace,monospace;font-size:12px;box-sizing:border-box}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-size:12px}td,th{border-bottom:1px solid #ddd;padding:5px;text-align:left}
+.o{color:#14532d}.g{color:#9b1c1c}small{color:#555}.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:2px}pre{white-space:pre-wrap;word-break:break-all;font-size:11px}</style>
+<h1>Analisis gambar dan sekuens</h1>
+<small>Berkas dan teks hanya diproses di memori server, tidak disimpan.</small>
+<h2>Gambar</h2>
+<p><input id="gambar" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/bmp" multiple> <button id="jalanG">Analisis</button> <small>maks. 24 gambar, 6 MB per gambar</small></p>
+<div id="pesanG" role="status"></div><div id="hasilG"></div>
+<h2>Sekuens DNA, RNA, atau protein</h2>
+<textarea id="teks" spellcheck="false" placeholder=">contoh&#10;ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG"></textarea>
+<p><label>Cari motif <input id="motif" placeholder="mis. GAATTC atau GA[AT]TTC" maxlength="60"></label> <button id="jalanS">Analisis</button></p>
+<div id="pesanS" role="status"></div><div id="hasilS"></div>
+<script nonce="{{ csp_nonce() }}">
+const $ = i => document.getElementById(i), csrf = "{{ csrf }}";
+const tulis = (id, t, g) => { $(id).textContent = t; $(id).className = g ? "g" : "o"; };
+const sel = v => { const td = document.createElement("td"); if (v instanceof Node) td.append(v); else td.textContent = v ?? ""; return td; };
+function tabel(kolom, baris, isi) { const t = document.createElement("table"), h = t.createTHead().insertRow(); kolom.forEach(k => { const th = document.createElement("th"); th.textContent = k; h.append(th); });
+  const b = t.createTBody(); baris.forEach(r => { const tr = b.insertRow(); isi(r).forEach(v => tr.append(sel(v))); }); return t; }
+const kotak = c => { const s = document.createElement("span"); s.className = "sw"; s.style.background = c; return s; };
+async function kirim(u, opsi) { const r = await fetch(u, {method: "POST", headers: {"X-CSRFToken": csrf, ...(opsi.headers || {})}, body: opsi.body}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ("Galat " + r.status)); return j; }
+$("jalanG").onclick = async () => { const f = $("gambar").files; if (!f.length) { tulis("pesanG", "Pilih gambar dulu.", true); return; }
+  const fd = new FormData(); [...f].forEach(x => fd.append("gambar", x)); tulis("pesanG", "Menganalisis…"); $("hasilG").textContent = "";
+  try { const j = await kirim("/ml/api/gambar", {body: fd}); tulis("pesanG", j.tabel.length + " gambar dianalisis."); const h = $("hasilG");
+    h.append(tabel(["Nama", "Ukuran", "Format", "KB", "Warna dominan", "Kecerahan", "Kontras", "Ketajaman"], j.tabel, r => [r.nama, r.lebar + "×" + r.tinggi, r.format, r.ukuran_kb,
+      (() => { const s = document.createElement("span"); r.warna.forEach(c => s.append(kotak(c))); s.append(r.warna_dominan); return s; })(), r.kecerahan, r.kontras, r.ketajaman]));
+    if (j.kembar.length) { const p = document.createElement("p"); p.textContent = "Gambar hampir kembar: " + j.kembar.map(k => k.a + " ≈ " + k.b).join("; "); h.append(p); }
+    j.kelompok.forEach(k => { const p = document.createElement("p"); p.textContent = "Kelompok " + k.kelompok + ": " + k.anggota.join(", "); h.append(p); });
+    const c = document.createElement("small"); c.textContent = j.catatan; h.append(c); } catch (e) { tulis("pesanG", e.message, true); } };
+$("jalanS").onclick = async () => { tulis("pesanS", "Menganalisis…"); $("hasilS").textContent = "";
+  try { const j = await kirim("/ml/api/sekuens", {headers: {"Content-Type": "application/json"}, body: JSON.stringify({teks: $("teks").value, motif: $("motif").value})});
+    tulis("pesanS", j.ringkas.jumlah + " sekuens, " + j.ringkas.total_panjang + " huruf" + (j.ringkas.gc_rata_rata != null ? ", GC rata-rata " + j.ringkas.gc_rata_rata + "%" : "") + ".");
+    const h = $("hasilS"); h.append(tabel(["Nama", "Jenis", "Panjang", "GC %", "Massa (Da)", "GRAVY", "Motif (posisi)", "ORF terpanjang"], j.sekuens, r =>
+      [r.nama, r.jenis, r.panjang, r.gc_persen ?? "", r.massa_dalton ?? "", r.gravy ?? "", (r.motif || []).join(", "), r.orf && r.orf[0] ? r.orf[0].panjang_aa + " aa (untai " + r.orf[0].untai + ", posisi " + r.orf[0].mulai + ")" : ""]));
+    j.sekuens.slice(0, 5).forEach(r => { if (r.balik_komplemen) { const p = document.createElement("pre"); p.textContent = r.nama + "\nbalik-komplemen: " + r.balik_komplemen + "\nterjemahan bingkai 1: " + (r.terjemah_bingkai1 || "") + "\nkomposisi: " + JSON.stringify(r.komposisi); h.append(p); } });
+    const c = document.createElement("small"); c.textContent = j.catatan; h.append(c); } catch (e) { tulis("pesanS", e.message, true); } };
+</script></html>

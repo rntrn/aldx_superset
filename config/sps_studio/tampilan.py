@@ -216,6 +216,149 @@ def api_hapus_lembar(chart_id: int):
     return jsonify(ok=True)
 
 
+@bp.route("/api/laporan", methods=["POST"])
+@_login()
+def api_laporan():
+    from sps_studio import laporan
+    d = _data()
+    return jsonify(laporan.susun(d.get("spec") or {}, str(d.get("arah") or "tegak"), int(d.get("per_halaman") or 0),
+                                 str(d.get("pecah") or "")))
+
+
+@bp.route("/laporan")
+@_login(halaman=True)
+def halaman_laporan():
+    from flask import current_app
+    from flask_wtf.csrf import generate_csrf
+    html = (FOLDER / "laporan.html").read_text(encoding="utf-8")
+    return render_template_string(html, csrf=generate_csrf(), app_name=current_app.config.get("APP_NAME", "ALDx"),
+                                  pengguna=g.user.username)
+
+
+HALAMAN_BATAS = """<!doctype html><html lang="id"><meta charset="utf-8"><title>Batas wilayah sendiri</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style nonce="{{ csp_nonce() }}">body{font:14px system-ui;margin:24px;max-width:760px}h1{font-size:20px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,button{font:inherit;padding:7px 10px}table{border-collapse:collapse;width:100%;margin-top:18px}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}
+#hasil{margin-top:12px;min-height:1.4em}small{color:#555}.g{color:#9b1c1c}.o{color:#14532d}</style>
+<h1>Batas wilayah sendiri</h1>
+<small>Unggah GeoJSON (Polygon/MultiPolygon, koordinat lintang-bujur WGS84, maks. 8 MB). Hanya satu properti nama yang disimpan. Lalu pakai di Studio:
+jenis chart <b>Peta batas sendiri</b>. Pastikan Anda berhak memakai data batas itu (cantumkan sumber/lisensi di dokumentasi Anda).</small>
+<form id="f"><label for="nama">Nama batas</label><input id="nama" maxlength="80" required placeholder="mis. Wilayah kerja KPP">
+<label for="berkas">Berkas GeoJSON</label><input id="berkas" type="file" accept=".geojson,.json,application/geo+json,application/json" required>
+<label for="prop">Properti nama wilayah</label><select id="prop" disabled><option>(pilih berkas dulu)</option></select>
+<p><button id="kirim" disabled>Unggah</button></p></form><div id="hasil" role="status"></div>
+<table><thead><tr><th>Nama</th><th>Wilayah</th><th>Pemilik</th><th>Dibuat</th><th></th></tr></thead><tbody id="isi"></tbody></table>
+<script nonce="{{ csp_nonce() }}">
+const $ = i => document.getElementById(i), csrf = "{{ csrf }}"; let geo = null;
+const api = async (u, m, b) => { const r = await fetch(u, {method: m || "GET", headers: {"Content-Type": "application/json", "X-CSRFToken": csrf}, body: b ? JSON.stringify(b) : undefined});
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ("Galat " + r.status)); return j; };
+const tulis = (t, g) => { $("hasil").textContent = t; $("hasil").className = g ? "g" : "o"; };
+async function muat() { const d = await api("/studio/api/batas"); const tb = $("isi"); tb.textContent = "";
+  d.forEach(b => { const tr = tb.insertRow(); [b.nama, b.jumlah, b.pemilik, b.dibuat].forEach(v => { tr.insertCell().textContent = v; });
+    const x = document.createElement("button"); x.textContent = "Hapus"; x.onclick = async () => { if (!confirm("Hapus batas ini? Chart yang memakainya akan kosong.")) return;
+      try { await api("/studio/api/batas/" + b.id + "/hapus", "POST"); muat(); } catch (e) { tulis(e.message, true); } }; tr.insertCell().appendChild(x); });
+  if (!d.length) tb.insertRow().insertCell().textContent = "Belum ada batas sendiri."; }
+$("berkas").onchange = async e => { geo = null; $("kirim").disabled = true; const f = e.target.files[0]; if (!f) return;
+  if (f.size > 8 * 1024 * 1024) { tulis("Berkas lebih dari 8 MB.", true); return; }
+  try { geo = JSON.parse(await f.text()); } catch (x) { tulis("Berkas bukan JSON yang sah.", true); return; }
+  const fit = geo.type === "FeatureCollection" ? geo.features : (geo.type === "Feature" ? [geo] : []); const hit = {};
+  fit.slice(0, 500).forEach(o => Object.entries(o.properties || {}).forEach(([k, v]) => { if (typeof v === "string" && v.trim()) hit[k] = (hit[k] || 0) + 1; }));
+  const ks = Object.keys(hit).sort((a, b) => hit[b] - hit[a]); const s = $("prop"); s.textContent = "";
+  ks.forEach(k => s.append(new Option(k, k))); s.disabled = !ks.length; if (!ks.length) s.append(new Option("(tidak ada properti teks)", ""));
+  $("kirim").disabled = !ks.length; tulis(fit.length + " wilayah terbaca." + (ks.length ? "" : " Tidak ada properti nama."), !ks.length);
+  if (!$("nama").value) $("nama").value = f.name.replace(/[.](geo)?json$/i, ""); };
+$("f").onsubmit = async e => { e.preventDefault(); if (!geo) return; $("kirim").disabled = true; tulis("Mengunggah…");
+  try { const j = await api("/studio/api/batas", "POST", {nama: $("nama").value, properti: $("prop").value, geojson: geo}); tulis("Tersimpan: " + j.nama + " (" + j.jumlah + " wilayah).");
+    geo = null; $("f").reset(); muat(); } catch (x) { tulis(x.message, true); $("kirim").disabled = false; } };
+muat();
+</script></html>"""
+
+
+@bp.route("/batas")
+@_login(halaman=True)
+def halaman_batas():
+    from flask_wtf.csrf import generate_csrf
+    return render_template_string(HALAMAN_BATAS, csrf=generate_csrf())
+
+
+@bp.route("/api/batas", methods=["GET", "POST"])
+@_login()
+def api_batas():
+    from sps_studio import batas
+    if request.method == "GET":
+        return jsonify(batas.daftar())
+    if (request.content_length or 0) > 12 * 1024 * 1024:      # tolak sebelum JSON dibaca ke memori
+        return jsonify(error="Berkas terlalu besar (maksimal sekitar 8 MB). Sederhanakan batasnya dulu."), 413
+    d = _data()
+    hasil = batas.simpan(str(d.get("nama") or ""), d.get("geojson"), str(d.get("properti") or "") or None, g.user.username)
+    import sps_audit
+    sps_audit.catat("chart", "Unggah batas wilayah (Studio)", f"{hasil['nama']} ({hasil['jumlah']} wilayah)")
+    return jsonify(hasil)
+
+
+@bp.route("/api/batas/<int:batas_id>")
+@_login()
+def api_batas_isi(batas_id: int):
+    from sps_studio import batas
+    resp = jsonify(batas.ambil(batas_id))
+    resp.headers["Cache-Control"] = "private, max-age=300"
+    return resp
+
+
+@bp.route("/api/visual")
+@_login()
+def api_visual():
+    from sps_studio import visual_kustom
+    return jsonify(visual_kustom.daftar())
+
+
+@bp.route("/api/visual/<int:visual_id>")
+@_login()
+def api_visual_isi(visual_id: int):
+    from sps_studio import visual_kustom
+    return jsonify(visual_kustom.ambil(visual_id))
+
+
+@bp.route("/api/visual", methods=["POST"])
+@_login()
+def api_visual_simpan():
+    from sps_studio import visual_kustom
+    d = _data()
+    hasil = visual_kustom.simpan(str(d.get("nama") or ""), str(d.get("deskripsi") or ""), d.get("templat"), g.user.username)
+    import sps_audit
+    sps_audit.catat("chart", "Tambah visual kustom (Studio)", hasil["nama"])
+    return jsonify(hasil)
+
+
+@bp.route("/api/visual/<int:visual_id>/hapus", methods=["POST"])
+@_login()
+def api_visual_hapus(visual_id: int):
+    from superset import security_manager as sm
+    from sps_studio import visual_kustom
+    visual_kustom.hapus(visual_id, g.user.username, sm.is_admin())
+    import sps_audit
+    sps_audit.catat("chart", "Hapus visual kustom (Studio)", str(visual_id))
+    return jsonify(ok=True)
+
+
+@bp.route("/visual-kustom")
+@_login(halaman=True)
+def halaman_visual():
+    from flask_wtf.csrf import generate_csrf
+    return render_template_string((FOLDER / "visual_kustom.html").read_text(encoding="utf-8"), csrf=generate_csrf())
+
+
+@bp.route("/api/batas/<int:batas_id>/hapus", methods=["POST"])
+@_login()
+def api_batas_hapus(batas_id: int):
+    from superset import security_manager as sm
+    from sps_studio import batas
+    batas.hapus(batas_id, g.user.username, sm.is_admin())
+    import sps_audit
+    sps_audit.catat("chart", "Hapus batas wilayah (Studio)", str(batas_id))
+    return jsonify(ok=True)
+
+
 @bp.route("/api/dashboard")
 @_login()
 def api_daftar_dashboard():

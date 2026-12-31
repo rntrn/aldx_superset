@@ -68,6 +68,7 @@ server {{
     client_max_body_size {upload_mb}m;            # 0 = tanpa batas (Pusat Kendali > Batas data)
     # Alamat & header panjang (mis. kueri panjang, cookie besar) tidak boleh berujung 414/502.
     large_client_header_buffers 8 64k;
+    server_tokens off;                    # jangan bocorkan versi nginx
     proxy_buffer_size 64k;
     proxy_buffers 16 64k;
     proxy_busy_buffers_size 128k;

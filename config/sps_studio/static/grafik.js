@@ -122,6 +122,129 @@
     return o;
   }
 
+  /* ---------- Waktu & jadwal, bullet, koordinat paralel ---------- */
+  const tgl = v => typeof v === "number" ? v : Date.parse(String(v).replace(" ", "T"));
+  const fmtTgl = ms => new Date(ms).toISOString().slice(0, 10);
+  const pesanKosong = t => ({title: {text: t, left: "center", top: "middle", textStyle: {fontSize: 12, color: TEKS}}});
+
+  function gantt(hasil, opsi) {
+    const [dt, dm, ds, dw] = hasil.dimensi;
+    const baris = hasil.baris.map(b => ({tugas: String(b[dt]), mulai: tgl(b[dm]), selesai: tgl(b[ds]), seri: dw ? String(b[dw]) : ""}))
+      .filter(b => Number.isFinite(b.mulai) && Number.isFinite(b.selesai));
+    if (!baris.length) return pesanKosong("Kolom kedua dan ketiga harus tanggal (mulai dan selesai).");
+    baris.sort((a, b) => a.mulai - b.mulai);
+    const tugas = baris.slice(0, 60).map(b => b.tugas), seriUnik = unik(baris.map(b => b.seri));
+    const data = baris.slice(0, 60).map((b, i) => ({value: [i, b.mulai, Math.max(b.selesai, b.mulai), b.tugas, b.seri],
+                                                    itemStyle: {color: warna(b.seri || "x", seriUnik.map(String))}}));
+    return {...dasar(opsi.mini), grid: {left: 8, right: 20, top: opsi.mini ? 8 : 36, bottom: 24, containLabel: true},
+      tooltip: {...dasar().tooltip, trigger: "item", formatter: p => `<b>${esc(p.value[3])}</b>${p.value[4] ? `<br>${esc(p.value[4])}` : ""}<br>${fmtTgl(p.value[1])} → ${fmtTgl(p.value[2])}`},
+      legend: dw ? {...legenda(seriUnik.length, opsi.mini), data: undefined} : {show: false},
+      xAxis: {type: "time", axisLabel: {hideOverlap: true}, splitLine: {lineStyle: {color: GARIS}}},
+      yAxis: {type: "category", data: tugas, inverse: true, axisTick: {show: false}, axisLine: {lineStyle: {color: SUMBU}}},
+      dataZoom: tugas.length > 25 && !opsi.mini ? [{type: "inside", yAxisIndex: 0}] : undefined,
+      series: [{type: "custom", encode: {x: [1, 2], y: 0}, data,
+        renderItem: (params, api) => {
+          const y = api.coord([api.value(1), api.value(0)]), akhir = api.coord([api.value(2), api.value(0)]);
+          const tinggi = Math.max(6, api.size([0, 1])[1] * 0.6);
+          const bentuk = echarts.graphic.clipRectByRect({x: y[0], y: y[1] - tinggi / 2, width: Math.max(2, akhir[0] - y[0]), height: tinggi},
+            {x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height});
+          return bentuk && {type: "rect", shape: {...bentuk, r: 3}, style: api.style()};
+        }}]};
+  }
+
+  function bullet(hasil, opsi) {
+    const dk = hasil.dimensi[0], [uA, uT] = hasil.ukuran;
+    const baris = hasil.baris.slice(0, 20);
+    const nama = baris.map(b => dk ? String(b[dk]) : uA);
+    const aktual = baris.map(b => Number(b[uA]) || 0), target = baris.map(b => Number(b[uT]) || 0);
+    const pita = [0.6, 0.9, 1.2], abu = ["#D4D4D8", "#E4E4E7", "#F4F4F5"];
+    const batas = target.map((t, i) => Math.max(t * 1.2, aktual[i]));
+    const maks = Math.max(1, ...batas);
+    const s = [0, 1, 2].map(k => ({name: ["Kurang", "Cukup", "Baik"][k], type: "bar", stack: "pita", barWidth: "70%", barGap: "-100%", silent: true,
+      itemStyle: {color: abu[k]}, data: target.map((t, i) => k === 0 ? t * pita[0] : k === 1 ? t * (pita[1] - pita[0]) : Math.max(batas[i] - t * pita[1], 0))}));
+    s.push({name: uA, type: "bar", barWidth: "26%", barGap: "-100%", z: 5, itemStyle: {color: warna(uA, [uA, uT])}, data: aktual,
+            label: {show: !opsi.mini, position: "right", fontSize: 10, formatter: p => fmtRingkas.format(p.value)}});
+    s.push({name: uT, type: "scatter", symbol: "rect", symbolSize: [3, 26], z: 6, itemStyle: {color: "#18181B"}, data: target.map((t, i) => [t, i])});
+    return {...dasar(opsi.mini), legend: {show: false},
+      tooltip: {...dasar().tooltip, trigger: "item", formatter: p => { const i = p.dataIndex ?? p.value[1];
+        return `<b>${esc(nama[i])}</b><br>${esc(uA)}: ${tampilNilai(aktual[i])}<br>${esc(uT)}: ${tampilNilai(target[i])}<br>Capaian: ${target[i] ? fmtPersen1(aktual[i] / target[i] * 100) : "–"}`; }},
+      xAxis: {...sumbuNilai(), max: maks}, yAxis: {...sumbuKategori(nama), inverse: true}, series: s};
+  }
+
+  function kalender(hasil, opsi) {
+    const dx = hasil.dimensi[0], u = hasil.ukuran[0], per = {};
+    hasil.baris.forEach(b => { const t = tgl(b[dx]); if (Number.isFinite(t)) { const k = fmtTgl(t); per[k] = (per[k] || 0) + (Number(b[u]) || 0); } });
+    const tanggal = Object.keys(per).sort();
+    if (!tanggal.length) return pesanKosong("Kolom pertama harus berisi tanggal.");
+    const tahun = unik(tanggal.map(t => t.slice(0, 4))).slice(-3), nilai = Object.values(per);
+    const tinggi = opsi.mini ? 100 : 150;
+    return {...dasar(opsi.mini), grid: undefined,
+      tooltip: {...dasar().tooltip, formatter: p => `${p.value[0]}<br>${esc(u)}: ${tampilNilai(p.value[1])}`},
+      visualMap: {min: 0, max: Math.max(...nilai) || 1, calculable: false, orient: "horizontal", left: "center", top: 0, itemWidth: 12, itemHeight: 90,
+                  inRange: {color: RUNTUN}, text: ["tinggi", "rendah"], show: !opsi.mini, formatter: v => fmtRingkas.format(v)},
+      calendar: tahun.map((th, i) => ({range: th, top: (opsi.mini ? 10 : 44) + i * tinggi, left: 40, right: 12, cellSize: ["auto", opsi.mini ? 8 : 14],
+        itemStyle: {borderWidth: 1, borderColor: "#fff"}, yearLabel: {show: !opsi.mini, position: "left", fontSize: 11},
+        dayLabel: {firstDay: 1, nameMap: ["M", "S", "S", "R", "K", "J", "S"].map((x, j) => ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][j]), fontSize: 9, show: !opsi.mini},
+        monthLabel: {nameMap: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"], fontSize: 10}, splitLine: {show: false}})),
+      series: tahun.map((th, i) => ({type: "heatmap", coordinateSystem: "calendar", calendarIndex: i, data: tanggal.filter(t => t.startsWith(th)).map(t => [t, per[t]])}))};
+  }
+
+  function kandelstik(hasil, opsi) {
+    const dx = hasil.dimensi[0], [b, t, r, g] = hasil.ukuran;
+    const baris = [...hasil.baris].sort((x, y) => urutNilai(tgl(x[dx]) || x[dx], tgl(y[dx]) || y[dx]));
+    return {...dasar(opsi.mini), legend: {show: false}, tooltip: {...dasar().tooltip, trigger: "axis", axisPointer: {type: "cross"}},
+      xAxis: sumbuKategori(baris.map(x => String(x[dx]).slice(0, 10))), yAxis: {...sumbuNilai(), scale: true},
+      dataZoom: baris.length > 60 && !opsi.mini ? [{type: "inside"}] : undefined,
+      series: [{type: "candlestick", data: baris.map(x => [x[b], x[t], x[r], x[g]]),
+                itemStyle: {color: "#0F9488", color0: "#B03A62", borderColor: "#0F9488", borderColor0: "#B03A62"}}]};
+  }
+
+  function paralel(hasil, opsi) {
+    const dk = hasil.dimensi[0], uk = hasil.ukuran, baris = hasil.baris.slice(0, 150);
+    const nama = baris.map(b => String(b[dk]));
+    return {...dasar(opsi.mini), legend: {show: false}, tooltip: {...dasar().tooltip, trigger: "item"},
+      parallelAxis: uk.map((u, i) => ({dim: i, name: opsi.mini ? "" : u, nameTextStyle: {fontSize: 10},
+                                       axisLabel: {formatter: v => fmtRingkas.format(v), fontSize: 9}})),
+      parallel: {left: 36, right: 36, top: opsi.mini ? 10 : 44, bottom: 20},
+      series: [{type: "parallel", lineStyle: {width: 1.4, opacity: 0.55, color: Studio.awal.warna[0]}, emphasis: {lineStyle: {width: 3, opacity: 1}},
+                data: baris.map((b, i) => ({name: nama[i], value: uk.map(u => Number(b[u]) || 0)}))}]};
+  }
+
+  /* ---------- Histogram: nilai kolom angka dikelompokkan ke ~10 rentang (bobot = ukuran) ---------- */
+  function histogram(hasil, opsi) {
+    const dx = hasil.dimensi[0], u = hasil.ukuran[0];
+    const titik = hasil.baris.map(b => [Number(b[dx]), Number(b[u]) || 0]).filter(t => Number.isFinite(t[0]));
+    if (!titik.length) return {title: {text: "Kolom ini bukan angka: histogram butuh kolom angka.", left: "center", top: "middle", textStyle: {fontSize: 12, color: TEKS}}};
+    const lo = Math.min(...titik.map(t => t[0])), hi = Math.max(...titik.map(t => t[0])), n = 10, lebar = (hi - lo) / n || 1;
+    const isi = Array.from({length: n}, () => 0);
+    titik.forEach(([v, w]) => { isi[Math.min(n - 1, Math.floor((v - lo) / lebar))] += w; });
+    const nama = i => fmtRingkas.format(lo + i * lebar) + "–" + fmtRingkas.format(lo + (i + 1) * lebar);
+    return {...dasar(opsi.mini), tooltip: {...dasar().tooltip, trigger: "axis", axisPointer: {type: "shadow"}},
+            xAxis: sumbuKategori(isi.map((_, i) => nama(i))), yAxis: sumbuNilai(),
+            series: [{type: "bar", data: isi, barCategoryGap: "6%", itemStyle: {color: Studio.awal.warna[0], borderRadius: [3, 3, 0, 0]},
+                      label: {show: opsi.label, position: "top", fontSize: 10, formatter: p => fmtRingkas.format(p.value)}}]};
+  }
+
+  /* ---------- Kombinasi: batang (sumbu kiri) + garis (sumbu kanan) ---------- */
+  function kombinasi(hasil, opsi) {
+    const dx = hasil.dimensi[0], [u1, u2] = hasil.ukuran;
+    const kategori = unik(hasil.baris.map(b => b[dx])).sort(urutNilai);
+    const nilai = u => kategori.map(k => { const b = hasil.baris.find(r => r[dx] === k); return b ? b[u] : null; });
+    const sumbu = (nama, kanan) => ({...sumbuNilai(), name: opsi.mini ? "" : nama, nameTextStyle: {color: TEKS, fontSize: 11},
+                                     position: kanan ? "right" : "left", splitLine: {show: !kanan, lineStyle: {color: GARIS}}});
+    const o = {...dasar(opsi.mini), legend: {...legenda(2, opsi.mini), data: [u1, u2]},
+               tooltip: {...dasar().tooltip, trigger: "axis", axisPointer: {type: "shadow"}},
+               xAxis: sumbuKategori(kategori.map(String)), yAxis: [sumbu(u1, false), sumbu(u2, true)],
+               series: [{name: u1, type: "bar", yAxisIndex: 0, data: nilai(u1), barMaxWidth: 44, itemStyle: {color: warna(u1, [u1, u2]), borderRadius: [4, 4, 0, 0]},
+                         label: {show: opsi.label, position: "top", fontSize: 10, formatter: p => fmtRingkas.format(p.value)}},
+                        {name: u2, type: "line", yAxisIndex: 1, data: nilai(u2), lineStyle: {width: 2}, symbol: "circle", symbolSize: 7,
+                         showSymbol: kategori.length <= 24, itemStyle: {color: warna(u2, [u1, u2])},
+                         label: {show: opsi.label, position: "top", fontSize: 10, formatter: p => fmtRingkas.format(p.value)}}]};
+    if (!opsi.mini) o.grid = {...o.grid, right: 48};
+    if (kategori.length > 40 && !opsi.mini) o.dataZoom = [{type: "inside", xAxisIndex: 0}];
+    return o;
+  }
+
   /* ---------- Analitik: ramalan + pita keyakinan, garis tren, anomali ----------
      Seri bantu bernama "_..." (pita) disembunyikan dari legenda & tooltip. */
   const MERAH = "#e34948";
@@ -543,10 +666,82 @@
   const ECHARTS = {
     batang: (h, o) => seri(h, "batang", o), garis: (h, o) => seri(h, "garis", o), area: (h, o) => seri(h, "area", o),
     batang_100: (h, o) => seri(h, "batang", {...o, persen: true}),
+    kombinasi, histogram, gantt, bullet, kalender, kandelstik, paralel,
     pie, sebar, peta_panas: petaPanas, gauge, waterfall, radar, treemap, sunburst, funnel: corong,
     box_plot: boxPlot, sankey,
   };
-  const PETA = {peta_wilayah: petaWilayah, peta_titik: (h, o) => petaTitik(h, "peta_titik", o),
+  /* ---------- Peta kabupaten/kota (V10): batas BPS lewat geoBoundaries, CC BY 3.0 IGO, lokal ---------- */
+  let KABUPATEN = null;
+  const kabSiap = () => KABUPATEN ? Promise.resolve() : fetch("/studio/static/kabupaten.geojson").then(r => r.json()).then(geo => {
+    echarts.registerMap("kabupaten", geo); KABUPATEN = {};
+    geo.features.forEach(f => { KABUPATEN[normKab(f.properties.NAME_2)] = f.properties.NAME_2; });
+  });
+  /* "Kab. Aceh Barat", "Kabupaten Aceh Barat" dan "Aceh Barat" sama; kota tetap berawalan "Kota". */
+  function normKab(s) {
+    let x = String(s ?? "").toLowerCase().replace(/\./g, " ").replace(/\s+/g, " ").trim();
+    x = x.replace(/^(kabupaten|kab)\s+/, "").replace(/^kota\s+administrasi\s+/, "kota ").replace(/^kot\s+/, "kota ");
+    return x;
+  }
+  function petaKabupaten(hasil, opsi) {
+    const [d] = hasil.dimensi, [u] = hasil.ukuran, tidakDikenal = [];
+    const data = hasil.baris.map(b => {
+      const nama = KABUPATEN[normKab(b[d])];
+      if (!nama) { tidakDikenal.push(b[d]); return null; }
+      return {name: nama, value: b[u], asli: b[d]};
+    }).filter(Boolean);
+    const nilai = data.map(x => x.value).filter(angka);
+    const catatan = tidakDikenal.length ? `${tidakDikenal.length} wilayah tidak dikenali (mis. ${tidakDikenal.slice(0, 3).join(", ")})` : "";
+    return [{...dasar(opsi.mini), tooltip: {...dasar().tooltip, trigger: "item",
+        formatter: p => `<b>${esc(p.name)}</b><br>${esc(u)}: ${tampilNilai(p.value)}`},
+      visualMap: {min: Math.min(...nilai), max: Math.max(...nilai), left: 8, bottom: 8, show: !opsi.mini, itemHeight: 100, itemWidth: 10,
+                  inRange: {color: RUNTUN}, calculable: false, textStyle: {color: TEKS, fontSize: 11},
+                  text: [fmtRingkas.format(Math.max(...nilai)), fmtRingkas.format(Math.min(...nilai))]},
+      series: [{type: "map", map: "kabupaten", roam: !opsi.mini, zoom: 1, center: [118, -2.5], data, nameProperty: "NAME_2",
+        itemStyle: {areaColor: "#F1F4F8", borderColor: "#C9D3DE", borderWidth: 0.3},
+        emphasis: {itemStyle: {areaColor: "#E3EAF3"}, label: {show: false}}, label: {show: false}, select: {disabled: true}}]}, catatan];
+  }
+  /* ---------- Peta batas wilayah buatan sendiri (V10): GeoJSON unggahan, properti NAMA ---------- */
+  // Visual kustom: templat JSON opsi ECharts dengan tanda $... yang diganti data (lihat sps_studio/visual_kustom.py).
+  const KUSTOM = {};
+  const kustomSiap = id => KUSTOM[id] ? Promise.resolve() : fetch("/studio/api/visual/" + id).then(r => r.ok ? r.json() : Promise.reject(new Error("Visual kustom tidak ditemukan"))).then(j => { KUSTOM[id] = j.templat; });
+  function isiKustom(tpl, hasil) {
+    const [d] = hasil.dimensi, u = hasil.ukuran, kat = hasil.baris.map(b => b[d]);
+    const nil = i => hasil.baris.map(b => Number(b[u[i]]) || 0);
+    const v = {$kategori: kat, $nilai1: nil(0), $nilai2: u[1] ? nil(1) : [], $nilai3: u[2] ? nil(2) : [],
+      $nama1: u[0] || "", $nama2: u[1] || "", $nama3: u[2] || "", $judul: u.length ? `${u[0]} per ${d}` : "", $total1: nil(0).reduce((a, b) => a + b, 0), $maks1: Math.max(1, ...nil(0))};
+    v.$objek = kat.map((k, i) => ({name: String(k), value: v.$nilai1[i]}));
+    v.$objek2 = u[1] ? kat.map((k, i) => ({name: String(k), value: v.$nilai2[i]})) : [];
+    v.$objek3 = u[2] ? kat.map((k, i) => ({name: String(k), value: v.$nilai3[i]})) : [];
+    v.$pasangan = kat.map((k, i) => u[2] ? [v.$nilai1[i], v.$nilai2[i], v.$nilai3[i], String(k)] : u[1] ? [v.$nilai1[i], v.$nilai2[i], String(k)] : [String(k), v.$nilai1[i]]);
+    v.$pertama1 = v.$nilai1[0] ?? 0;
+    v.$indikator = kat.map(k => ({name: String(k), max: v.$maks1 * 1.1}));
+    const ganti = x => {
+      if (typeof x === "string") { if (Object.prototype.hasOwnProperty.call(v, x)) return v[x]; return x.replace(/\$(nama[123]|judul)/g, (m, k) => v["$" + k]); }
+      if (Array.isArray(x)) return x.map(ganti);
+      if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, ganti(y)]));
+      return x;
+    };
+    return ganti(tpl);
+  }
+  const BATAS = {};                    // id -> {nama huruf kecil -> nama asli} setelah dimuat
+  const batasSiap = id => BATAS[id] ? Promise.resolve() : fetch("/studio/api/batas/" + id).then(r => r.ok ? r.json() : Promise.reject(new Error("Batas wilayah tidak ditemukan"))).then(geo => {
+    echarts.registerMap("batas" + id, geo); BATAS[id] = {};
+    geo.features.forEach(f => { BATAS[id][normKab(f.properties.NAMA)] = f.properties.NAMA; });
+  });
+  function petaBatas(hasil, opsi) {
+    const id = opsi.batasId, [d] = hasil.dimensi, [u] = hasil.ukuran, tidakDikenal = [], kamus = BATAS[id];
+    const data = hasil.baris.map(b => { const nama = kamus[normKab(b[d])]; if (!nama) { tidakDikenal.push(b[d]); return null; } return {name: nama, value: b[u], asli: b[d]}; }).filter(Boolean);
+    const nilai = data.map(x => x.value).filter(angka);
+    const catatan = tidakDikenal.length ? `${tidakDikenal.length} wilayah tidak dikenali (mis. ${tidakDikenal.slice(0, 3).join(", ")})` : "";
+    return [{...dasar(opsi.mini), tooltip: {...dasar().tooltip, trigger: "item", formatter: p => `<b>${esc(p.name)}</b><br>${esc(u)}: ${tampilNilai(p.value)}`},
+      visualMap: {min: Math.min(...nilai), max: Math.max(...nilai), left: 8, bottom: 8, show: !opsi.mini, itemHeight: 100, itemWidth: 10,
+                  inRange: {color: RUNTUN}, calculable: false, textStyle: {color: TEKS, fontSize: 11},
+                  text: [fmtRingkas.format(Math.max(...nilai)), fmtRingkas.format(Math.min(...nilai))]},
+      series: [{type: "map", map: "batas" + id, roam: !opsi.mini, data, nameProperty: "NAMA",
+        itemStyle: {areaColor: "#F1F4F8", borderColor: "#C9D3DE", borderWidth: 0.4},
+        emphasis: {itemStyle: {areaColor: "#E3EAF3"}, label: {show: false}}, label: {show: false}, select: {disabled: true}}]}, catatan];
+  }
+  const PETA = {peta_batas: petaBatas, peta_kabupaten: petaKabupaten, peta_wilayah: petaWilayah, peta_titik: (h, o) => petaTitik(h, "peta_titik", o),
                 peta_kepadatan: (h, o) => petaTitik(h, "peta_kepadatan", o)};
 
   Studio.gambar = (el, hasil, tanda, opsi = {}) => {
@@ -564,6 +759,29 @@
     }
     if (tanda === "angka_tren") { angkaTren(el, hasil, opsi); return {}; }
     if (HTML[tanda]) { hapusSemua(el); el.innerHTML = HTML[tanda](hasil, opsi); return {}; }
+    if (tanda === "kustom") {
+      hapusSemua(el);
+      if (!(opsi.kustomId > 0)) { el.innerHTML = `<div class="kosongBesar">Pilih visual kustom di panel kanan (atau tambah di Pustaka visual kustom).</div>`; return {}; }
+      if (!KUSTOM[opsi.kustomId]) {
+        el.innerHTML = `<div class="kosongBesar">Memuat visual…</div>`;
+        kustomSiap(opsi.kustomId).then(() => Studio.gambar(el, hasil, tanda, opsi)).catch(e => { el.innerHTML = `<div class="kosongBesar">${esc(e.message)}</div>`; });
+        return {};
+      }
+      try { pakaiEcharts(el, isiKustom(KUSTOM[opsi.kustomId], hasil)); } catch (e) { el.innerHTML = `<div class="kosongBesar">Templat tidak bisa digambar: ${esc(e.message)}</div>`; }
+      return {};
+    }
+    if (tanda === "peta_batas" && !(opsi.batasId > 0 && BATAS[opsi.batasId])) {
+      hapusSemua(el);
+      if (!(opsi.batasId > 0)) { el.innerHTML = `<div class="kosongBesar">Pilih batas wilayah di panel kanan (atau unggah di halaman Batas wilayah).</div>`; return {}; }
+      el.innerHTML = `<div class="kosongBesar">Memuat batas wilayah…</div>`;
+      batasSiap(opsi.batasId).then(() => Studio.gambar(el, hasil, tanda, opsi)).catch(e => { el.innerHTML = `<div class="kosongBesar">${esc(e.message)}</div>`; });
+      return {};
+    }
+    if (tanda === "peta_kabupaten" && !KABUPATEN) {
+      hapusSemua(el); el.innerHTML = `<div class="kosongBesar">Memuat peta kabupaten…</div>`;
+      kabSiap().then(() => Studio.gambar(el, hasil, tanda, opsi));
+      return {};
+    }
     if (PETA[tanda]) {
       if (!PROVINSI) {                                        // GeoJSON belum termuat: gambar setelah siap
         hapusSemua(el); el.innerHTML = `<div class="kosongBesar">Memuat peta…</div>`;
@@ -602,6 +820,7 @@
     batang: '<path d="M8 24V14M16 24V6M24 24V11M32 24V17" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
     garis: '<path d="M5 21l8-7 7 4 8-10 7 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/>',
     area: '<path d="M5 24V19l8-6 7 3 8-9 7 3v14z" fill="currentColor" opacity=".55"/>',
+    kombinasi: '<path d="M8 24V15M16 24V9M24 24V13M32 24V18" stroke="currentColor" stroke-width="4" opacity=".4"/><path d="M5 17l9-7 8 4 11-9" stroke="currentColor" stroke-width="2" fill="none"/>',
     pie: '<circle cx="20" cy="13" r="10" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="40 63" opacity=".9"/><circle cx="20" cy="13" r="10" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="20 63" stroke-dashoffset="-42" opacity=".45"/>',
     sebar: '<circle cx="10" cy="18" r="2.5" fill="currentColor"/><circle cx="17" cy="11" r="3.5" fill="currentColor"/><circle cx="26" cy="15" r="2.5" fill="currentColor"/><circle cx="31" cy="7" r="4" fill="currentColor"/>',
     angka_tren: '<text x="4" y="12" font-size="10" font-weight="700" fill="currentColor">123</text><path d="M4 22l7-4 6 2 8-7 10-3" stroke="currentColor" stroke-width="1.8" fill="none"/>',
@@ -614,9 +833,18 @@
     sunburst: '<circle cx="20" cy="13" r="4" fill="currentColor"/><circle cx="20" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="3.5" opacity=".55"/><circle cx="20" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="14 4" opacity=".3"/>',
     funnel: '<path d="M6 4h28l-4 6H10zM11 11h18l-3 6H14zM15 18h10l-2 5h-6z" fill="currentColor" opacity=".75"/>',
     awan_kata: '<text x="3" y="12" font-size="9" font-weight="700" fill="currentColor">Abc</text><text x="20" y="10" font-size="6" fill="currentColor" opacity=".6">de</text><text x="10" y="22" font-size="11" font-weight="700" fill="currentColor" opacity=".8">fgh</text><text x="31" y="20" font-size="6" fill="currentColor" opacity=".5">ij</text>',
+    histogram: '<path d="M6 24V16M12 24V9M18 24V4M24 24V11M30 24V18" stroke="currentColor" stroke-width="5"/>',
+    gantt: '<path d="M6 6h14M12 12h18M9 18h12M20 24h12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+    bullet: '<rect x="4" y="6" width="32" height="14" fill="currentColor" opacity=".18"/><rect x="4" y="10" width="20" height="6" fill="currentColor"/><path d="M29 4v18" stroke="currentColor" stroke-width="2.5"/>',
+    kalender: '<path d="M6 5h5v5H6zM13 5h5v5h-5zM20 5h5v5h-5zM27 5h5v5h-5zM6 12h5v5H6zM13 12h5v5h-5zM20 12h5v5h-5zM27 12h5v5h-5zM6 19h5v5H6zM13 19h5v5h-5z" fill="currentColor" opacity=".7"/>',
+    kandelstik: '<path d="M10 4v18M20 7v15M30 3v17" stroke="currentColor" stroke-width="1.4"/><rect x="7" y="9" width="6" height="8" fill="currentColor"/><rect x="17" y="11" width="6" height="7" fill="currentColor" opacity=".5"/><rect x="27" y="6" width="6" height="9" fill="currentColor"/>',
+    paralel: '<path d="M8 3v21M20 3v21M32 3v21M8 18L20 7l12 12M8 8l12 12 12-14" stroke="currentColor" stroke-width="1.4" fill="none"/>',
     box_plot: '<path d="M10 4v4M10 18v5M30 6v4M30 16v6M6 4h8M6 23h8M26 6h8M26 22h8" stroke="currentColor" stroke-width="1.4"/><rect x="5" y="8" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 13h10M25 13h10" stroke="currentColor" stroke-width="1.6"/><rect x="25" y="10" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.6"/>',
     sankey: '<rect x="4" y="3" width="3" height="10" fill="currentColor"/><rect x="4" y="15" width="3" height="8" fill="currentColor"/><rect x="33" y="3" width="3" height="7" fill="currentColor"/><rect x="33" y="12" width="3" height="11" fill="currentColor"/><path d="M7 8C20 8 20 6 33 6M7 19C20 19 20 17 33 17M7 11C20 11 20 20 33 20" stroke="currentColor" stroke-width="3" fill="none" opacity=".4"/>',
     peta_wilayah: '<path d="M4 9l5-3 4 3-2 4 3 3-4 3-5-2zM16 6l6-2 3 4-3 3 2 5-5 2-3-4zM27 9l5-1 4 5-3 5-5-1-2-4z" fill="currentColor" opacity=".7"/>',
+    peta_kabupaten: '<path d="M4 9l5-3 4 3-2 4 3 3-4 3-5-2zM16 6l6-2 3 4-3 3 2 5-5 2-3-4zM27 9l5-1 4 5-3 5-5-1-2-4z" fill="currentColor" opacity=".7"/>',
+    kustom: '<path d="M6 30l8-14 6 8 6-12 10 18z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="30" cy="9" r="3.4" fill="currentColor"/>',
+    peta_batas: '<path d="M4 9l5-3 4 3-2 4 3 3-4 3-5-2zM16 6l6-2 3 4-3 3 2 5-5 2-3-4zM27 9l5-1 4 5-3 5-5-1-2-4z" fill="currentColor" opacity=".7"/>',
     peta_titik: '<path d="M3 16c6-4 11 3 17-1s11-6 17-2" stroke="currentColor" stroke-width="1" fill="none" opacity=".35"/><circle cx="9" cy="10" r="2.6" fill="currentColor"/><circle cx="21" cy="15" r="4" fill="currentColor" opacity=".75"/><circle cx="31" cy="8" r="2" fill="currentColor"/><circle cx="28" cy="19" r="2.8" fill="currentColor" opacity=".6"/>',
     peta_kepadatan: '<path d="M10 4l5 3v6l-5 3-5-3V7zM21 9l5 3v6l-5 3-5-3v-6zM32 4l5 3v6l-5 3-5-3V7z" fill="currentColor"/><path d="M21 9l5 3v6l-5 3-5-3v-6z" opacity=".4" fill="currentColor"/>',
     peta_panas: '<rect x="6" y="3" width="9" height="9" fill="currentColor" opacity=".3"/><rect x="16" y="3" width="9" height="9" fill="currentColor" opacity=".8"/><rect x="26" y="3" width="9" height="9" fill="currentColor" opacity=".5"/><rect x="6" y="13" width="9" height="9" fill="currentColor" opacity=".9"/><rect x="16" y="13" width="9" height="9" fill="currentColor" opacity=".4"/><rect x="26" y="13" width="9" height="9" fill="currentColor" opacity=".7"/>',

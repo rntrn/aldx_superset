@@ -103,6 +103,18 @@ def perlu_persetujuan(user) -> bool:
     return aktif() and not penyetuju(user)
 
 
+def lingkungan() -> str:
+    """'produksi' | 'uji' | '' (tidak diatur). Diisi SPS_LINGKUNGAN di .env tiap server (W25, O10)."""
+    v = (os.environ.get("SPS_LINGKUNGAN") or "").strip().lower()
+    return v if v in ("uji", "produksi") else ""
+
+
+def perlu_persetujuan_berkas(user) -> bool:
+    """Impor paket .ald/.aldx: di lingkungan Produksi SEMUA orang (termasuk Admin) menunggu persetujuan orang lain;
+    di tempat lain mengikuti aturan unggahan biasa."""
+    return aktif() and (lingkungan() == "produksi" or not penyetuju(user))
+
+
 # --- Sandi berkas ---------------------------------------------------------------------------------
 def _fernet():
     from cryptography.fernet import Fernet

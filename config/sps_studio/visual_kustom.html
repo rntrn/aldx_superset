@@ -1,0 +1,32 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Pustaka visual kustom</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style nonce="{{ csp_nonce() }}">body{font:14px system-ui;margin:24px;max-width:860px}h1{font-size:20px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,textarea,button{font:inherit;padding:7px 10px}textarea{width:100%;min-height:200px;font-family:ui-monospace,monospace;font-size:12px;box-sizing:border-box}
+table{border-collapse:collapse;width:100%;margin-top:18px}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}
+#hasil{margin-top:12px;min-height:1.4em}small{color:#555}.g{color:#9b1c1c}.o{color:#14532d}</style>
+<h1>Pustaka visual kustom</h1>
+<small>Visual adalah <b>templat JSON opsi ECharts</b> (bukan kode). Tanda yang diganti data chart: <code>$kategori $nilai1 $nilai2 $nilai3 $objek $objek2 $objek3 $pasangan $indikator $total1 $maks1 $nama1 $nama2 $nama3 $judul</code>.
+Pakai di Studio: jenis chart <b>Visual kustom</b>. Templat dapat dibagikan sebagai berkas .json. Teks yang memuat "&lt;", tautan, atau "javascript:" ditolak.</small>
+<form id="f"><label for="nama">Nama visual</label><input id="nama" maxlength="80" required>
+<label for="ket">Keterangan</label><input id="ket" maxlength="300" style="width:100%;box-sizing:border-box">
+<label for="berkas">Muat dari berkas .json (opsional)</label><input id="berkas" type="file" accept=".json,application/json">
+<label for="tpl">Templat (JSON)</label><textarea id="tpl" spellcheck="false" required>{"title":{"text":"$judul"},"tooltip":{"trigger":"axis"},"xAxis":{"type":"category","data":"$kategori"},"yAxis":{"type":"value"},"series":[{"type":"bar","name":"$nama1","data":"$nilai1"}]}</textarea>
+<p><button>Simpan ke pustaka</button></p></form><div id="hasil" role="status"></div>
+<table><thead><tr><th>Nama</th><th>Keterangan</th><th>Pemilik</th><th></th></tr></thead><tbody id="isi"></tbody></table>
+<script nonce="{{ csp_nonce() }}">
+const $ = i => document.getElementById(i), csrf = "{{ csrf }}";
+const api = async (u, m, b) => { const r = await fetch(u, {method: m || "GET", headers: {"Content-Type": "application/json", "X-CSRFToken": csrf}, body: b ? JSON.stringify(b) : undefined});
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ("Galat " + r.status)); return j; };
+const tulis = (t, g) => { $("hasil").textContent = t; $("hasil").className = g ? "g" : "o"; };
+async function muat() { const d = await api("/studio/api/visual"), tb = $("isi"); tb.textContent = "";
+  d.forEach(v => { const tr = tb.insertRow(); [v.nama, v.deskripsi, v.pemilik].forEach(x => { tr.insertCell().textContent = x; }); const c = tr.insertCell();
+    const u = document.createElement("button"); u.textContent = "Unduh .json"; u.type = "button"; u.onclick = async () => { const j = await api("/studio/api/visual/" + v.id);
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({nama: j.nama, deskripsi: j.deskripsi, templat: j.templat}, null, 1)], {type: "application/json"})); a.download = "visual-" + v.id + ".json"; a.click(); };
+    const x = document.createElement("button"); x.textContent = "Hapus"; x.type = "button"; x.onclick = async () => { if (!confirm("Hapus visual ini?")) return;
+      try { await api("/studio/api/visual/" + v.id + "/hapus", "POST"); muat(); } catch (e) { tulis(e.message, true); } }; c.append(u, " ", x); }); }
+$("berkas").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text());
+  if (j.templat) { $("tpl").value = JSON.stringify(j.templat, null, 1); if (j.nama) $("nama").value = j.nama; if (j.deskripsi) $("ket").value = j.deskripsi; } else $("tpl").value = JSON.stringify(j, null, 1);
+  if (!$("nama").value) $("nama").value = f.name.replace(/[.]json$/i, ""); } catch (x) { tulis("Berkas bukan JSON yang sah.", true); } };
+$("f").onsubmit = async e => { e.preventDefault(); try { await api("/studio/api/visual", "POST", {nama: $("nama").value, deskripsi: $("ket").value, templat: $("tpl").value}); tulis("Tersimpan."); muat(); } catch (x) { tulis(x.message, true); } };
+muat();
+</script></html>

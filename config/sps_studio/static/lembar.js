@@ -501,9 +501,13 @@
       try { nilai = await Studio.api(`/studio/api/nilai/${L.ds}?kolom=${encodeURIComponent(pil.field)}`); }
       catch (e) { Studio.notif(esc(e.message), true); return; }
       const dipilih = new Set((lama?.nilai || nilai).map(String));
+      let sets = [];
+      try { sets = ((await Studio.api("/metrik/api/set")).set || []).filter(s => s.kolom === pil.field); } catch (e) { sets = []; }
       Studio.dialog({judul: `Filter: ${labelPil(pil)}`, isi: `
         <input type="text" id="fCari" placeholder="Cari nilai">
-        <div style="margin:8px 0"><button class="kecil" id="fSemua">Semua</button> <button class="kecil" id="fKosong">Tidak ada</button></div>
+        <div style="margin:8px 0"><button class="kecil" id="fSemua">Semua</button> <button class="kecil" id="fKosong">Tidak ada</button>
+          <button class="kecil" id="fSimpanSet" title="Simpan nilai yang dicentang sebagai set bernama, dipakai ulang di chart lain">Simpan sebagai set…</button>
+          ${sets.length ? `<select id="fPakaiSet"><option value="">Pakai set…</option>${sets.map(s => `<option value="${esc(s.nama)}">${esc(s.nama)} (${s.jumlah})</option>`).join("")}</select>` : ""}</div>
         <div class="nilaiList" id="fNilai">${nilai.map(v => `<label><input type="checkbox" value="${esc(v)}" ${dipilih.has(String(v)) ? "checked" : ""}> ${esc(v ?? "(kosong)")}</label>`).join("")}</div>`,
         padaOk: () => {
           const pilih = $$("#fNilai input:checked").map(c => nilai.find(v => String(v) === c.value));
@@ -513,6 +517,22 @@
       $("#fCari").oninput = () => $$("#fNilai label").forEach(l => { l.style.display = l.textContent.toLowerCase().includes($("#fCari").value.toLowerCase()) ? "" : "none"; });
       $("#fSemua").onclick = () => $$("#fNilai input").forEach(c => { c.checked = true; });
       $("#fKosong").onclick = () => $$("#fNilai input").forEach(c => { c.checked = false; });
+      $("#fSimpanSet").onclick = async () => {
+        const pilih = $$("#fNilai input:checked").map(c => c.value);
+        if (!pilih.length) { Studio.notif("Centang minimal satu nilai.", true); return; }
+        const nama = (prompt("Nama set (huruf, angka, garis bawah):") || "").trim();
+        if (!nama) return;
+        try { await Studio.api("/metrik/api/set", {nama, kolom: pil.field, nilai: pilih}); Studio.notif(`Set '${esc(nama)}' tersimpan.`); }
+        catch (e) { Studio.notif(esc(e.message), true); }
+      };
+      if ($("#fPakaiSet")) $("#fPakaiSet").onchange = async () => {
+        const n = $("#fPakaiSet").value; if (!n) return;
+        try {
+          const s = (await Studio.api(`/metrik/api/set?nama=${encodeURIComponent(n)}`)).set;
+          const ada = new Set((s?.nilai || []).map(String));
+          $$("#fNilai input").forEach(c => { c.checked = ada.has(c.value); });
+        } catch (e) { Studio.notif(esc(e.message), true); }
+      };
     } else {
       Studio.dialog({judul: `Filter: ${pil.field}`, isi: `
         <p class="ket">Menyaring baris data sebelum dijumlahkan. Kosongkan untuk tanpa batas.</p>
@@ -540,8 +560,30 @@
   const spec = () => ({dataset_id: L.ds, judul: $("#judulLembar").value.trim(), tanda: tandaEfektif(),
     kolom: L.kolom.map(keSpec), baris: L.baris.map(keSpec), warna: keSpec(L.warna), ukuran: keSpec(L.ukuran),
     label: L.label, filter: filterSpec(), urut: L.urut, batas: L.topN || BATAS_PRATINJAU, analitik: L.analitik,
-    kalkulasi: L.kalkulasi || "", skala_warna: !!L.skala, ambang: TANDA_AMBANG.includes(tandaEfektif()) ? L.ambang : {},
+    kalkulasi: L.kalkulasi || "", skala_warna: !!L.skala, peta_batas: tandaEfektif() === "peta_batas" ? (+L.batas || 0) : 0, kustom: tandaEfektif() === "kustom" ? (+L.kustom || 0) : 0, ambang: TANDA_AMBANG.includes(tandaEfektif()) ? L.ambang : {},
+    bertingkat: bertingkatSah(),
     simulasi: L.simSimpan && simulasiAktif() ? {ukuran: L.simulasi.ukuran, persen: L.simulasi.persen} : null});
+  /* ---------- Kalkulasi bertingkat (total tetap per kelompok, setara LOD) ---------- */
+  const bertingkatSah = () => (L.bertingkat || []).filter(b => b.kelompok.every(k => dimensi().some(d => d.field === k))
+    && (b.field === "__baris__" || ukuran().some(u => u.field === b.field)));
+  function renderBertingkat() {
+    const u = ukuran(), d = dimensi();
+    $("#barisBertingkat").style.display = d.length && u.length && tandaEfektif() === "tabel" || d.length >= 2 && u.length ? "" : "none";
+    $("#btUkuran").innerHTML = u.map((p, i) => `<option value="${i}">${esc(p.agg || "SUM")}(${esc(p.nama || p.field)})</option>`).join("");
+    $("#btKelompok").innerHTML = `<option value="">per seluruh data</option>` + d.map(p => `<option value="${esc(p.field)}">per ${esc(p.nama || p.field)}</option>`).join("");
+    const sah = new Set(bertingkatSah());
+    $("#daftarBertingkat").innerHTML = (L.bertingkat || []).map((b, i) =>
+      `<span class="chip" style="${sah.has(b) ? "" : "opacity:.5"}" title="${sah.has(b) ? "" : "Tidak dipakai: kolom tidak ada di rak"}">${esc(b.nama)} <button type="button" data-hb="${i}" aria-label="Hapus">×</button></span>`).join("");
+    $$("#daftarBertingkat [data-hb]").forEach(t => t.onclick = () => { L.bertingkat.splice(+t.dataset.hb, 1); perbarui(); });
+  }
+  function tambahBertingkat() {
+    const p = ukuran()[+$("#btUkuran").value]; if (!p) return;
+    const k = $("#btKelompok").value, dim = dimensi().find(x => x.field === k);
+    if ((L.bertingkat || []).length >= 5) return;
+    (L.bertingkat = L.bertingkat || []).push({nama: `Tetap ${p.agg || "SUM"}(${p.nama || p.field})${k ? " per " + (dim?.nama || k) : ""}`.slice(0, 60),
+      field: p.field, agg: p.agg || "SUM", kelompok: k ? [k] : [], ikut_filter: false});
+    perbarui();
+  }
   const horizontal = () => L.baris.some(p => p.peran === "dimensi") && !L.kolom.some(p => p.peran === "dimensi");
 
   /* ---------- Wawasan (PK 2.9) ----------
@@ -585,7 +627,7 @@
       const sim = simulasiAktif();
       Studio.bisaJelaskan = TANDA_ANALITIK.includes(t) && hasil.dimensi.length === 1 && (hasil.waktu || []).length === 1 && !sim;
       const info = Studio.gambar($("#grafik"), denganSimulasi(L.hasil), t, {horizontal: horizontal(), label: L.label, skala: L.skala,
-        ambang: TANDA_AMBANG.includes(t) && Object.keys(L.ambang || {}).length ? L.ambang : null,
+        ambang: TANDA_AMBANG.includes(t) && Object.keys(L.ambang || {}).length ? L.ambang : null, batasId: t === "peta_batas" ? (+L.batas || 0) : 0, kustomId: t === "kustom" ? (+L.kustom || 0) : 0,
         klik: pilTelusur() ? nama => { const p = pilTelusur(); if (p && telusuri(p, 1, nama)) perbarui(); } : null,
         klikKanan: Studio.bisaJelaskan ? (i, nama, ev) => menuJelaskan(nama, ev) : null}) || {};
       if (sim) info.catatan = `Simulasi: ${sim.ukuran} ${sim.persen > 0 ? "+" : ""}${sim.persen}% ` +
@@ -653,8 +695,11 @@
     const dimWaktu = satu && !!dimensi()[0]?.waktu;            // YoY butuh dimensi tanggal
     $('#pilihKalkulasi option[value="yoy"]').disabled = !dimWaktu;
     if (L.kalkulasi === "yoy" && satu && !dimWaktu) { L.kalkulasi = ""; $("#pilihKalkulasi").value = ""; }
+    renderBertingkat();
     $("#barisSkala").style.display = tandaEfektif() === "tabel" ? "" : "none";
     $("#barisAmbang").style.display = TANDA_AMBANG.includes(tandaEfektif()) ? "" : "none";
+    $("#barisBatas").style.display = tandaEfektif() === "peta_batas" ? "" : "none";
+    $("#barisKustom").style.display = tandaEfektif() === "kustom" ? "" : "none";
     const r = Object.values(L.hasil?.analitik?.seri || {}).find(x => x.ramalan)?.ramalan;
     $("#anKet").innerHTML = !bisa ? "Untuk Garis, Area, atau Batang dengan satu dimensi berurutan (mis. bulan), boleh ditambah satu dimensi di Warna."
       : perWarna && !L.hasil?.analitik ? "Dihitung per nilai Warna (maks. 8 terbesar). Hanya tampil di Studio; chart tersimpan berisi data aslinya."
@@ -697,9 +742,11 @@
     L.kolom = (s.kolom || []).map(pil); L.baris = (s.baris || []).map(pil);
     L.warna = pil(s.warna); L.ukuran = pil(s.ukuran); L.label = !!s.label; L.urut = s.urut || "";
     L.topN = s.batas && s.batas < BATAS_PRATINJAU ? s.batas : 0; $("#topN").value = L.topN || "";
-    L.kalkulasi = s.kalkulasi || ""; L.skala = !!s.skala_warna;
+    L.kalkulasi = s.kalkulasi || ""; L.skala = !!s.skala_warna; L.bertingkat = (s.bertingkat || []).map(b => ({...b}));
     $("#pilihKalkulasi").value = L.kalkulasi; $("#pakaiSkala").checked = L.skala;
     L.simulasi = s.simulasi && s.simulasi.persen ? {...s.simulasi} : null; L.simSimpan = !!L.simulasi;
+    L.batas = s.peta_batas || 0; $("#pilihBatas").value = String(L.batas);
+    L.kustom = s.kustom || 0; $("#pilihKustom").value = String(L.kustom);
     L.ambang = s.ambang || {}; $("#ambangAtas").value = L.ambang.atas ?? ""; $("#ambangBawah").value = L.ambang.bawah ?? "";
     L.filter = [];
     const kelompok = {};
@@ -785,7 +832,7 @@
   /* ---------- Tombol ---------- */
   function bersihkan(render = true) {
     Object.assign(L, {kolom: [], baris: [], warna: null, ukuran: null, filter: [], tanda: "otomatis", label: false, urut: "",
-                      chartId: null, analitik: {}, topN: 0, kalkulasi: "", skala: false, ambang: {}, simulasi: null, simSimpan: false, pasang: []});
+                      chartId: null, analitik: {}, topN: 0, kalkulasi: "", bertingkat: [], skala: false, batas: 0, ambang: {}, simulasi: null, simSimpan: false, pasang: []});
     sinkronAlamat();
     $("#topN").value = ""; $("#pilihKalkulasi").value = ""; $("#pakaiSkala").checked = false;
     renderPasang(); $("#judulLembar").value = ""; $("#pakaiLabel").checked = false; $("#pilihTanda").value = "otomatis";
@@ -803,6 +850,7 @@
     $("#pilihTanda").onchange = () => { L.tanda = $("#pilihTanda").value; perbarui(); };
     pasangJenis(); renderJenis();
     $("#pakaiLabel").onchange = () => { L.label = $("#pakaiLabel").checked; perbarui(); };
+    $("#btTambah").onclick = tambahBertingkat;
     $("#pilihKalkulasi").onchange = () => { L.kalkulasi = $("#pilihKalkulasi").value; perbarui(); };
     $("#pakaiSkala").onchange = () => { L.skala = $("#pakaiSkala").checked; perbarui(); };
     // Ambang (format bersyarat): kosong = tidak dipakai; hijau harus > merah (dicek juga di server).
@@ -814,6 +862,10 @@
       L.ambang = a; perbarui();
     };
     $("#ambangAtas").onchange = ubahAmbang; $("#ambangBawah").onchange = ubahAmbang;
+    $("#pilihBatas").onchange = () => { L.batas = +$("#pilihBatas").value || 0; perbarui(); };
+    Studio.api("/studio/api/batas").then(d => { const s = $("#pilihBatas"); d.forEach(b => s.append(new Option(`${b.nama} (${b.jumlah} wilayah)`, String(b.id)))); s.value = String(L.batas || 0); }).catch(() => {});
+    $("#pilihKustom").onchange = () => { L.kustom = +$("#pilihKustom").value || 0; perbarui(); };
+    Studio.api("/studio/api/visual").then(d => { const s = $("#pilihKustom"); d.forEach(b => s.append(new Option(b.nama, String(b.id)))); s.value = String(L.kustom || 0); }).catch(() => {});
     $("#simUkuran").onchange = () => { L.simulasi = {ukuran: $("#simUkuran").value, persen: Number($("#simPersen").value)}; perbarui(); };
     $("#simPersen").oninput = () => { $("#simNilai").textContent = `${$("#simPersen").value > 0 ? "+" : ""}${$("#simPersen").value}%`; };
     $("#simSimpan").onchange = () => { L.simSimpan = $("#simSimpan").checked; perbarui(); };

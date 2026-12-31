@@ -131,6 +131,12 @@ Dibaca **sekali** oleh `scripts\build-dashboards.ps1` bila database belum punya 
 
 Setelah terpasang, ubah lewat Pusat Kendali (nilai `.env` tidak menimpa lagi).
 
+### Mode gelap: Tema Kaca Kebijakan
+
+Mode gelap (menu akun › Tampilan) memakai gaya gelap-kaca: latar `#060810` dengan semburat aksen; kartu, panel, dialog, dan menu berlatar
+kaca + blur. Mode terang tetap bawaan. Palet chart (Tinta & Sakura) tidak berubah. `prefers-reduced-transparency` mematikan blur. Token:
+`--latar`, `--panel`, `--garis`, `--kaca`, `--tepi-kaca`, `--redup`; kode di akhir `config/sps_app/static/app.css`.
+
 ## 6. Cara kerja (untuk pengembang)
 
 ```

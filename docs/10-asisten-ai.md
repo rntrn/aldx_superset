@@ -162,7 +162,7 @@ Tidak perlu container tambahan: `pandas` + `numpy` sudah ada di image Superset.
 | Korelasi | Pearson r ≥ 0,7 | "jumlah_transaksi ↔ total sangat berkorelasi (r 0,98)" |
 | Segmen | k-means (numpy) | "kategori terbagi 3 kelompok" |
 
-4. **Jenis chart diusulkan dari bentuk data**, mencakup ke-23 jenis Studio Visual (satu daftar aturan,
+4. **Jenis chart diusulkan dari bentuk data**, mencakup ke-33 jenis Studio Visual (satu daftar aturan,
    `config/sps_studio/aturan.py`):
 
 | Bentuk data | Jenis yang diusulkan |

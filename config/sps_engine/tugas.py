@@ -30,7 +30,19 @@ def jadwal() -> int:
         segarkan.apply_async(args=[i, "jadwal"], queue="ekstrak")
     if ids:
         log.info("ALDx ekstrak: %d penyegaran terjadwal dikirim", len(ids))
+    try:
+        from sps_resmi import perkakas
+        for rid in perkakas.rantai_jatuh_tempo():
+            jalankan_rantai.apply_async(args=[rid], queue="ekstrak")
+    except Exception:  # noqa: BLE001 - rantai tidak boleh menghentikan jadwal ekstrak
+        log.exception("ALDx rantai: gagal menjadwalkan")
     return len(ids)
+
+
+@celery_app.task(name="sps.rantai.jalankan", soft_time_limit=BATAS_DETIK * 3)
+def jalankan_rantai(rantai_id: int) -> list:
+    from sps_resmi import perkakas
+    return perkakas.jalankan_rantai(rantai_id)
 
 
 @celery_app.task(name="sps.ramalan.segarkan", soft_time_limit=BATAS_DETIK)

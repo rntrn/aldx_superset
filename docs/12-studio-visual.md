@@ -77,7 +77,7 @@ Kolom dibagi otomatis (`config/sps_studio/bidang.py`):
 Jenis yang bisa dipakai menyala; **bingkai emas = rekomendasi**. Aturan kebutuhan ada di satu tempat:
 `ATURAN_TANDA` di `config/sps_studio/lembar.py` (dipakai server & browser).
 
-**23 jenis** dalam 6 kelompok (Angka, Tabel, Perbandingan, Komposisi, Sebaran, Peta). Daftar lengkap,
+**33 jenis** dalam 6 kelompok (Angka, Tabel, Perbandingan, Komposisi, Sebaran, Peta). Daftar lengkap,
 kebutuhan, dan galeri: [17-katalog-chart-peta-prediksi.md](17-katalog-chart-peta-prediksi.md).
 
 Urutan rekomendasi (yang pertama cocok dipakai):
@@ -378,6 +378,17 @@ SQL disusun SQLAlchemy sesuai dialek database asal (Oracle, ClickHouse, MySQL); 
 | Gabung: hak akses | Dataset baru memakai hak akses **kedua sisi** (`… AND …`). Kolom hak akses kanan yang menjadi kunci gabung cukup diwakili kolom kiri (nilainya sama). Left join: baris tanpa pasangan tetap tampil, kolom kanannya kosong |
 | Izin | Menyimpan butuh kemampuan **Kelola dataset** (Pusat Kendali → Hak akses) |
 
+### Kalkulasi bertingkat (setara LOD)
+
+Spesifikasi lembar menerima kunci `bertingkat`: agregat per kelompok yang **tidak ikut filter lembar** (atau ikut bila `ikut_filter`),
+mis. `{"nama": "Total cabang", "field": "total", "agg": "SUM", "kelompok": ["kd_cabang"]}` menambah kolom total per cabang di samping tiap
+baris cabang × saluran, berguna untuk persen terhadap induk. `kelompok` harus bagian dari dimensi lembar; kosong = total seluruh data;
+maksimal 5 per lembar. Dihitung di database dengan aturan baris berlaku (kode: `config/sps_studio/bertingkat.py`). Belum ada antarmuka
+di kanvas; parameter dashboard yang bisa digeser pembaca (V05) belum dikerjakan.
+
+## 3b. Laporan paginasi
+Tautan **Laporan paginasi** di kepala Studio (alamat `/studio/laporan`) membuka halaman cetak: pilih dataset, kolom, arah kertas A4, baris per halaman, dan kolom pemecah halaman (halaman baru untuk tiap nilai, dengan subtotal). Hasilnya halaman bernomor "Halaman X dari Y" dengan kepala kolom di tiap halaman dan total keseluruhan di halaman terakhir. Tekan **Cetak / simpan PDF** lalu pilih "Simpan sebagai PDF". Batas 5.000 baris; hak akses data sama dengan Studio.
+
 ## 4. Izin
 
 | Tindakan | Butuh |
@@ -394,7 +405,7 @@ Menu **Studio Visual** diberikan ke Admin & role dasar pengguna (`SPS_ROLE_PENGG
 
 ```
 config/sps_studio/
-├── lembar.py     spesifikasi lembar kerja, ATURAN_TANDA (23 jenis), query, -> chart Superset, WARNA
+├── lembar.py     spesifikasi lembar kerja, ATURAN_TANDA (33 jenis), query, -> chart Superset, WARNA
 ├── prediksi.py   ramalan Holt/Holt-Winters, tren, anomali (numpy)
 ├── ramalan.py    simpan ramalan ke ALDx Engine + RLS lingkup pembuat + penyegaran harian
 ├── bidang.py     panel Data: Dimensi & Ukuran
@@ -408,7 +419,7 @@ config/sps_studio/
 ├── halaman.html  tata letak & gaya
 └── static/
     ├── umum.js     API, format angka, menu, dialog, tab
-    ├── grafik.js   perender 23 jenis grafik, peta & analitik (ECharts)
+    ├── grafik.js   perender 33 jenis grafik, peta & analitik (ECharts)
     ├── indonesia.geojson  batas provinsi (lokal, tanpa internet)
     ├── lembar.js   lembar kerja (drag & drop, Tampilkan saya)
     ├── dasbor.js   penyusun dashboard
@@ -440,3 +451,6 @@ config/sps_studio/
 | Simpan ramalan: "ALDx Engine tidak bisa dihubungi" | container engine mati | `docker compose up -d engine`, atau simpan tanpa Ramalan |
 | Status "dicocokkan lewat nama" di peta provinsi | kolom berisi nama, bukan kode ISO | ubah ke kode ISO (ID-JK) sebelum disimpan |
 | Chart terlihat beda di Explore | Superset memakai pengaturan tampilannya sendiri | Rapikan di Explore; buka lagi di Studio memakai spesifikasi Studio |
+
+## Parameter dashboard dan panelnya
+Di halaman **Metrik resmi** (`/metrik/`) bagian *Parameter dashboard*: pilih dashboard, isi nama, label, rentang (min-maks), langkah, dan nilai awal, lalu **Simpan parameter**. Dataset membaca nilainya lewat `url_param`. **Pasang panel di dashboard** menaruh kotak di atas dashboard dengan tautan ke penggeser (`/metrik/parameter/<id>`); setelah digeser, dashboard dimuat ulang dengan nilai baru (bukan geser langsung di dalam dashboard). **Cabut panel** menghapus kotak itu. Hanya pemilik dashboard atau Admin.

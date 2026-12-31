@@ -10,7 +10,6 @@ Semua keputusan tercatat di jejak audit.
 from __future__ import annotations
 
 import contextvars
-import json
 import logging
 from datetime import datetime
 

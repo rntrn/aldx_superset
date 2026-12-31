@@ -10,15 +10,29 @@
   const tebak = (grup, nama, model, lain) => ({grup, nama, jenis: "tebak", model, ...lain});
   const klaster = (grup, nama, cara, lain) => ({grup, nama, jenis: "klaster", cara, ...lain});
   const anomali = (grup, nama, cara, lain) => ({grup, nama, jenis: "anomali", cara, ...lain});
+  const jelajah = (grup, nama, cara, lain) => ({grup, nama, jenis: "jelajah", cara, ...lain});
 
   const A = "Menebak (dataset pilihan Anda)", B = "Mengelompokkan (dataset pilihan Anda)",
-        C = "Mencari yang tidak lazim (dataset pilihan Anda)", D = "Data latihan pajak (fiktif)", E = "Data latihan penjualan";
+        C = "Mencari yang tidak lazim (dataset pilihan Anda)", F = "Menjelajahi data (dataset pilihan Anda)", D = "Data latihan pajak (fiktif)", E = "Data latihan penjualan";
 
   window.ML_CONTOH = [
     tebak(A, "Bandingkan 4 model utama", POKOK),
     tebak(A, "Bandingkan semua model kategori", ["linear", "pohon", "hutan", "ekstra", "boosting", "adaboost", "knn", "bayes", "lda", "sgd", "saraf", "svm"], {tugas: "klasifikasi"}),
     tebak(A, "Bandingkan semua model angka", ["linear", "lasso", "elastis", "huber", "pohon", "hutan", "ekstra", "boosting", "adaboost", "knn", "sgd", "saraf", "svm"], {tugas: "regresi"}),
     tebak(A, "Cepat: satu random forest", ["hutan"]),
+    tebak(A, "Setel otomatis: pohon dan tetangga terdekat", ["pohon", "knn"], {atur: {setel: true}}),
+    jelajah(F, "Proyeksi PCA: lihat bentuk data", "pca"),
+    jelajah(F, "Peta t-SNE: kelompok tersembunyi", "tsne"),
+    jelajah(F, "Peta MDS: jarak antar baris", "mds"),
+    jelajah(F, "Matriks korelasi antar kolom angka", "korelasi"),
+    jelajah(F, "Distribusi tiap kolom (histogram)", "distribusi"),
+    jelajah(F, "Topik dari kolom teks (uraian)", "topik"),
+    jelajah(F, "Violin: bentuk sebaran tiap kolom", "violin"),
+    jelajah(F, "Mosaik: kaitan dua kolom kategori", "mosaik"),
+    jelajah(F, "Dendrogram: pohon kemiripan baris", "dendrogram"),
+    jelajah(F, "Sentimen dari kolom teks", "sentimen"),
+    jelajah(F, "Ramalan deret waktu ARIMA", "deret"),
+    tebak(A, "Teliti penuh: bagi acak 10x dan leave-one-out", ["pohon", "hutan"], {lipat: 3, ulang: 10, loo: true}),
     tebak(A, "Mudah dijelaskan: pohon pendek", ["pohon"], {atur: {kedalaman: 3}}),
     tebak(A, "Keluarga pohon", ["pohon", "hutan", "ekstra", "boosting", "adaboost"]),
     tebak(A, "Model linear", ["linear", "sgd"]),
@@ -54,6 +68,9 @@
     klaster(D, "Kelompok potensi SP2DK", "gmm", {data: "sp2dk", k: 3, fitur: ["tahun_pajak", "nilai_potensi", "dasar"]}),
 
     tebak(E, "Tebak penjualan", ["linear", "lasso", "hutan", "boosting"], {data: "latihan_penjualan_harian", target: "penjualan", tugas: "regresi", fitur: PENJUALAN}),
+    jelajah(D, "Pengaruh fitur (nomogram): siapa yang tidak lapor SPT", "nomogram", {data: "kepatuhan_wp", target: "status_spt", tugas: "klasifikasi", fitur: WP}),
+    jelajah(E, "Peringkat penentu penjualan", "peringkat", {data: "latihan_penjualan_harian", target: "penjualan", tugas: "regresi", fitur: PENJUALAN}),
+    jelajah(D, "Aturan asosiasi: jenis, skala, sektor, status SPT", "asosiasi", {data: "kepatuhan_wp", fitur: ["jenis_wp", "skala", "sektor", "status_spt"]}),
     klaster(E, "Segmen penjualan", "kmeans", {data: "latihan_penjualan", k: 4, fitur: ["jumlah_transaksi", "total"]}),
     anomali(E, "Penjualan harian tidak lazim", "isolasi", {data: "latihan_penjualan_harian", fitur: ["unit", "transaksi", "penjualan"]}),
   ];
