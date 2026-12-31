@@ -3244,6 +3244,7 @@ def jalankan_semua() -> None:
         from sps_desktop import data as D, terbitan as TB
         from sps_izin import data as I
         import sps_resmi
+        I.IZIN.create(db.engine, checkfirst=True)                      # basis kosong (CI) belum punya tabel izin
         t = ds.get("latihan_penjualan")
         assert t is not None, "dataset latihan belum ada"
         assert TB.id_sah("abc") is None and TB.id_sah("terbitan-0001") == "terbitan-0001" and TB.id_sah("a/b/../c1234") is None
