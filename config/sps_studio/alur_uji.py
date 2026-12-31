@@ -46,7 +46,7 @@ def _salah(graf, kata: str, db=None) -> None:
 def jalankan() -> str:
     # 1. alur lama -> graf -> langkah setara -> SQL IDENTIK
     dasar = table("t1", *[column(x) for x in KOLOM[1]]).alias("dasar")
-    lama = prep.terapkan(dasar, KOLOM[1], LAMA, _sumber)
+    prep.terapkan(dasar, KOLOM[1], LAMA, _sumber)
     kasus = [LAMA, LAMA[:2], LAMA[2:3], [], LAMA[:1] + LAMA[2:3] + [{"jenis": "agregasi", "kelompok": ["NM"], "ukuran": [{"kolom": "total", "agg": "SUM"}]}]]
     for l in kasus:
         graf = alur.dari_langkah(1, l)

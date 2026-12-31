@@ -55,3 +55,10 @@ config/versi.json
 tests/e2e/hasil/
 tests/e2e/uji-otomatis.txt
 server/audit-salinan/
+
+# kunci cadangan terenkripsi (rahasia)
+server/kunci-cadangan.key
+
+# Berkas contoh besar (jangan masuk repo publik)
+docs/bahan-ajar/berkas/*.xlsx
+docs/bahan-ajar/berkas/*.zip

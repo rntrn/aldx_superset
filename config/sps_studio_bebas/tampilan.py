@@ -124,6 +124,35 @@ def api_simpan():
     return jsonify(simpanan.simpan(d.get("kanvas") or {}, d.get("id")))
 
 
+@bp.route("/api/jadikan-dashboard", methods=["POST"])
+@_login()
+def api_jadikan_dashboard():
+    """V07: kanvas bebas -> dashboard Superset lewat penyusun grid yang sama (Studio > Susun dashboard)."""
+    from sps_ai import alat
+    from sps_studio import dasbor, satu
+    d = _data()
+    try:
+        susunan = satu.kanvas_ke_susunan(d.get("kanvas") or {})
+        if not susunan["baris"]:
+            return jsonify(error="Kanvas belum punya chart/teks/gambar yang bisa dijadikan dashboard.", catatan=susunan["catatan"]), 400
+        hasil = dasbor.simpan({k: susunan[k] for k in ("judul", "keterangan", "baris")}, d.get("dashboard_id"))
+    except (model.DataSalah, alat.InputSalah, alat.IzinDitolak) as exc:
+        return jsonify(error=str(exc)), 400
+    return jsonify(**hasil, catatan=susunan["catatan"])
+
+
+@bp.route("/api/dari-dashboard/<int:dashboard_id>")
+@_login()
+def api_dari_dashboard(dashboard_id: int):
+    """V07: dashboard (grid) -> kanvas bebas, supaya bisa ditata ulang di kanvas lalu dijadikan dashboard lagi."""
+    from sps_ai import alat
+    from sps_studio import dasbor, satu
+    try:
+        return jsonify(satu.susunan_ke_kanvas(dasbor.buka(dashboard_id)))
+    except (model.DataSalah, alat.InputSalah, alat.IzinDitolak) as exc:
+        return jsonify(error=str(exc)), 400
+
+
 @bp.route("/api/kanvas/<int:kanvas_id>")
 @_login()
 def api_buka(kanvas_id: int):

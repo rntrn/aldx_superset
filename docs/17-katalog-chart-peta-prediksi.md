@@ -1,6 +1,6 @@
 # 17 · Katalog Chart, Peta & Analitik Prediktif
 
-Studio Visual punya **23 jenis chart** dalam 6 kelompok. Setiap jenis tersimpan sebagai chart
+Studio Visual punya **33 jenis chart** dalam 6 kelompok. Setiap jenis tersimpan sebagai chart
 Superset asli: bisa dibuka di Explore, dipasang di dashboard, dan memakai hak akses data (RLS).
 
 Cara memilih: seret kolom ke rak, lalu lihat panel **Tampilkan saya**. Tombol berbingkai emas
@@ -25,6 +25,7 @@ untuk melihat kebutuhannya).
 | | Batang 100% | 2 · 1 | Bar Chart (Expand) | komposisi per kategori dalam persen |
 | | Garis | 1–2 · 1–5 | Line Chart | perkembangan waktu |
 | | Area | 1–2 · 1–3 | Area Chart | perkembangan + komposisi |
+| | Kombinasi | 1 · 2 | Mixed Chart (batang + garis, dua sumbu) | dua ukuran berbeda skala, mis. nilai (batang) dan persentase (garis) |
 | | Waterfall | 1 · 1 | Waterfall | kontribusi tiap bagian ke total |
 | | Radar | 1 · 3–8 | Radar | profil beberapa ukuran sekaligus |
 | Komposisi | Pie | 1 · 1 | Pie (donut) | bagian dari keseluruhan (≤ 7 bagian) |
@@ -33,6 +34,13 @@ untuk melihat kebutuhannya).
 | | Corong | 1 · 1 | Funnel | tahapan yang menyusut |
 | | Awan kata | 1 · 1 | Word Cloud | menonjolkan nama dengan nilai besar |
 | Sebaran | Sebar | 1 · 2–3 | Bubble | hubungan dua ukuran |
+| | Histogram | 1 angka · 1 | Histogram | bentuk sebaran nilai sebuah kolom angka (10 rentang) |
+| Lainnya | Visual kustom | 1 · 1–3 | Table (tersimpan sebagai tabel) | templat JSON ECharts dari Pustaka visual kustom (mawar, radar, corong, gelembung, pengukur, atau buatan sendiri) |
+| | Koordinat paralel | 1 · 2–8 | Parallel Coordinates | membandingkan banyak ukuran sekaligus per kategori |
+| Angka | Bullet | 0–1 · 2 (capaian, target) | Bullet Chart | capaian terhadap target; target di chart Superset berupa angka tetap saat disimpan |
+| Waktu | Gantt | 3–4 · 0 (tugas, mulai, selesai, kelompok) | Gantt Chart | jadwal, masa berlaku, jatuh tempo |
+| | Kalender-panas | 1 tanggal · 1 | Calendar Heatmap | pola harian atau mingguan sepanjang tahun |
+| | Kandelstik | 1 · 4 (buka, tutup, rendah, tinggi) | Table (Superset tanpa jenis ini) | pergerakan nilai dengan rentang tiap periode |
 | | Box plot | 2 · 1 | Box Plot | sebaran nilai, pencilan |
 | | Sankey | 2 · 1 | Sankey | aliran dari kategori A ke B |
 | Peta | Peta provinsi | 1 (kode provinsi) · 1 | Country Map (Indonesia) | nilai per provinsi |
@@ -156,3 +164,9 @@ Saat lembar dengan **Ramalan**, **Garis tren**, **Rata bergerak**, **Garis rata-
 | `config/sps_studio/lembar.py` | `ATURAN_TANDA` (23 jenis), konversi ke chart Superset |
 | `config/sps_studio/static/grafik.js` | perender pratinjau (ECharts, peta GeoJSON lokal) |
 | `config/sps_studio/static/indonesia.geojson` | batas provinsi Indonesia |
+
+## Peta kabupaten/kota
+Jenis **Peta kabupaten/kota** (Studio): satu dimensi nama wilayah + satu ukuran. Contoh nama yang dikenali: `Aceh Barat`, `Kab. Aceh Barat`, `Kabupaten Aceh Barat`, `Kota Bandung`. Berkas batas `config/sps_studio/static/kabupaten.geojson` (519 kabupaten/kota) disederhanakan dari geoBoundaries IDN ADM2 (data BPS, WFP, OCHA, tahun 2020), lisensi **CC BY 3.0 IGO**: wajib menyebut sumber; boleh dipakai dan diubah. Batas disederhanakan (~1 km), jadi bukan untuk keperluan hukum/survei. Di Superset chart ini tersimpan sebagai tabel.
+
+## Peta batas wilayah sendiri
+Unggah di `/studio/batas` (atau tautan *Unggah…* di panel Studio): berkas GeoJSON `FeatureCollection` berisi `Polygon`/`MultiPolygon` dengan lintang-bujur WGS84 (bukan UTM), maksimal 8 MB. Pilih properti yang berisi nama wilayah; nama harus unik. Lalu pilih jenis **Peta batas sendiri**, satu dimensi (nama wilayah) dan satu ukuran, dan pilih batasnya di panel kanan. Anda bertanggung jawab atas hak pakai data batas yang diunggah. Batas yang terlalu rinci sebaiknya disederhanakan dulu (mis. mapshaper.org).

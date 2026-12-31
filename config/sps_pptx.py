@@ -136,7 +136,7 @@ def buat(judul: str, keterangan: str, slide: list[dict], sekarang: datetime | No
     waktu = (sekarang or datetime.now()).strftime("%d-%m-%Y %H:%M")
     jenis_media, isi_slide, berkas = set(), [], {}
 
-    sampul = (f'<p:bg><p:bgPr><a:solidFill><a:srgbClr val="1F4E79"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>')
+    sampul = ('<p:bg><p:bgPr><a:solidFill><a:srgbClr val="1F4E79"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>')
     isi_slide.append(_slide(
         _teks(2, "Judul", TEPI * 2, TINGGI // 3, LEBAR - TEPI * 4, 1400000, judul or "Dashboard", 4000, True, "FFFFFF") +
         _teks(3, "Keterangan", TEPI * 2, TINGGI // 3 + 1500000, LEBAR - TEPI * 4, 1600000,

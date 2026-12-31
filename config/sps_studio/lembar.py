@@ -101,6 +101,8 @@ class Lembar:
     skala_warna: bool = False         # tabel: latar sel makin pekat untuk nilai makin besar
     ambang: dict = field(default_factory=dict)   # angka/tabel: {"atas": x} hijau bila >= x, {"bawah": y} merah bila <= y
     simulasi: dict = field(default_factory=dict) # skenario what-if tersimpan: {"ukuran": label, "persen": 10}
+    kustom: int = 0                   # kustom: id templat visual kustom (sps_studio/visual_kustom.py)
+    peta_batas: int = 0               # peta_batas: id batas wilayah buatan sendiri (sps_studio/batas.py)
     bertingkat: list = field(default_factory=list)  # kalkulasi bertingkat (setara LOD), lihat sps_studio/bertingkat.py
 
     # --- Turunan --------------------------------------------------------------------
@@ -155,7 +157,7 @@ class Lembar:
                 "warna": pil(self.warna), "ukuran": pil(self.ukuran), "label": self.label,
                 "filter": self.filter, "urut": self.urut, "batas": self.batas, "analitik": self.analitik,
                 "kalkulasi": self.kalkulasi, "skala_warna": self.skala_warna, "ambang": self.ambang,
-                "simulasi": self.simulasi, "bertingkat": self.bertingkat}
+                "simulasi": self.simulasi, "bertingkat": self.bertingkat, "peta_batas": self.peta_batas, "kustom": self.kustom}
 
 
 def _unik(pils: list[Pil]) -> list[Pil]:
@@ -201,10 +203,12 @@ def dari_dict(d: dict) -> tuple[Any, Lembar]:
         baris=[_pil(t, p) for p in d.get("baris") or []],
         warna=_pil(t, d.get("warna")), ukuran=_pil(t, d.get("ukuran")),
         label=bool(d.get("label")), filter=list(d.get("filter") or []),
-        urut=str(d.get("urut") or ""), batas=max(1, min(int(d.get("batas") or 1000), 10000)),
+        urut=str(d.get("urut") or ""), batas=max(1, min(int(d.get("batas") or (10000 if tanda == "histogram" else 1000)), 10000)),
         analitik=_analitik(d.get("analitik")),
         kalkulasi=str(d.get("kalkulasi") or "") if d.get("kalkulasi") in KALKULASI else "",
-        skala_warna=bool(d.get("skala_warna")), ambang=_ambang(d.get("ambang")) if tanda in TANDA_AMBANG else {})
+        skala_warna=bool(d.get("skala_warna")), ambang=_ambang(d.get("ambang")) if tanda in TANDA_AMBANG else {},
+        peta_batas=max(0, int(d.get("peta_batas") or 0)) if tanda == "peta_batas" else 0,
+        kustom=max(0, int(d.get("kustom") or 0)) if tanda == "kustom" else 0)
     pangkas(t, lembar)
     from sps_studio import bertingkat
     lembar.bertingkat = bertingkat.parse(t, d.get("bertingkat"), [p.field for p in lembar.dimensi], AGREGAT)
@@ -225,7 +229,7 @@ def pangkas(t, lembar: Lembar) -> None:
         dim = sorted(dim, key=lambda p: not _kolom_waktu(t, p.field))
     if a.get("geo") == "titik":
         dim = sorted(dim, key=lambda p: peran_geo(p.field) not in ("lintang", "bujur"))
-    if lembar.tanda == "peta_wilayah":
+    if lembar.tanda in ("peta_wilayah", "peta_kabupaten", "peta_batas"):
         dim = sorted(dim, key=lambda p: peran_geo(p.field) != "wilayah")
     if a["grup"] == "Komposisi":                     # pie/treemap/corong: kategori lebih bermakna daripada tanggal
         dim = sorted(dim, key=lambda p: _kolom_waktu(t, p.field))
@@ -358,7 +362,8 @@ def _metrik(p: Pil) -> Any:
 
 
 def _filter(t, lembar: Lembar) -> list[dict]:
-    return alat._filter_bersih(t, [{"kolom": f.get("field"), "op": f.get("op"), "nilai": f.get("nilai")}
+    from sps_resmi import perkakas
+    return alat._filter_bersih(t, [{"kolom": f.get("field"), "op": f.get("op"), "nilai": perkakas.pecah_set(f.get("nilai"))}
                                    for f in lembar.filter])
 
 
@@ -566,7 +571,7 @@ def ke_superset(t, lembar: Lembar) -> tuple[str, dict]:
         p.update(metric=M[0], y_axis_format="SMART_NUMBER", header_font_size=0.4)
         if lembar.ambang:
             p["conditional_formatting"] = format_ambang(L0, lembar.ambang)
-    elif tanda == "tabel":
+    elif tanda in ("tabel", "peta_kabupaten", "peta_batas", "kandelstik", "kustom"):     # peta kabupaten/batas sendiri digambar Studio; di Superset disimpan sebagai tabel
         if M:
             p.update(query_mode="aggregate", groupby=D, metrics=M, order_desc=True,
                      show_cell_bars=not (lembar.skala_warna or lembar.ambang), server_page_length=25)
@@ -606,6 +611,16 @@ def ke_superset(t, lembar: Lembar) -> tuple[str, dict]:
                 # batang mendatar digambar dari bawah: urutan dibalik agar yang pertama tetap di atas (= pratinjau)
                 p.update(x_axis_sort=L0,
                          x_axis_sort_asc=(lembar.urut == "naik") != lembar.horizontal)
+    elif tanda == "kombinasi":
+        # Batang untuk ukuran pertama (sumbu kiri), garis untuk ukuran kedua (sumbu kanan): "dual axis"
+        kategori = not _kolom_waktu(t, D[0])
+        p.update(x_axis=D[0], metrics=M[:1], groupby=[], metrics_b=M[1:2], groupby_b=[],
+                 seriesType="bar", seriesTypeB="line", yAxisIndex=0, yAxisIndexB=1,
+                 xAxisForceCategorical=kategori, x_axis_time_format="smart_date", truncateXAxis=True,
+                 y_axis_format="SMART_NUMBER", y_axis_format_secondary="SMART_NUMBER",
+                 show_legend=True, rich_tooltip=True, show_value=lembar.label, show_value_secondary=lembar.label,
+                 adhoc_filters_b=[dict(f) for f in p["adhoc_filters"]], x_axis_sort_asc=lembar.urut != "turun",
+                 minorTicks=False, zoomable=False, markerEnabled=True, markerSize=6)
     elif tanda == "pie":
         # label di luar lingkaran terpotong di kartu dashboard: persen di dalam cincin, nama di legenda atas
         p.update(groupby=D[:1], metric=M[0], donut=True, show_labels=True, label_type="percent",
@@ -654,6 +669,47 @@ def ke_superset(t, lembar: Lembar) -> tuple[str, dict]:
                  number_format="SMART_NUMBER", legendOrientation="top")
     elif tanda == "awan_kata":
         p.update(series=D[0], metric=M[0], size_from=12, size_to=56, rotation="flat")
+    elif tanda == "gantt":
+        # baris asli: tugas, mulai, selesai, (seri berwarna)
+        p.update(start_time=D[1], end_time=D[2], y_axis=D[0], series=D[3] if len(D) > 3 else None,
+                 tooltip_metrics=[], tooltip_columns=[], order_by_cols=[], show_legend=True,
+                 x_axis_time_format="smart_date", y_axis_format="SMART_NUMBER")
+        p.pop("groupby", None)
+    elif tanda == "kalender":
+        if not _kolom_waktu(t, D[0]):
+            raise alat.InputSalah(f"Kalender-panas butuh kolom bertipe tanggal; '{D[0]}' bukan tanggal.")
+        rentang = RENTANG_YOY                       # Superset menolak rentang tanpa batas; pakai batas data bila bisa
+        try:
+            hari = sorted(str(b[D[0]])[:10] for b in jalankan(t, lembar)["baris"] if b.get(D[0]))
+            if hari:
+                from datetime import date, timedelta
+                akhir = date.fromisoformat(hari[-1]) + timedelta(days=1)
+                rentang = f"{hari[0]} : {akhir.isoformat()}"
+        except Exception:  # noqa: BLE001 - rentang lebar tetap sah
+            pass
+        p.update(granularity_sqla=D[0], metrics=M[:1], domain_granularity="month", subdomain_granularity="day",
+                 cell_size=12, cell_padding=2, cell_radius=0, steps=10, linear_color_scheme=SKEMA_RUNTUN,
+                 y_axis_format="SMART_NUMBER", x_axis_time_format="smart_date", show_legend=True, show_values=False,
+                 show_metric_name=False)
+        p["adhoc_filters"] = [f for f in p["adhoc_filters"] if f.get("operator") != "TEMPORAL_RANGE"] + [
+            {"expressionType": "SIMPLE", "clause": "WHERE", "subject": D[0], "operator": "TEMPORAL_RANGE", "comparator": rentang}]
+        p["time_range"] = rentang             # kalender-panas Superset menolak rentang tanpa batas
+    elif tanda == "bullet":
+        # Superset hanya menerima target sebagai angka tetap: nilai target SAAT DISIMPAN dicatat sebagai penanda
+        hasil = jalankan(t, lembar)
+        ukur = [label_ukuran(lembar, u) for u in lembar.ukuran_semua]
+        target = sum(float(b.get(ukur[1]) or 0) for b in hasil["baris"])
+        p.update(metric=M[0], ranges=f"{target * 0.6:.4g},{target * 0.9:.4g},{max(target * 1.2, 1):.4g}",
+                 range_labels="Kurang,Cukup,Baik", markers=f"{target:.6g}", marker_labels="Target",
+                 marker_lines="", marker_line_labels="")
+        p.pop("groupby", None)
+    elif tanda == "paralel":
+        p.update(series=D[0], metrics=M, secondary_metric=M[0], limit=min(lembar.batas, 100), show_datatable=False,
+                 include_series=False, linear_color_scheme=SKEMA_RUNTUN)
+    elif tanda == "histogram":
+        # Superset menghitung histogram dari baris asli kolom angka; ukuran di Studio hanya untuk pratinjau
+        p.update(column=D[0], groupby=[], bins=10, normalize=False, cumulative=False, x_axis_title=D[0],
+                 y_axis_title="Jumlah baris", show_value=lembar.label, row_limit=50000)
     elif tanda == "box_plot":
         p.update(groupby=D[:1], columns=D[1:2], metrics=M, whiskerOptions="Tukey",
                  x_axis_title_margin=15, y_axis_format="SMART_NUMBER")

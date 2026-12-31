@@ -10,6 +10,131 @@ ketiga cara memasang ([29 §1](29-versi-pembaruan-hapus-total.md)).
 
 ---
 
+## 2026.12.19.105 · Rilis: visual kustom, gambar dan sekuens, ARIMA musiman penuh, bahan dukungan
+- **Visual kustom** (Studio Visual, jenis chart baru, kini 33 jenis): templat JSON opsi ECharts dengan tanda data (`$kategori`, `$nilai1`, …), enam templat bawaan (mawar, radar, corong, garis tangga, gelembung, pengukur). Pustaka di `/studio/visual-kustom`: tambah, hapus, unduh dan impor berkas .json untuk berbagi antarpengguna. Templat hanya data (tanpa kode); teks dengan "<", tautan, atau "javascript:" ditolak. Di Superset tersimpan sebagai tabel.
+- **Analisis gambar dan sekuens** (`/ml/media`, tautan "Gambar & sekuens" di Lab ML): ciri gambar (ukuran, warna dominan, kecerahan, kontras, ketajaman), gambar hampir kembar, dan pengelompokan; sekuens DNA/RNA/protein (komposisi, GC, balik-komplemen, terjemahan, ORF, cari motif, massa dan GRAVY protein). Diproses di memori, tidak disimpan.
+- **ARIMA musiman penuh** di Lab ML: SARIMA(p,d,q)(P,D,Q)m dengan suku AR dan MA musiman, dipilih dengan AIC.
+- **Bahan dukungan dan sertifikasi** (dokumen 54): templat tingkat dukungan, peta bukti kontrol, `scripts\paket-dukungan.ps1` (paket diagnosis tanpa sandi/data), `scripts\buat-sbom.ps1` (daftar bahan perangkat lunak). Penunjukan tim dukungan, SLA, dan sertifikat sendiri tetap keputusan organisasi dan lembaga penilai.
+
+## 2026.12.19.104 · Laporan paginasi dan ARIMA penuh
+- **Laporan paginasi** (Studio Visual, tautan "Laporan paginasi" di kepala halaman, alamat `/studio/laporan`): pilih dataset dan kolom, arah kertas A4 (tegak atau mendatar), jumlah baris per halaman, dan kolom pemecah halaman. Tabel panjang dipecah menjadi halaman dengan judul, tanggal, nomor "Halaman X dari Y", kepala kolom di tiap halaman, subtotal per kelompok, dan total keseluruhan di halaman terakhir. Cetak atau simpan sebagai PDF lewat dialog cetak browser. Paling banyak 5.000 baris. Hak akses data sama dengan Studio.
+- **Lab ML, deret waktu kini ARIMA(p,d,q) penuh**: banyaknya selisih dipilih otomatis, orde AR dan MA (masing-masing sampai 3) dipilih dengan AIC, ramalan 12 titik dengan pita 95%, dan uji Ljung-Box pada sisa model. Selisih musiman (periode 4, 7, 12, 24, atau 52) dikenali otomatis dari pola autokorelasi; suku AR/MA musiman menyusul di versi .105.
+
+## 2026.12.19.103 · Lima chart baru dan sisa kotak analisis Lab ML
+- Studio Visual: **Gantt** (tugas, mulai, selesai, kelompok), **Bullet** (capaian vs target), **Kalender-panas** (nilai per hari), **Kandelstik** (buka-tutup-rendah-tinggi), dan **Koordinat paralel**. Kini 32 jenis. Gantt, Bullet, Kalender-panas, dan Koordinat paralel tersimpan sebagai chart Superset asli; Kandelstik tersimpan sebagai tabel (Superset tidak punya jenis kandelstik). Bullet di Superset hanya menerima target berupa angka tetap, jadi nilai target saat chart disimpan yang dicatat.
+- Lab ML, Jelajahi data kini 14 cara: tambahan **violin**, **mosaik dan sieve** (uji khi-kuadrat), **dendrogram**, **pengaruh fitur setara nomogram**, **sentimen teks** (kamus kata sederhana), dan **deret waktu AR(p) dengan ramalan 12 titik**.
+- Lab ML, evaluasi: **kurva lift** dan **kurva kalibrasi** (target dua kategori), **bagi acak berulang** (10 atau 20 kali) dan **leave-one-out** di kotak Bagi latih/uji.
+- Belum ada: analisis gambar.
+
+## 2026.12.19.102 · Chart Kombinasi dan kotak analisis Lab ML
+- Studio Visual: jenis baru **Kombinasi (batang + garis)** dengan dua sumbu nilai: ukuran pertama batang di kiri, ukuran kedua garis di kanan. Tersimpan sebagai chart Superset "mixed_timeseries" (bisa dibuka di Explore dan dipasang di dashboard). Kini 27 jenis; jenis baru Histogram (kolom angka dikelompokkan ke 10 rentang, tersimpan sebagai histogram Superset).
+- Lab ML: kotak baru **Jelajahi data** dengan delapan cara: proyeksi PCA, t-SNE, dan MDS (titik 2D diwarnai menurut target), matriks korelasi, peringkat fitur terhadap target (informasi bersama), aturan asosiasi (jika-maka dengan dukungan, keyakinan, lift), distribusi (histogram), dan topik teks (kata terbanyak + tema LDA).
+- Lab ML: pilihan **Setel otomatis** di kotak Model (kisi kecil, validasi silang 3 lipat, hasil menampilkan setelan terbaik), dan **aturan jika-maka pohon keputusan** pada hasil model Pohon.
+- Galeri contoh bertambah menjadi 46 alur. Uji otomatis bertambah dua.
+
+## 2026.12.19.101 · Kontainer tanpa root dan panduan pasang manual
+- Redis, antrean, PostgreSQL, ClickHouse, dan gateway nginx kini dijalankan sebagai pengguna biasa (bukan root) dengan `cap_drop: ALL` dan `no-new-privileges`; gateway memakai sistem berkas hanya-baca dengan tmpfs. Pengecualian disengaja: pelari Lab ML (tanpa jaringan, menurunkan hak skrip ke nobody).
+- Baru: `scripts/pasang-linux.sh` (pemasang satu-jalan Linux + Docker Engine) dan `docs/53-pasang-manual-lengkap.md` (installer, skrip, langkah manual, pengaturan, cadangan, pemecahan masalah). Lembar kerja sisa: `docs/52-lembar-kerja-sisa.md`.
+
+## 2026.12.19.100 · Set bisa diklik di Studio (V09)
+- Di dialog Filter sebuah dimensi ada tombol "Simpan sebagai set…" (menyimpan nilai yang dicentang) dan pilihan "Pakai set…" (mencentang nilai milik set tersimpan untuk kolom yang sama). Set yang sama dipakai ulang di chart lain.
+
+## 2026.12.19.99 · Rantai persiapan berurutan menurut ketergantungan (W32/D13)
+- Saat rantai ekstrak dibuat, langkah diurutkan otomatis: ekstrak yang hasilnya menjadi sumber ekstrak lain (dataset sumbernya, atau SQL dataset sumber yang menyebut tabelnya) dijalankan lebih dulu; yang tidak saling bergantung menjaga urutan awal; ketergantungan melingkar ditolak. "Persiapan data" = dataset hasil alur Studio yang diekstrak; gagal di satu langkah = sisanya dilewati (sudah ada).
+
+## 2026.12.19.98 · Audit .97: batas ukuran unggah batas wilayah
+- Unggahan batas wilayah di atas 12 MB ditolak (413) sebelum dibaca ke memori. Audit 12 peran versi .97 ada di `laporan/audit12-2026-12-30.md`.
+
+## 2026.12.19.97 · Rapikan kode
+- Tiga catatan pyflakes lama dirapikan (f-string tanpa isi, dua variabel tak terpakai); peta kabupaten memakai zoom 1.
+
+## 2026.12.19.96 · V10: batas wilayah sendiri
+- Halaman **Batas wilayah** (`/studio/batas`): unggah GeoJSON (Polygon/MultiPolygon, WGS84, maks. 8 MB, 3.000 wilayah). Pilih properti nama; hanya properti itu yang disimpan, koordinat dibulatkan 4 desimal, nama ganda atau koordinat di luar bumi (mis. UTM) ditolak. Jenis chart baru **Peta batas sendiri** di Studio dengan pilihan batas di panel kanan. Hapus hanya oleh pemilik/Admin; unggah dan hapus tercatat di audit.
+- Klik-uji browser (akun uji, kini nonaktif lagi): unggah GeoJSON lewat formulir berhasil, peta batas sendiri tergambar dengan pencocokan nama tanpa memandang huruf besar-kecil, peta kabupaten tergambar (zoom 1 agar Papua tidak terpotong).
+- **Jadikan dashboard** di Studio Bebas kini bertanya dulu bila kanvas dibuka dari dashboard: OK menimpa, Batal membuat dashboard baru.
+
+## 2026.12.19.95 · V10: Peta kabupaten/kota
+- Jenis chart baru **Peta kabupaten/kota** di Studio (519 kabupaten/kota, batas lokal tanpa internet). Nama dicocokkan tanpa awalan "Kab."/"Kabupaten"; kota memakai "Kota …". Yang tak dikenali dihitung dan disebut di catatan chart. Di Superset chart ini disimpan sebagai tabel (Superset bawaan hanya punya peta provinsi).
+- Data batas: geoBoundaries IDN ADM2 (sumber BPS, WFP, OCHA; lisensi CC BY 3.0 IGO, tahun 2020), disederhanakan dua desimal (~1 km). Lihat `docs/17`. Batas wilayah buatan sendiri belum ada.
+- Klik-uji di browser (akun uji sementara, kini nonaktif): V07 **Jadikan dashboard** dan **Buka dashboard di kanvas** berjalan; panel parameter terpasang di dashboard dan penggeser membuka dashboard dengan `?uji_klik=75`; peta kabupaten tergambar dan memberi warna pada wilayah yang cocok. Catatan: Jadikan dashboard pada dashboard yang dibuka dari kanvas MENIMPA dashboard itu (tata letaknya bisa berubah sedikit).
+
+## 2026.12.19.94 · Gateway punya healthcheck dan batas memori
+- Kontainer `sps_gateway` kini punya pemeriksaan kesehatan (permintaan ke `/health`) dan batas memori 256 MB, seperti kontainer lain. Perlu dilakukan setelah memperbarui: `docker compose up -d gateway`.
+
+## 2026.12.19.93 · Tombol panel parameter di halaman Metrik resmi
+- `/metrik/` punya bagian **Parameter dashboard**: pilih dashboard, isi parameter (nama, label, rentang, langkah, nilai awal), lalu **Simpan parameter**, **Pasang panel di dashboard** atau **Cabut panel**. Belum dilihat/diklik di browser.
+- Audit 12 mode keji: gateway tidak lagi membocorkan versi nginx (`server_tokens off`).
+
+## 2026.12.19.92 · Panel parameter di dashboard
+- `POST /metrik/api/panel-parameter/<id>` memasang kotak teks di bagian atas dashboard dengan tautan ke penggeser parameter (`DELETE` mencabutnya); idempoten, hanya pemilik/Admin, ditolak bila dashboard belum punya parameter. Bukan geser langsung di dalam dashboard: Superset tidak menyediakan tempat bagi komponen buatan sendiri. Tampilannya belum dilihat di layar.
+
+## 2026.12.19.91 · Aturan mutu data juga untuk ekstrak inkremental (W22)
+- Ekstrak **inkremental** kini bisa diberi aturan mutu: baris baru dari rentang yang diambil ditampung, diperiksa, yang melanggar masuk karantina, yang lolos digabung. Karantina lama di luar rentang tetap, bagian rentang diganti. Melebihi batas = tabel lama utuh. Jumlah `masuk = keluar + ditolak` dihitung atas seluruh tabel.
+- Pencocokan hari Minggu memperhitungkan baris karantina.
+
+## 2026.12.19.90 · Tombol V07 di Studio Bebas, uji AI dengan qwen
+- Studio Bebas kini punya tombol **Jadikan dashboard** (melaporkan elemen yang tidak ikut) dan pilihan **Buka dashboard di kanvas…**. Sintaks JS diperiksa; belum dicoba dengan klik di browser.
+- Uji mutu AI bisa memilih model (`uji_mutu.py <pengguna> <jumlah|0> <id model>`). Qwen3.5-9b termuat tanpa masalah (14 detik) dan memanggil alat data: 1 dari 3 soal benar, 2 melewati batas 5 menit per soal. Uji penuh 100 soal dijalankan terpisah (sekitar beberapa jam).
+
+## 2026.12.19.89 · V07: satu penyusun dashboard, skor uji AI
+- **Satu penyusun** (V07, W27): kanvas bebas dan grid kini berbagi satu model dashboard. `POST /studio-bebas/api/jadikan-dashboard` mengubah kanvas
+  (objek berkoordinat) menjadi dashboard lewat penyusun grid; `GET /studio-bebas/api/dari-dashboard/<id>` membuka dashboard di kanvas. Angka isi manual,
+  filter/chart contoh, garis, dan kotak terkunci tidak punya padanan: dilaporkan di `catatan`, tidak dibuang diam-diam. Belum ada tombol di layar.
+- **Uji mutu AI** (I04): soal kini diberi awalan nama dataset. Diukur dengan model lokal yang ada (LM Studio): gemma-4-e4b menjawab 0 dari 10 soal
+  contoh (tidak memanggil alat data); gemma-4-12b membuat Docker restart karena memori, qwen3.5-9b gagal dimuat. Skor 80/100 BELUM tercapai.
+
+## 2026.12.19.88 · Halaman Set/jejak kolom/keluar-masuk, pantau mutu model, paket pindah server
+- Halaman **Metrik resmi** (`/metrik/`) kini memuat: daftar dan form **Set**, **Jejak kolom** per dataset, dan **Keluar-masuk data** (Admin).
+- **Pantau mutu model** (W41): tiap latih ulang hasil ML tersimpan mencatat akurasi/R2; bila turun lebih dari 0,05 dari catatan sebelumnya, tercatat di audit dan ringkasan hasil diawali PERINGATAN.
+- **Paket pindah server** (W40): `scripts\siapkan-pindah.ps1` + panduan di docs/16. Belum diukur di mesin kedua.
+- Cadangan terenkripsi: kunci `server\kunci-cadangan.key` kini dikecualikan git dan disalin ke folder terpisah di luar proyek.
+
+## 2026.12.19.87 · Tahap 3: Set, parameter dashboard, rantai ekstrak, jejak kolom, keluar-masuk data
+- **Set** (V09, W30): daftar nilai bernama untuk satu kolom (`/metrik/api/set`); filter Studio `{"field": "kd_cabang", "op": "IN", "nilai": {"set": "nama"}}`
+  memakainya, jadi satu set dipakai di banyak chart/dashboard. Belum ada antarmuka klik di Studio; peta kabupaten/kota (V10) belum.
+- **Parameter dashboard** (V05): `/metrik/api/parameter/<dashboard>` menyimpan parameter (minimum, maksimum, langkah, nilai) dan membentuk alamat
+  `?nama=nilai` yang dibatasi ke rentangnya; dibaca `{{ url_param('nama') }}` di dataset virtual. Belum ada panel penggeser di halaman dashboard.
+- **Mode Halus** (V08, W31): kini mencakup `big_number` bertren; 12 jenis chart (angka, angka bertren, pie, treemap, peta negara, sebar peta, garis, area,
+  batang, sebar, mulus, tangga).
+- **Rantai ekstrak** (D13, W32): ekstrak disegarkan berurutan, terjadwal harian/mingguan lewat penjadwal ekstrak; satu gagal, sisanya dilewati dan dicatat
+  (`/metrik/api/rantai`, Admin). Hanya ekstrak; langkah persiapan data (alur v2) belum.
+- **Jejak kolom** (D12, W34): `/metrik/api/jejak-kolom/<dataset>` per kolom: chart, dashboard, aturan baris, samaran. **Keluar-masuk data** (K12):
+  `/metrik/api/keluar-masuk` (Admin) dari audit: berkas, ALDs/ALDm/Alira, kiriman, data.
+- W33 (evaluasi model, random forest dan gradient boosting) ternyata sudah ada di kanvas ML: presisi, recall, F1, AUC, ROC, validasi silang.
+
+**Perlu dilakukan setelah memperbarui:** restart `sps_superset` dan `sps_superset_worker`/`beat`.
+
+## 2026.12.19.86 · Temuan audit 12: batas permintaan umum
+- Uji beban 60 pengguna serentak ke satu alamat: bawaan Superset (50 permintaan/detik per alamat IP) menolak 40–65% permintaan dengan 429.
+  Kantor yang keluar lewat satu alamat (NAT/proxy) akan terkena. Batas umum kini 300/detik (`SPS_BATAS_PERMINTAAN` di `.env` untuk mengubah);
+  login tetap punya batas sendiri. Setelah perubahan: 300 dari 300 permintaan sukses, p95 0,7–1,4 detik.
+
+**Perlu dilakukan setelah memperbarui:** restart `sps_superset`.
+
+## 2026.12.19.85 · Permintaan sisi server dari ALDs
+- **Terbitan stabil** (W23): ALDs mengirim `X-ALDs-Terbitan: <id stabil 8-64 huruf/angka/-_>` pada `/desktop/api/terbit`; terbit ulang dengan id
+  yang sama mengganti chart/dashboard lama milik pengunggah (jawaban memuat `diperbarui`), bukan menggandakan. Dataset tidak dihapus.
+  Impor yang ditahan menunggu persetujuan belum memakai jalur ini.
+- **`GET /desktop/api/metrik`**: metrik resmi (nama, rumus, versi, pemilik) dan dataset resmi yang boleh dibaca akun yang dipautkan.
+- **`GET /desktop/api/versi`**: versi terpasang, versi terbaru, `ada_pembaruan` untuk pemberitahuan di ALDs/ALDm.
+- Jawaban ambil data sudah dikirim langsung sebagai badan HTTP (tanpa berkas sementara di server); `X-ALDs-Terpotong`/`X-ALDs-Total-Baris` memenuhi S10.
+- Belum: uji terbit 23 jenis chart ke server uji terpisah (W10) dan penggantian isi untuk impor yang menunggu persetujuan.
+
+**Perlu dilakukan setelah memperbarui:** restart `sps_superset`.
+
+## 2026.12.19.84 · Lingkungan Produksi, uji mutu AI, kalkulasi bertingkat di Studio
+
+- **Lingkungan** (W25): isi `SPS_LINGKUNGAN=produksi` (atau `uji`) di `.env`. Di Produksi, impor paket .ald/.aldx SEMUA orang, termasuk
+  Admin, menunggu persetujuan orang lain (pengaju tidak bisa menyetujui sendiri); jalur pindah dashboard: ekspor di Uji, unggah di Produksi,
+  setujui di halaman Kiriman. Belum: tanda tangan installer (butuh sertifikat dari pemilik).
+- **Uji mutu jawaban AI** (I04, W27): `config/sps_ai/uji_mutu.py` menyusun 100 pertanyaan berkunci data (90 angka, 10 tak terjawab) dan
+  menilai jawaban AI; lulus bila 80 dari 100. Jalankan: `docker exec sps_superset python /app/pythonpath/sps_ai/uji_mutu.py <username>`.
+  Skor sebenarnya BELUM diukur (butuh model AI yang menyala).
+- **Studio**: baris *Tetap* di rak (total per kelompok yang tidak ikut filter), tersimpan di lembar. Belum diuji lewat layar.
+- Belum: parameter dashboard yang bisa digeser pembaca (V05) dan penyatuan penyusun dashboard (V07).
+
+**Perlu dilakukan setelah memperbarui:** restart `sps_superset`; muat ulang halaman Studio.
+
 ## 2026.12.19.83 · Tema Kaca Kebijakan (mode gelap)
 
 - Mode gelap (menu akun › Tampilan) memakai gaya gelap-kaca: latar `#060810` dengan semburat aksen; kartu, panel, dialog, dan menu

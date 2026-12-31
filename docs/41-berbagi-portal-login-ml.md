@@ -58,7 +58,7 @@ Seperti Orange Data Mining: kotak disambung dari kiri ke kanan.
 
 `Data → Pilih kolom → Bersihkan → Bagi latih/uji → Model (boleh banyak) → Evaluasi → Prediksi`
 
-1. Buka **Galeri contoh** (37 alur siap jalan: tebak, kelompokkan, anomali, latihan pajak dan penjualan), atau tambahkan
+1. Buka **Galeri contoh** (53 alur siap jalan: tebak, kelompokkan, anomali, jelajahi data, latihan pajak dan penjualan), atau tambahkan
    kotak dari daftar. Tombol **−  Paskan  +** mengatur besar kanvas.
 2. Klik kotak **Data** untuk memilih dataset dan jumlah baris (100 sampai 50.000).
 3. Klik **Pilih kolom**: tentukan yang ditebak (target) dan fiturnya.
@@ -73,6 +73,9 @@ Seperti Orange Data Mining: kotak disambung dari kiri ke kanan.
 | Prediksi | kolom tebakan dan keyakinannya; unduh CSV, atau **Simpan jadi dataset** (di bawah) |
 | Kelompokkan | k-means, campuran Gauss, hierarki, BIRCH, DBSCAN: ringkasan tiap kelompok dan peta sebaran |
 | Cari anomali | Isolation Forest, LOF, SVM satu kelas, selubung elips: baris paling tidak lazim dan skornya |
+| Jelajahi data | **Proyeksi PCA, t-SNE, MDS** (titik 2D diwarnai menurut target bila ada), **matriks korelasi**, **peringkat fitur** terhadap target (informasi bersama), **aturan asosiasi** (jika A dan B maka C: dukungan, keyakinan, lift), **distribusi** (histogram tiap kolom angka dan frekuensi kolom kategori), **topik teks** (kata terbanyak dan tema tersembunyi dari kolom uraian/keterangan), **violin** (bentuk sebaran per kelompok target), **mosaik dan sieve** (dua kolom kategori, uji khi-kuadrat), **dendrogram** (pohon kemiripan baris), **pengaruh fitur** setara nomogram (target dua kategori), **sentimen** teks (kamus kata sederhana, kasar), dan **deret waktu SARIMA(p,d,q)(P,D,Q)m** (ramalan 12 titik dengan pita 95%, uji Ljung-Box; baris dianggap berurutan; selisih musiman otomatis). Tanpa model; tersambung ke Data (dan Pilih kolom) |
+
+**Setel otomatis.** Di kotak Model (pohon, random forest, extra trees, boosting, AdaBoost, k tetangga, SVM, jaringan saraf, linear, lasso, elastic net) centang *Setel otomatis*: ALDx mencoba kisi kecil pengaturan dengan validasi silang 3 lipat (paling banyak 5.000 baris latih) dan memakai yang terbaik. Setelannya tampil di tabel perbandingan. Hasil model Pohon juga menampilkan **aturan jika-maka** (sampai kedalaman 4).
 
 **Baca hasilnya dengan jujur.** Bandingkan dengan "menebak saja": bila tidak lebih baik, ALDx memberi peringatan dan
 hasilnya jangan dipakai. Nilai nyaris 1,0 biasanya berarti ada fitur yang membocorkan jawaban.
@@ -143,3 +146,6 @@ image tambahan (unduhan ratusan MB).
 3. Daftarkan login cepat, keluar, masuk lagi tanpa password.
 4. Di Lab ML › Kanvas alur, pakai *Contoh alur: Bandingkan model* untuk menebak `penjualan` dari `latihan_penjualan_harian`.
    Model mana yang bertanda ★, dan kolom apa yang paling berpengaruh?
+
+### Gambar dan sekuens
+Tautan **Gambar & sekuens** di Lab ML membuka halaman `/ml/media`. Gambar (JPEG, PNG, GIF, WEBP, BMP; paling banyak 24 berkas, 6 MB per berkas) dianalisis: warna dominan, kecerahan, kontras, ketajaman, gambar hampir kembar, dan pengelompokan. Sekuens DNA, RNA, atau protein (FASTA atau huruf saja) dianalisis: komposisi, kadar GC, balik-komplemen, terjemahan, ORF, pencarian motif, massa dan GRAVY protein. Semuanya diproses di memori dan tidak disimpan.

@@ -54,7 +54,7 @@
     if (viz === "deck_scatter") return [fd.spatial && fd.spatial.lonCol, fd.spatial && fd.spatial.latCol, fd.dimension].filter(Boolean);
     return g;
   };
-  const DIDUKUNG = /^(big_number_total|pie|treemap_v2|country_map|deck_scatter|echarts_timeseries(_bar|_line|_area|_smooth|_scatter|_step)?)$/;
+  const DIDUKUNG = /^(big_number_total|big_number|pie|treemap_v2|country_map|deck_scatter|echarts_timeseries(_bar|_line|_area|_smooth|_scatter|_step)?)$/;
 
   const kartu = daftar.result.map(c => {
     const fd = c.form_data || {}, viz = fd.viz_type || "";

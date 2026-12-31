@@ -98,7 +98,35 @@ def api_awal():
                for t in db.session.query(SqlaTable).order_by(SqlaTable.table_name).limit(500) if sm.can_access_datasource(t)]
     return jsonify(dataset=dataset, algoritme=model.ALGORITME, skrip={"boleh": boleh_skrip(), **pelari.keadaan()},
                    model_alur={k: {"nama": v[0], "tugas": v[1]} for k, v in alur.MODEL.items()},
-                   klaster=alur.KLASTER, anomali=alur.ANOMALI, maks_baris=alur.MAKS_BARIS)
+                   klaster=alur.KLASTER, anomali=alur.ANOMALI, jelajah=alur.JELAJAH, setel=sorted(alur.KISI), maks_baris=alur.MAKS_BARIS)
+
+
+@bp.route("/media")
+def halaman_media():
+    from flask_wtf.csrf import generate_csrf
+    return render_template_string((FOLDER / "media.html").read_text(encoding="utf-8"), csrf=generate_csrf())
+
+
+@bp.route("/api/gambar", methods=["POST"])
+def api_gambar():
+    from sps_ml import media
+    if (request.content_length or 0) > 40 * 1024 * 1024:
+        return jsonify(error="Unggahan lebih dari 40 MB. Kurangi jumlah atau ukuran gambar."), 413
+    try:
+        berkas = [(f.filename or "gambar", f.read(media.MAKS_BYTE_GAMBAR + 1)) for f in request.files.getlist("gambar")[:media.MAKS_GAMBAR + 1]]
+        return jsonify(media.analisis_gambar(berkas))
+    except media.Salah as e:
+        return jsonify(error=str(e)), 400
+
+
+@bp.route("/api/sekuens", methods=["POST"])
+def api_sekuens():
+    from sps_ml import media
+    d = request.get_json(silent=True) or {}
+    try:
+        return jsonify(media.analisis_sekuens(str(d.get("teks") or ""), str(d.get("motif") or "")))
+    except media.Salah as e:
+        return jsonify(error=str(e)), 400
 
 
 @bp.route("/api/alur", methods=["POST"])

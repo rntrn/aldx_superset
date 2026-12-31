@@ -3,7 +3,7 @@
 Memeriksa (tanpa mengubah data pengguna):
     1. Komponen   : metadb, ALDx Engine, Redis, backgrounder (Celery) & antreannya
     2. Data       : dataset latihan ada (scripts\\data-latihan.ps1)
-    3. Studio     : 23 jenis chart -> query & konversi ke chart Superset
+    3. Studio     : 25 jenis chart -> query & konversi ke chart Superset
     4. Analitik   : ramalan Holt-Winters, tren, anomali
     5. Engine     : tabel tukar-atomik & tambahan (tabel sementara uji__otomatis, lalu dihapus)
     6. Halaman    : /health, /app/, /studio/, /pusat-kendali/, /asisten/, /kueri/ (wajib login), aset cangkang,
@@ -16,6 +16,7 @@ Hasil: tabel LULUS/GAGAL; kode keluar 1 bila ada yang GAGAL (dipakai upgrade & i
 
 from __future__ import annotations
 
+import json
 import importlib.util
 import os
 import secrets
@@ -27,14 +28,25 @@ from contextlib import contextmanager
 HASIL: list[tuple[str, str, bool, str]] = []
 
 
+def _bersihkan_sesi() -> None:
+    """Satu uji yang menelan galat SQL tidak boleh meracuni uji berikutnya (transaksi sesi tinggal 'aborted')."""
+    try:
+        from superset import db
+        db.session.rollback()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def uji(kelompok: str, nama: str):
     def dekor(fungsi):
+        _bersihkan_sesi()
         mulai = time.monotonic()
         try:
             ket = fungsi() or ""
             HASIL.append((kelompok, nama, True, f"{ket} ({time.monotonic() - mulai:.1f} dtk)".strip()))
         except Exception as exc:  # noqa: BLE001 - semua galat dilaporkan sebagai GAGAL
             HASIL.append((kelompok, nama, False, str(exc).splitlines()[0][:160] if str(exc) else repr(exc)))
+            _bersihkan_sesi()
             if os.environ.get("SPS_UJI_RINCI"):
                 traceback.print_exc()
         return fungsi
@@ -99,9 +111,13 @@ def jalankan_semua() -> None:
     admin = sm.find_user(username=os.environ.get("ADMIN_USERNAME", "admin")) or \
         next(u for u in sm.get_all_users() if any(r.name == "Admin" for r in u.roles))
 
-    # ---- 3. Studio: 23 jenis chart
+    # ---- 3. Studio: 25 jenis chart
     if len(ds) == 2:
         P, L = ds["latihan_penjualan"].id, ds["latihan_lokasi_pelanggan"].id
+        from superset import db as _db
+        from superset.connectors.sqla.models import SqlaTable as _T
+        _kt = _db.session.query(_T).filter(_T.table_name == "ketetapan").first()
+        KT = _kt.id if _kt else None
         D = lambda f: {"field": f, "peran": "dimensi"}                       # noqa: E731
         U = lambda f, agg="SUM": {"field": f, "peran": "ukuran", "agg": agg}  # noqa: E731
         kasus = {
@@ -111,6 +127,14 @@ def jalankan_semua() -> None:
             "peta_panas": (P, [D("saluran")], [D("kategori")], U("total")),
             "batang": (P, [D("nm_cabang")], [U("total")], D("saluran")),
             "batang_100": (P, [D("nm_cabang")], [U("total")], D("saluran")),
+            "gantt": (KT, [D("id_ketetapan"), D("tgl_terbit"), D("tgl_jatuh_tempo"), D("jenis")], [], None),
+            "bullet": (P, [D("kategori")], [U("total"), U("total", "AVG")], None),
+            "kalender": (P, [D("periode")], [U("total")], None),
+            "kandelstik": (P, [D("periode")], [U("total", "MIN"), U("total", "MAX"), U("total", "AVG"), U("total", "SUM")], None),
+            "paralel": (P, [D("kategori")], [U("total"), U("jumlah_transaksi"), U("total", "AVG")], None),
+            "kustom": (P, [D("kategori")], [U("total"), U("jumlah_transaksi")], None),
+            "histogram": (P, [D("total")], [U("jumlah_transaksi")], None),
+            "kombinasi": (P, [D("periode")], [U("total"), U("jumlah_transaksi")], None),
             "garis": (P, [D("periode")], [U("total")], None), "area": (P, [D("periode")], [U("total")], D("saluran")),
             "waterfall": (P, [D("kategori")], [U("total")], None),
             "radar": (P, [D("saluran")], [U("total"), U("jumlah_transaksi"), U("total", "AVG")], None),
@@ -124,6 +148,8 @@ def jalankan_semua() -> None:
             "peta_wilayah": (L, [D("provinsi")], [U("belanja")], None),
             "peta_titik": (L, [D("lon")], [D("lat")], D("saluran")), "peta_kepadatan": (L, [D("lon")], [D("lat")], None),
         }
+        if KT is None:                      # data latihan pajak tidak terpasang: Gantt dilewati
+            kasus.pop("gantt")
         with override_user(admin):
             for tanda, (dsid, kolom, baris, warna) in kasus.items():
                 @uji("Studio", f"chart {lembar.ATURAN_TANDA[tanda]['label']}")
@@ -262,6 +288,68 @@ def jalankan_semua() -> None:
                 if not p.get("conditional_formatting") or p.get("show_cell_bars"):
                     raise RuntimeError("skala warna tabel tidak ikut ke chart Superset")
                 return f"% total = {sum(persen):.0f}; kumulatif akhir = total ({kum[-1]:,.0f}); skala warna tersimpan"
+
+            @uji("Studio", "Laporan paginasi: halaman, subtotal per kelompok, total akhir, arah kertas, validasi")
+            def _():
+                from sps_ai import alat
+                from sps_studio import laporan
+                spec = {"dataset_id": P, "baris": [D("kategori"), D("nm_cabang")], "kolom": [U("total")]}
+                h = laporan.susun(spec, "tegak", 0, "kategori")
+                sub = [x["subtotal"] for x in h["halaman"] if x["subtotal"]]
+                kunci = h["jumlahkan"][0]
+                if abs(sum(s[kunci] for s in sub) - h["total"][kunci]) > 1 or len(sub) != len({x["kelompok"] for x in h["halaman"]}):
+                    raise RuntimeError("subtotal kelompok tidak menjumlah ke total")
+                if sum(len(x["baris"]) for x in h["halaman"]) != h["jumlah_baris"]:
+                    raise RuntimeError("ada baris yang hilang atau ganda antar halaman")
+                kecil = laporan.susun(spec, "lintang", 10, "")
+                if kecil["arah"] != "lintang" or max(len(x["baris"]) for x in kecil["halaman"]) > 10 or len(kecil["halaman"]) < 3:
+                    raise RuntimeError("pemisahan halaman 10 baris salah")
+                for salah in ({**spec, "baris": []}, ):
+                    try:
+                        laporan.susun(salah)
+                        raise RuntimeError("laporan tanpa kolom baris lolos")
+                    except alat.InputSalah:
+                        pass
+                try:
+                    laporan.susun(spec, "tegak", 0, "tidak_ada")
+                    raise RuntimeError("kolom pemecah salah lolos")
+                except alat.InputSalah:
+                    pass
+                return f"{len(h['halaman'])} halaman dipecah per kategori, {kecil['jumlah_baris']} baris dalam {len(kecil['halaman'])} halaman 10 baris"
+
+            @uji("Studio", "Visual kustom: bawaan, simpan templat, tolak kode/HTML/tautan, hapus, hak hapus")
+            def _():
+                from sps_ai import alat
+                from sps_studio import visual_kustom as vk
+                ada = vk.daftar()
+                if sum(1 for v in ada if v["pemilik"] == "bawaan") < 6:
+                    raise RuntimeError("visual bawaan kurang dari 6")
+                for v in ada:
+                    if v["pemilik"] == "bawaan":
+                        vk.periksa(vk.ambil(v["id"])["templat"])
+                dasar = {"series": [{"type": "bar", "data": "$nilai1"}]}
+                baru = vk.simpan("zz-uji-visual", "uji", dasar, "uji")
+                try:
+                    if vk.ambil(baru["id"])["templat"] != dasar:
+                        raise RuntimeError("templat tersimpan berubah")
+                    for salah in ('{"series":[{"type":"bar","label":{"formatter":"<img src=x onerror=1>"}}]}',
+                                  '{"series":[{"type":"bar","symbol":"image://http://x/y.png"}]}',
+                                  '{"series":[{"type":"bar","name":"javascript:alert(1)"}]}',
+                                  '{"tanpa_series":1}', '[1,2]', 'bukan json', '{"series":[{"formatter":{"a":1}}]}',
+                                  json.dumps({"series": [{"data": list(range(700))}]})):
+                        try:
+                            vk.periksa(salah)
+                            raise RuntimeError(f"templat berbahaya lolos: {salah[:40]}")
+                        except alat.InputSalah:
+                            pass
+                    try:
+                        vk.hapus(baru["id"], "orang-lain", False)
+                        raise RuntimeError("non-pemilik bisa menghapus")
+                    except alat.IzinDitolak:
+                        pass
+                finally:
+                    vk.hapus(baru["id"], "uji", True)
+                return f"{len(ada)} visual (bawaan lolos pemeriksaan), 8 templat berbahaya ditolak"
 
             @uji("Studio", "Ambang (format bersyarat): validasi, aturan chart Superset untuk Angka & Tabel")
             def _():
@@ -1793,6 +1881,144 @@ def jalankan_semua() -> None:
                 T.hapus(k, nm, x)
         return "6 baris ke karantina, 194 keluar; melebihi batas membiarkan hasil lama; rumus masuk = keluar + ditolak"
 
+    @uji("Engine", "Aturan mutu pada ekstrak inkremental (W22): rentang diperiksa, karantina lama di luar rentang dipertahankan, melebihi batas = tabel utuh")
+    def _():
+        import pandas as pd
+
+        from sps_engine import mutu
+        k, nm = K.klien(), K.nama_db()
+        tabel = f"uji__mutuink_{secrets.token_hex(3)}"
+        cfg = mutu.parse_teks("tidak_kosong: nip\nbatas: 30")
+
+        def bagi(a, b, rusak=()):
+            return pd.DataFrame({"id": range(a, b + 1), "nip": ["x" if i in rusak else str(i) for i in range(a, b + 1)]})
+        # sengaja nip kosong = "" (bukan "x")
+        def df(a, b, rusak=()):
+            d = bagi(a, b)
+            d.loc[d["id"].isin(rusak), "nip"] = ""
+            return d
+        try:
+            hasil: dict = {}
+            T.isi_penuh(k, nm, tabel, [df(1, 100, (5, 6))], [], lambda kl, d, s: mutu.terapkan(kl, d, s, tabel + "__ditolak", cfg, hasil))
+            tipe = T.tipe_tabel(k, nm, tabel)
+            # putaran inkremental: rentang id >= 91; 2 baris rusak lagi (95, 96), 91-100 diambil ulang, 101-110 baru
+            h2: dict = {}
+
+            def cb(kl, d, s):
+                k.perintah(f"DROP TABLE IF EXISTS {nm}.`{tabel}__ditolak_baru`")
+                return mutu.terapkan(kl, d, s, tabel + "__ditolak_baru", cfg, h2)
+            baris = T.ganti_rentang(k, nm, tabel, "id", 91, [df(91, 110, (95, 96))], tipe, 20, cb)
+            total_tolak = mutu.gabung_ditolak(k, nm, tabel + "__ditolak", tabel + "__ditolak_baru", "id", "91")
+            n = int(k.kueri_df(f"SELECT count() AS n FROM {nm}.`{tabel}`")["n"].iloc[0])
+            ids = sorted(int(x) for x in k.kueri_df(f"SELECT id FROM {nm}.`{tabel}__ditolak`")["id"])
+            if (baris, n, total_tolak, ids) != (20, 106, 4, [5, 6, 95, 96]):
+                raise RuntimeError(f"hasil salah: {baris} {n} {total_tolak} {ids}")
+            # putaran tanpa pelanggaran di rentang 91+: karantina rentang dibuang, yang lama (5, 6) tetap
+            h3: dict = {}
+
+            def cb3(kl, d, s):
+                k.perintah(f"DROP TABLE IF EXISTS {nm}.`{tabel}__ditolak_baru`")
+                return mutu.terapkan(kl, d, s, tabel + "__ditolak_baru", cfg, h3)
+            T.ganti_rentang(k, nm, tabel, "id", 91, [df(91, 110)], tipe, 20, cb3)
+            total_tolak = mutu.gabung_ditolak(k, nm, tabel + "__ditolak", tabel + "__ditolak_baru", "id", "91")
+            ids = sorted(int(x) for x in k.kueri_df(f"SELECT id FROM {nm}.`{tabel}__ditolak`")["id"])
+            if (total_tolak, ids) != (2, [5, 6]):
+                raise RuntimeError(f"karantina lama tidak terjaga: {total_tolak} {ids}")
+            # melebihi batas: semua baris rentang rusak -> MutuGagal, tabel utuh
+            sebelum = int(k.kueri_df(f"SELECT count() AS n FROM {nm}.`{tabel}`")["n"].iloc[0])
+            gagal = False
+            try:
+                T.ganti_rentang(k, nm, tabel, "id", 91, [df(91, 110, tuple(range(91, 111)))], tipe, 20, cb3)
+            except mutu.MutuGagal:
+                gagal = True
+            sesudah = int(k.kueri_df(f"SELECT count() AS n FROM {nm}.`{tabel}`")["n"].iloc[0])
+            if not gagal or sesudah != sebelum or T.ada(k, nm, tabel + "__rentang_masuk") or T.ada(k, nm, tabel + "__rentang"):
+                raise RuntimeError("melebihi batas harus membiarkan tabel utuh dan membuang tabel sementara")
+        finally:
+            for x in (tabel, tabel + "__ditolak", tabel + "__ditolak_baru", tabel + "__rentang", tabel + "__rentang_masuk", tabel + "__baru"):
+                T.hapus(k, nm, x)
+        return "karantina digabung per rentang, lama di luar rentang terjaga, melebihi batas = tabel utuh"
+
+    @uji("Studio", "Peta kabupaten/kota (V10): 519 batas lokal, nama unik, jenis chart terdaftar, nama dicocokkan tanpa awalan Kab.")
+    def _():
+        import json
+        import re
+        from sps_studio import aturan
+        d = json.load(open("/app/pythonpath/sps_studio/static/kabupaten.geojson", encoding="utf-8"))
+        nama = [f["properties"]["NAME_2"] for f in d["features"]]
+        assert len(nama) == 519 and len(set(nama)) == 519, len(nama)
+        assert all(f["geometry"]["type"] == "MultiPolygon" and f["geometry"]["coordinates"] for f in d["features"])
+        lon = [p[0] for f in d["features"] for poly in f["geometry"]["coordinates"] for r in poly for p in r]
+        lat = [p[1] for f in d["features"] for poly in f["geometry"]["coordinates"] for r in poly for p in r]
+        assert 94 < min(lon) and max(lon) < 142 and -12 < min(lat) and max(lat) < 7, (min(lon), max(lon), min(lat), max(lat))
+        assert "Aceh Barat" in nama and "Kota Bandung" in nama
+        a = aturan.ATURAN_TANDA["peta_kabupaten"]
+        assert a["grup"] == "Peta" and a["dim"] == [1, 1] and a["ukuran"] == [1, 1]
+        js = open("/app/pythonpath/sps_studio/static/grafik.js", encoding="utf-8").read()
+        assert "petaKabupaten" in js and "normKab" in js and re.search(r"peta_kabupaten:\s*petaKabupaten", js)
+        return "519 kabupaten/kota, nama unik, dalam kotak Indonesia, jenis chart + penggambar terdaftar"
+
+    @uji("Studio", "Batas wilayah sendiri (V10): GeoJSON dibersihkan, nama unik, koordinat sah, hanya pemilik/Admin yang menghapus, lembar menyimpan id batas")
+    def _():
+        from sps_ai import alat
+        from sps_studio import aturan, batas, lembar as L
+
+        def fitur(nama, x0):
+            return {"type": "Feature", "properties": {"nama": nama, "rahasia": "jangan simpan"},
+                    "geometry": {"type": "Polygon", "coordinates": [[[x0, -6.0], [x0 + 1, -6.0], [x0 + 1, -7.0], [x0, -7.0], [x0, -6.0]]]}}
+        geo = {"type": "FeatureCollection", "features": [fitur("Wilayah A", 106.12345678), fitur("Wilayah B", 108.0)]}
+        assert batas.kandidat_properti(geo)[0] in ("nama", "rahasia")
+        bersih, prop, n = batas.bersihkan(geo, "nama")
+        assert n == 2 and prop == "nama" and all(set(f["properties"]) == {"NAMA"} for f in bersih["features"]), bersih
+        assert bersih["features"][0]["geometry"]["coordinates"][0][0][0][0] == 106.1235          # dibulatkan 4 desimal
+
+        def harus_ditolak(g, p="nama", kata=""):
+            try:
+                batas.bersihkan(g, p)
+            except alat.InputSalah as exc:
+                assert kata in str(exc), str(exc)
+                return
+            raise RuntimeError(f"seharusnya ditolak: {kata}")
+        harus_ditolak({"type": "Point", "coordinates": [1, 2]}, kata="FeatureCollection")
+        harus_ditolak({"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"nama": "x"}, "geometry": {"type": "Point", "coordinates": [1, 2]}}]}, kata="Polygon")
+        harus_ditolak({"type": "FeatureCollection", "features": [fitur("A", 106.0), fitur("A", 108.0)]}, kata="ganda")
+        harus_ditolak({"type": "FeatureCollection", "features": [fitur("A", 500000.0)]}, kata="rentang bumi")
+        harus_ditolak(geo, p="tidak_ada", kata="properti")
+        hasil = batas.simpan("uji-batas-" + secrets.token_hex(3), geo, "nama", "pemilik_uji")
+        try:
+            assert hasil["jumlah"] == 2 and any(b["id"] == hasil["id"] for b in batas.daftar())
+            assert len(batas.ambil(hasil["id"])["features"]) == 2
+            try:
+                batas.hapus(hasil["id"], "orang_lain", False)
+                raise RuntimeError("bukan pemilik boleh menghapus")
+            except alat.IzinDitolak:
+                pass
+            assert aturan.ATURAN_TANDA["peta_batas"]["dim"] == [1, 1]
+            lem = L.Lembar(dataset_id=1, tanda="peta_batas", peta_batas=hasil["id"])
+            assert lem.ke_dict()["peta_batas"] == hasil["id"] and L.Lembar(dataset_id=1, tanda="tabel").ke_dict()["peta_batas"] == 0
+        finally:
+            batas.hapus(hasil["id"], "pemilik_uji", False)
+        assert not any(b["id"] == hasil["id"] for b in batas.daftar())
+        return "validasi, pembersihan properti/koordinat, izin hapus, lembar menyimpan id batas"
+
+    @uji("Studio", "Rantai persiapan (D13): langkah yang jadi sumber langkah lain dijalankan lebih dulu, urutan lain terjaga, melingkar ditolak")
+    def _():
+        from sps_ai import alat
+        from sps_resmi import perkakas as P
+        assert P.urutkan_langkah([1, 2, 3], {}) == [1, 2, 3]
+        assert P.urutkan_langkah([1, 2, 3], {1: {3}}) == [2, 3, 1]              # 1 butuh 3
+        assert P.urutkan_langkah([5, 4, 3, 2, 1], {5: {4}, 4: {3}, 3: {2}, 2: {1}}) == [1, 2, 3, 4, 5]
+        assert P.urutkan_langkah([1, 1, 2], {}) == [1, 2]
+        assert P.urutkan_langkah([1, 2], {1: {99}}) == [1, 2]                   # yang di luar rantai diabaikan
+        try:
+            P.urutkan_langkah([1, 2], {1: {2}, 2: {1}})
+            raise RuntimeError("melingkar harus ditolak")
+        except alat.InputSalah:
+            pass
+        d = P.ketergantungan([{"id": 1, "dataset_asal_id": 0, "dataset_id": 10, "tabel": "t1"}, {"id": 2, "dataset_asal_id": 10, "dataset_id": 11, "tabel": "t2"}])
+        assert d == {1: set(), 2: {1}}, d
+        return "urutan topologis stabil, melingkar ditolak, ketergantungan dari dataset sumber"
+
     @uji("Data", "Metrik resmi (D11): ubah/hapus langsung ditolak jadi usulan dengan angka sebelum-sesudah; setuju menaikkan versi; riwayat; dataset resmi")
     def _():
         import sps_resmi as R
@@ -2882,6 +3108,233 @@ def jalankan_semua() -> None:
         if semua:                                            # peringatan, bukan galat: bisa disengaja
             return "PERINGATAN: non-Admin bisa melihat semua data: " + ", ".join(x["username"] for x in semua[:5])
         return "Pengguna bersih; tidak ada non-Admin dengan akses semua data"
+
+    @uji("Studio", "Tahap 3: set dipakai filter Studio, parameter dashboard, rantai ekstrak (gagal = sisanya dilewati), jejak kolom, keluar-masuk data")
+    def _():
+        import json
+        import secrets
+        from superset.models.dashboard import Dashboard
+        from sps_ai import alat
+        from sps_resmi import perkakas as P
+        from sps_studio import lembar as L
+        t = ds.get("latihan_penjualan")
+        assert t is not None, "dataset latihan belum ada"
+        nama = "uji_set_" + secrets.token_hex(3)
+        try:
+            for buruk in ("", "1x", "a"):
+                try:
+                    P.simpan_set(buruk, "kd_cabang", ["C01"], "admin"); raise RuntimeError("nama set buruk diterima")
+                except alat.InputSalah:
+                    pass
+            P.simpan_set(nama, "kd_cabang", ["C01", "C02", "C01"], "admin")
+            assert P.ambil_set(nama)["nilai"] == ["C01", "C02"], "set harus unik"
+            try:
+                P.simpan_set(nama, "kd_cabang", ["C03"], "orang-lain"); raise RuntimeError("set orang lain tertimpa")
+            except alat.InputSalah:
+                pass
+            with override_user(admin):
+                def hitung(spek_filter):
+                    _t, lem = L.dari_dict({"dataset_id": t.id, "tanda": "tabel", "kolom": [{"field": "kd_cabang", "peran": "dimensi"}],
+                                           "baris": [{"field": "total", "peran": "ukuran"}], "filter": spek_filter, "batas": 1000})
+                    return sorted(b["kd_cabang"] for b in L.jalankan(_t, lem)["baris"])
+                assert hitung([{"field": "kd_cabang", "op": "IN", "nilai": {"set": nama}}]) == hitung([{"field": "kd_cabang", "op": "IN", "nilai": ["C01", "C02"]}]) == ["C01", "C02"]
+                try:
+                    hitung([{"field": "kd_cabang", "op": "IN", "nilai": {"set": "tidak_ada"}}]); raise RuntimeError("set tak ada diterima")
+                except alat.InputSalah:
+                    pass
+                j = P.jejak_kolom(t.id)
+                assert {k["kolom"] for k in j} >= {"kd_cabang", "total"} and all({"chart", "dashboard", "aturan_baris", "samaran"} <= set(k) for k in j)
+                assert isinstance(P.keluar_masuk(30, 20), list)
+        finally:
+            P.hapus_set(nama, "admin", True)
+        d = db.session.query(Dashboard).first()
+        if d is not None:
+            try:
+                P.simpan_parameter(d.id, "uji_p", "Uji", 0, 100, 5, 50, "admin")
+                try:
+                    P.simpan_parameter(d.id, "uji_p", "Uji", 10, 5, 1, 7, "admin"); raise RuntimeError("rentang terbalik diterima")
+                except alat.InputSalah:
+                    pass
+                assert P.daftar_parameter(d.id)[0]["nilai"] == 50
+                a = P.alamat_dashboard(d.id, {"uji_p": 999, "asing": 1})
+                assert a.endswith("?uji_p=100"), a
+                asli = d.position_json
+                try:
+                    if "GRID_ID" in json.loads(asli or "{}"):
+                        P.pasang_panel(d.id); P.pasang_panel(d.id)              # idempoten
+                        pos = json.loads(db.session.get(Dashboard, d.id).position_json)
+                        assert pos["GRID_ID"]["children"].count(P.PANEL_BARIS) == 1 and pos["GRID_ID"]["children"][0] == P.PANEL_BARIS
+                        assert f"/metrik/parameter/{d.id}" in pos[P.PANEL_ID]["meta"]["code"]
+                        P.cabut_panel(d.id)
+                        assert P.PANEL_ID not in json.loads(db.session.get(Dashboard, d.id).position_json)
+                finally:
+                    db.session.get(Dashboard, d.id).position_json = asli
+                    db.session.commit()
+                P.hapus_parameter(d.id, "uji_p")
+                try:
+                    P.pasang_panel(d.id); raise RuntimeError("panel tanpa parameter diterima")
+                except alat.InputSalah:
+                    pass
+            finally:
+                P.hapus_parameter(d.id, "uji_p")
+        urutan = []
+        from sps_engine import ekstrak
+        ada = [e["id"] for e in ekstrak.daftar()][:3]
+        if len(ada) >= 3:
+            rid = P.buat_rantai("uji-rantai", ada, "manual", "admin")
+            try:
+                def penyegar(i):
+                    urutan.append(i)
+                    if i == ada[1]:
+                        raise RuntimeError("sengaja gagal")
+                h = P.jalankan_rantai(rid, penyegar)
+                assert [x["status"] for x in h] == ["berhasil", "gagal", "dilewati"] and urutan == ada[:2], (h, urutan)
+                assert rid not in P.rantai_jatuh_tempo(), "rantai manual tidak boleh terjadwal"
+            finally:
+                P.hapus_rantai(rid)
+        return "set, parameter, rantai, jejak kolom, keluar-masuk"
+
+    @uji("Studio", "V07: kanvas bebas <-> susunan grid (baris dikelompokkan dari koordinat, lebar jadi grid 12, yang tak berpadanan dilaporkan)")
+    def _():
+        from sps_studio import satu
+        from superset.models.slice import Slice as S
+        ch = db.session.query(S).first()
+        if ch is None:
+            return "dilewati: belum ada chart"
+        kanvas = {"nama": "uji", "objek": [
+            {"id": "a", "jenis": "teks", "x": 20, "y": 10, "w": 860, "h": 50, "teks": "Judul", "peran": "judul"},
+            {"id": "b", "jenis": "chart", "x": 20, "y": 80, "w": 420, "h": 200, "chart_id": ch.id},
+            {"id": "c", "jenis": "chart", "x": 460, "y": 85, "w": 420, "h": 200, "chart_id": ch.id},
+            {"id": "d", "jenis": "kpi", "x": 20, "y": 300, "w": 200, "h": 80, "judul": "Manual", "nilai": "1"},
+            {"id": "e", "jenis": "chart", "x": 20, "y": 400, "w": 860, "h": 200, "chart_id": 0}]}
+        s = satu.kanvas_ke_susunan(kanvas)
+        assert [len(b) for b in s["baris"]] == [1, 2], s["baris"]
+        assert [k["lebar"] for k in s["baris"][1]] == [6, 6], s["baris"][1]
+        assert s["baris"][0][0]["jenis"] == "teks" and s["baris"][0][0]["tebal"] is True
+        assert len(s["catatan"]) == 2, s["catatan"]                    # kpi manual dan chart contoh dilaporkan
+        balik = satu.susunan_ke_kanvas({"judul": "uji", "baris": s["baris"]})
+        jenis = sorted(o["jenis"] for o in balik["kanvas"]["objek"])
+        assert jenis == ["chart", "chart", "teks"], jenis
+        ys = {o["y"] for o in balik["kanvas"]["objek"] if o["jenis"] == "chart"}
+        assert len(ys) == 1, "dua chart satu baris harus sejajar"
+        return "ok"
+
+    @uji("ML", "Pantau mutu model: turun >0,05 memberi peringatan, naik/stabil tidak")
+    def _():
+        from sps_ml import simpan
+        tid = 987654
+        try:
+            assert simpan.catat_mutu(tid, "uji", "akurasi", 0.90, "admin") is None
+            assert simpan.catat_mutu(tid, "uji", "akurasi", 0.88, "admin") is None
+            p = simpan.catat_mutu(tid, "uji", "akurasi", 0.70, "admin")
+            assert p and "turun" in p, p
+            assert simpan.catat_mutu(tid, "uji", "akurasi", 0.95, "admin") is None
+            assert [r["nilai"] for r in simpan.riwayat_mutu(tid)] == [0.90, 0.88, 0.70, 0.95]
+        finally:
+            with simpan._db().begin() as c:
+                c.execute(simpan.MUTU.delete().where(simpan.MUTU.c.tugas_id == tid))
+        return "ok"
+
+    @uji("Keamanan", "Permintaan ALDs: terbitan stabil diganti bukan digandakan, daftar metrik resmi, versi untuk pemberitahuan")
+    def _():
+        import secrets
+        from flask import current_app
+        from superset.models.dashboard import Dashboard
+        from superset.models.slice import Slice
+        from sps_desktop import data as D, terbitan as TB
+        from sps_izin import data as I
+        import sps_resmi
+        I.IZIN.create(db.engine, checkfirst=True)                      # basis kosong (CI) belum punya tabel izin
+        t = ds.get("latihan_penjualan")
+        assert t is not None, "dataset latihan belum ada"
+        assert TB.id_sah("abc") is None and TB.id_sah("terbitan-0001") == "terbitan-0001" and TB.id_sah("a/b/../c1234") is None
+        tid = "uji-" + secrets.token_hex(6)
+        def buat(judul):
+            c = Slice(slice_name=judul, datasource_type="table", datasource_id=t.id, viz_type="table", params="{}", owners=[admin])
+            d = Dashboard(dashboard_title=judul, slug=None, owners=[admin])
+            db.session.add_all([c, d]); db.session.commit()
+            return c.id, d.id, {"objek": [{"id": d.id, "alamat": f"/superset/dashboard/{d.id}/", "baru": True},
+                                          {"id": c.id, "alamat": f"/explore/?slice_id={c.id}", "baru": True}]}
+        c1, d1, h1 = buat(tid + "-v1")
+        c2, d2, h2 = buat(tid + "-v2")
+        try:
+            assert TB.ganti(admin, tid, h1) == 0
+            assert TB.ganti(admin, tid, h2) == 2, "terbitan lama (chart + dashboard) harus diganti"
+            assert db.session.get(Slice, c1) is None and db.session.get(Dashboard, d1) is None, "objek lama masih ada"
+            assert db.session.get(Slice, c2) is not None and db.session.get(Dashboard, d2) is not None, "objek baru hilang"
+            assert TB.ganti(admin, tid, h2) == 0, "terbit ulang objek yang sama tidak boleh menghapus dirinya"
+            assert db.session.get(Slice, c2) is not None
+            # akun lain dengan id sama tidak menyentuh terbitan orang lain
+            lain = sm.add_user("uji-t-" + secrets.token_hex(3), "U", "T", f"{secrets.token_hex(3)}@uji.lokal", [sm.find_role("Pengguna")], password=secrets.token_urlsafe(16))
+            try:
+                assert TB.ganti(lain, tid, {"objek": []}) == 0 and db.session.get(Slice, c2) is not None, "terbitan orang lain tersentuh"
+            finally:
+                db.session.delete(lain); db.session.commit()
+            # endpoint metrik & versi
+            nama = "uji-metrik-" + secrets.token_hex(4)
+            akun = sm.add_user(nama, "U", "M", f"{nama}@uji.lokal", [sm.find_role("Pengguna")], password=secrets.token_urlsafe(16))
+            pid, kunci = D.daftar_baru({"username": nama, "perangkat": "uji", "aplikasi": "ALDs"}, "uji-otomatis")
+            klien = current_app.test_client()
+            try:
+                assert klien.get("/desktop/api/metrik").status_code == 403 and klien.get("/desktop/api/versi").status_code == 403
+                D.putuskan(pid, "disetujui", "uji", akun.id)
+                kepala = {"Authorization": "Bearer " + D.status(pid, kunci)["token"]}
+                v = klien.get("/desktop/api/versi", headers=kepala).get_json()
+                from sps_versi_aplikasi import VERSI
+                assert v["versi"] == VERSI and "ada_pembaruan" in v, v
+                m = klien.get("/desktop/api/metrik", headers=kepala)
+                assert m.status_code == 200 and "metrik" in m.get_json() and "dataset_resmi" in m.get_json(), m.data[:200]
+            finally:
+                db.session.execute(D.PERANGKAT.delete().where(D.PERANGKAT.c.id == pid))
+                db.session.execute(I.IZIN.delete().where(I.IZIN.c.user_id == akun.id))
+                akun.roles = []
+                db.session.delete(akun); db.session.commit()
+        finally:
+            for model, i in ((Slice, c1), (Slice, c2), (Dashboard, d1), (Dashboard, d2)):
+                x = db.session.get(model, i)
+                if x is not None:
+                    db.session.delete(x)
+            db.session.commit()
+            with TB._mesin().begin() as c:
+                c.execute(TB.TERBITAN.delete().where(TB.TERBITAN.c.id == tid))
+        return "terbitan diganti (2 objek), akun lain aman, metrik & versi hanya untuk akun terpautkan"
+
+    @uji("Keamanan", "Lingkungan Produksi (W25): impor paket butuh persetujuan orang lain, juga untuk Admin; Uji/kosong mengikuti aturan biasa")
+    def _():
+        from sps_kiriman import data as K
+        lama = os.environ.get("SPS_LINGKUNGAN")
+        try:
+            os.environ["SPS_LINGKUNGAN"] = "produksi"
+            assert K.lingkungan() == "produksi" and K.perlu_persetujuan_berkas(admin) is True, "Admin di Produksi harus menunggu"
+            os.environ["SPS_LINGKUNGAN"] = "uji"
+            assert K.perlu_persetujuan_berkas(admin) is False, "Admin di Uji langsung"
+            os.environ["SPS_LINGKUNGAN"] = "ngawur"
+            assert K.lingkungan() == "" and K.perlu_persetujuan_berkas(admin) is False
+        finally:
+            if lama is None:
+                os.environ.pop("SPS_LINGKUNGAN", None)
+            else:
+                os.environ["SPS_LINGKUNGAN"] = lama
+        return "produksi: semua menunggu orang lain; uji/kosong: aturan biasa"
+
+    @uji("AI", "Uji mutu jawaban AI (I04): 100 pertanyaan berkunci data, 10 tak terjawab; penilai membedakan benar, salah, dan mengaku tidak tahu")
+    def _():
+        from sps_ai import uji_mutu as M
+        with override_user(admin):
+            t = ds.get("latihan_penjualan")
+            assert t is not None, "dataset latihan belum ada"
+            soal = M.susun(t)
+        assert len(soal) == 100, len(soal)
+        assert sum(1 for s in soal if s["jenis"] == "tak_tahu") == 10
+        assert all(s["kunci"] is not None for s in soal if s["jenis"] == "angka")
+        a = next(s for s in soal if s["jenis"] == "angka")
+        k = a["kunci"]
+        assert M.nilai(f"Nilainya {k:,.0f}".replace(",", "."), a) or M.nilai(f"Nilainya {k}", a), "jawaban benar harus lulus"
+        assert not M.nilai("Nilainya 123", a) or abs(123 - k) < 2, "jawaban salah harus gagal"
+        t0 = next(s for s in soal if s["jenis"] == "tak_tahu")
+        assert M.nilai("Saya tidak tahu, data itu tidak ada di dataset.", t0)
+        assert not M.nilai("Jumlahnya 450 orang.", t0), "mengarang angka untuk soal tak terjawab harus gagal"
+        return "100 soal (90 angka + 10 tak terjawab) disusun dari data; penilai diuji"
 
     @uji("Studio", "Kalkulasi bertingkat (V03, W20): 20 soal LOD cocok dengan hitungan mandiri; tidak ikut filter kecuali diminta")
     def _():
@@ -4094,6 +4547,165 @@ def jalankan_semua() -> None:
         if not nama.endswith(".ald") or b["graf"]["node"][0]["atur"]["dataset_id"] != 77:
             raise RuntimeError("berkas .ald alur ML tidak utuh")
         return f"{len(t['model'])} model, regresi R2 {reg['terawasi']['model'][0]['metrik']['R2']}, klaster, anomali, .ald"
+
+    @uji("Lab ML", "jelajahi data (14 cara), setel otomatis, aturan pohon, lift, kalibrasi, bagi acak berulang, LOO")
+    def _():
+        import numpy as np
+        import pandas as pd
+        from sps_ml import alur
+        from sps_ml.model import Salah
+        r = np.random.default_rng(3)
+        n_ = 400
+        a = r.normal(size=n_)
+        df = pd.DataFrame({"a": a, "b": a * 2 + r.normal(scale=0.05, size=n_), "c": r.normal(size=n_),
+                           "grup": r.choice(["x", "y", "z"], n_)})
+        df["kelas"] = np.where(df["a"] > 0, "tinggi", "rendah")
+        df["warna"] = np.where(df["kelas"] == "tinggi", r.choice(["merah", "biru"], n_, p=[0.9, 0.1]), r.choice(["merah", "biru"], n_, p=[0.1, 0.9]))
+        n = lambda i, j, **x: {"id": i, "jenis": j, "atur": x}                    # noqa: E731
+        dasar = [n("d", "data", dataset_id=1), n("k", "kolom", target="kelas", fitur=["a", "b", "c", "grup", "warna"])]
+        for cara in [c for c in alur.JELAJAH if c not in ("distribusi", "topik", "sentimen")]:
+            h = alur.jalankan({"node": [*dasar, n("j", "jelajah", cara=cara, dukungan=5, keyakinan=60)], "sisi": [["d", "k"], ["k", "j"]]},
+                              lambda i, maks: df)
+            kotak = h["jelajah"][0]
+            if kotak["cara"] != cara:
+                raise RuntimeError(f"{cara}: kotak tidak terbaca")
+            if cara in ("pca", "tsne", "mds") and not kotak["sebar"]:
+                raise RuntimeError(f"{cara}: tanpa titik")
+            if cara == "korelasi" and "b" not in [x for p in kotak["tabel"]["baris"][:1] for x in p[:2]]:
+                raise RuntimeError("korelasi a-b yang paling kuat tidak muncul di atas")
+            if cara == "peringkat" and kotak["batang"][0]["kolom"] not in ("a", "b"):
+                raise RuntimeError(f"peringkat: {kotak['batang'][0]}")
+            if cara == "asosiasi" and not kotak["tabel"]["baris"]:
+                raise RuntimeError("asosiasi: tanpa aturan")
+            if cara == "violin" and len(kotak["violin"][0]["kelompok"]) != 2:
+                raise RuntimeError("violin: kelompok target tidak terbaca")
+            if cara == "mosaik" and not kotak["silang"]["amati"]:
+                raise RuntimeError("mosaik: tabel silang kosong")
+            if cara == "dendrogram" and len(kotak["dendro"]["label"]) < 5:
+                raise RuntimeError("dendrogram: daun kurang")
+            if cara == "nomogram" and kotak["batang"][0]["kolom"] not in ("a", "b"):
+                raise RuntimeError(f"nomogram: {kotak['batang'][0]}")
+            if cara == "deret" and len(kotak["deret"]["ramalan"]) != 12:
+                raise RuntimeError("deret: ramalan 12 titik tidak ada")
+        try:
+            alur.jalankan({"node": [dasar[0], n("j", "jelajah", cara="peringkat")], "sisi": [["d", "j"]]}, lambda i, maks: df)
+        except Salah:
+            pass
+        else:
+            raise RuntimeError("peringkat tanpa target diterima")
+        t = alur.jalankan({"node": [*dasar, n("g", "bagi", ulang=5, loo=True),
+                           n("m", "model", algoritme="pohon", setel=True), n("m2", "model", algoritme="knn", setel=True)],
+                           "sisi": [["d", "k"], ["k", "g"], ["g", "m"], ["g", "m2"]]}, lambda i, maks: df)["terawasi"]
+        pohon = next(m for m in t["model"] if m["id"] == "m")
+        if not pohon["setelan"]["terbaik"] or "max_depth" not in pohon["setelan"]["terbaik"] or "|---" not in pohon["aturan"]:
+            raise RuntimeError(f"setel/aturan pohon: {pohon.get('setelan')}")
+        teks = pd.DataFrame({"uraian": ["pembayaran pajak penghasilan bulan " + w + " kantor pelayanan" for w in
+                                         r.choice(["januari", "februari", "maret", "april"], 120)] +
+                             ["penerbitan faktur penjualan barang " + w + " pembeli" for w in r.choice(["elektronik", "pakaian", "makanan"], 120)]})
+        for cara in ("distribusi", "topik", "sentimen"):
+            h = alur.jalankan({"node": [dasar[0], n("k", "kolom", fitur=["a", "c", "grup", "uraian"]), n("j", "jelajah", cara=cara, k=2)],
+                               "sisi": [["d", "k"], ["k", "j"]]}, lambda i, maks: pd.concat([df.iloc[:240].reset_index(drop=True), teks], axis=1))
+            kotak = h["jelajah"][0]
+            if cara == "distribusi" and not any(x["jenis"] == "angka" and sum(x["jumlah"]) > 100 for x in kotak["histogram"]):
+                raise RuntimeError("histogram kosong")
+            if cara == "topik" and len(kotak["tabel"]["baris"]) != 2:
+                raise RuntimeError("topik: jumlah tema salah")
+            if cara == "sentimen" and len(kotak["tabel"]["baris"]) != 3:
+                raise RuntimeError("sentimen: tiga nada tidak ada")
+        knn = next(m for m in t["model"] if m["id"] == "m2")
+        if "Ulang akurasi" not in pohon["metrik"] or "LOO akurasi" not in pohon["metrik"]:
+            raise RuntimeError(f"bagi acak berulang / LOO: {pohon['metrik']}")
+        if not knn.get("lift") or not knn.get("kalibrasi"):
+            raise RuntimeError("kurva lift atau kalibrasi tidak ada")
+        return f"14 cara jelajah, lift, kalibrasi, bootstrap, LOO, setelan pohon {pohon['setelan']['terbaik']}, {pohon['setelan']['dicoba']} dicoba"
+
+    @uji("Lab ML", "deret waktu ARIMA(p,d,q) dengan selisih musiman: orde, ramalan 12 titik, pita, Ljung-Box, drift")
+    def _():
+        import numpy as np
+        import pandas as pd
+        from sps_ml import alur
+        rng = np.random.default_rng(3)
+        e = rng.normal(size=200)
+        y = np.zeros(200)
+        for i in range(1, 200):
+            y[i] = 0.7 * y[i - 1] + e[i] + 0.5 * e[i - 1]
+        k1 = alur._deret({}, pd.DataFrame({"v": y + 50}), ["v"])["deret"]
+        if k1["d"] != 0 or not all(a < b < c for a, b, c in zip(k1["bawah"], k1["ramalan"], k1["atas"])) or len(k1["ramalan"]) != 12:
+            raise RuntimeError(f"ARMA stasioner: {k1}")
+        if k1["atas"][-1] - k1["bawah"][-1] < k1["atas"][0] - k1["bawah"][0] - 1e-6:
+            raise RuntimeError("pita ramalan tidak melebar")
+        tren = np.cumsum(rng.normal(1.0, 1.0, 200)) + 100
+        k2 = alur._deret({}, pd.DataFrame({"v": tren}), ["v"])
+        d2 = k2["deret"]
+        if d2["d"] < 1 or d2["ramalan"][-1] <= tren[-1]:
+            raise RuntimeError(f"tren tidak diteruskan: d={d2['d']} ramalan={d2['ramalan'][-1]} akhir={tren[-1]}")
+        t = np.arange(156)
+        mus = 100 + 0.3 * t + 15 * np.sin(2 * np.pi * t / 12) + rng.normal(0, 2, 156)
+        k3 = alur._deret({}, pd.DataFrame({"v": mus}), ["v"])["deret"]
+        asli = 100 + 0.3 * (156 + np.arange(12)) + 15 * np.sin(2 * np.pi * (156 + np.arange(12)) / 12)
+        if k3["musim"] != 12 or float(np.abs(np.array(k3["ramalan"]) - asli).mean()) > 6:
+            raise RuntimeError(f"musiman tidak terbaca: musim={k3['musim']}")
+        try:
+            alur._deret({}, pd.DataFrame({"v": y[:20]}), ["v"])
+            raise RuntimeError("deret pendek lolos")
+        except alur.Salah:
+            pass
+        return f"stasioner ARIMA({k1['p']},{k1['d']},{k1['q']}), tren ARIMA({d2['p']},{d2['d']},{d2['q']}), Ljung-Box p={d2['ljung_box_p']}, musiman periode {k3['musim']}"
+
+    @uji("Lab ML", "analisis gambar (ciri, kembar, kelompok) dan sekuens DNA/RNA/protein (GC, ORF, motif)")
+    def _():
+        import io
+        from PIL import Image
+        from sps_ml import media
+        daftar = []
+        for i, warna in enumerate([(220, 30, 30), (225, 35, 30), (20, 40, 200), (25, 45, 205), (30, 200, 40), (240, 240, 20)]):
+            im = Image.new("RGB", (64 + i, 48), warna)
+            for x in range(0, 30, 3):
+                im.putpixel((x, x % 40), (255, 255, 255))
+            buf = io.BytesIO()
+            im.save(buf, "PNG")
+            daftar.append((f"g{i}.png", buf.getvalue()))
+        h = media.analisis_gambar(daftar)
+        if len(h["tabel"]) != 6 or not h["kelompok"] or h["tabel"][0]["warna_dominan"][1:3] < "C0":
+            raise RuntimeError(f"gambar: {h['kelompok']} {h['tabel'][0]['warna_dominan']}")
+        if not any({k["a"], k["b"]} == {"g0.png", "g1.png"} for k in h["kembar"]):
+            raise RuntimeError("gambar hampir kembar tidak terdeteksi")
+        if any({k["a"], k["b"]} == {"g0.png", "g2.png"} for k in h["kembar"]):
+            raise RuntimeError("gambar berbeda warna salah dianggap kembar")
+        for salah in ([("x.png", b"bukan gambar")], [], [("p.png", daftar[0][1])] * 25):
+            try:
+                media.analisis_gambar(salah)
+                raise RuntimeError("masukan gambar salah lolos")
+            except media.Salah:
+                pass
+        dna = "ATG" + "GCT" * 40 + "TAA" + "GGGAATTCCC"
+        s = media.analisis_sekuens(f">uji\n{dna}\n>prot\nMKTAYIAKQRQISFVKSHFSRQ", "GAATTC")
+        a, b = s["sekuens"]
+        if a["jenis"] != "DNA" or a["motif"] != [len(dna) - 7] or not a["orf"] or a["orf"][0]["panjang_aa"] != 41:
+            raise RuntimeError(f"DNA: {a['jenis']} {a.get('motif')} {a.get('orf')}")
+        if abs(a["gc_persen"] - 100 * (dna.count("G") + dna.count("C")) / len(dna)) > 0.2 or b["jenis"] != "protein" or not b["massa_dalton"] > 2000:
+            raise RuntimeError(f"hitungan sekuens salah: {a['gc_persen']} {b}")
+        for salah in ("", "ATGZZZ!!", ">a\nAT[G"):
+            try:
+                media.analisis_sekuens(salah, "[" if salah.startswith(">a") else "")
+                raise RuntimeError(f"sekuens salah lolos: {salah!r}")
+            except media.Salah:
+                pass
+        for pola in ("(A+)+$", "A{1,9}", "A|C", "(?:AA)*", "A\\1"):
+            try:
+                media.analisis_sekuens("A" * 5000, pola)
+            except media.Salah:
+                continue
+            raise RuntimeError(f"motif pengulang lolos (risiko ReDoS): {pola}")
+        if media.analisis_sekuens("GGGAATTCCC", "GA[AT]TTC")["sekuens"][0]["motif"] != [3]:
+            raise RuntimeError("motif kelas huruf tidak cocok")
+        for salah in ("",):
+            try:
+                media.analisis_sekuens(salah, "")
+                raise RuntimeError(f"sekuens salah lolos: {salah!r}")
+            except media.Salah:
+                pass
+        return f"6 gambar ({len(h['kembar'])} pasang kembar, {len(h['kelompok'])} kelompok); DNA GC {a['gc_persen']}%, ORF 41 aa, motif di {a['motif'][0]}"
 
     @uji("Lab ML", "simpan jadi dataset: seluruh baris dinilai, aturan baris, jadwal")
     def _():

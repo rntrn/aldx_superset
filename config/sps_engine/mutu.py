@@ -18,7 +18,6 @@ Baris dengan kunci ganda pada aturan `unik` ditolak SEMUANYA (bukan hanya salina
 """
 from __future__ import annotations
 
-import json
 import re
 from datetime import datetime
 
@@ -180,6 +179,27 @@ def terapkan(klien, db: str, sementara: str, ditolak: str, cfg: dict, hasil: dic
     finally:
         for nama in sementara_dup:
             klien.perintah(f"DROP TABLE IF EXISTS {nama}")
+
+
+def gabung_ditolak(klien, db: str, ditolak: str, baru: str, kolom: str, literal: str) -> int:
+    """Ekstrak inkremental: karantina lama di luar rentang (kolom < mulai atau kosong) dipertahankan, bagian rentang diganti
+    hasil putaran ini (`baru`, bisa tidak ada bila tak ada yang ditolak). Mengembalikan jumlah baris karantina sesudahnya."""
+    k = T.kutip(kolom)
+    d, b = f"{db}.{T.kutip(ditolak)}", f"{db}.{T.kutip(baru)}"
+    lama, ada_baru = T.ada(klien, db, ditolak), T.ada(klien, db, baru)
+    if ada_baru:
+        if lama:
+            klien.perintah(f"INSERT INTO {b} SELECT * FROM {d} WHERE {k} < {literal} OR {k} IS NULL")
+            klien.perintah(f"DROP TABLE {d}")
+        klien.perintah(f"RENAME TABLE {b} TO {d}")
+    elif lama:
+        klien.perintah(f"ALTER TABLE {d} DELETE WHERE {k} >= {literal} SETTINGS mutations_sync = 2")
+    if not T.ada(klien, db, ditolak):
+        return 0
+    n = int(klien.kueri_df(f"SELECT count() AS n FROM {d}")["n"].iloc[0])
+    if n == 0:
+        klien.perintah(f"DROP TABLE {d}")
+    return n
 
 
 def ringkas_teks(r: dict | None) -> str:

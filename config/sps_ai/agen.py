@@ -163,7 +163,7 @@ _FILTER = {"type": "array", "items": {"type": "object", "properties": {
 def _semua_jenis() -> list[str]:
     """Jenis chart untuk alat buat_chart: 5 jenis dasar + semua jenis Studio Visual (treemap, sankey, peta, ...)."""
     from sps_studio.aturan import ATURAN_TANDA
-    return list(dict.fromkeys([*alat.JENIS_CHART, *(k for k, a in ATURAN_TANDA.items() if not a.get("waktu"))]))
+    return list(dict.fromkeys([*alat.JENIS_CHART, *(k for k, a in ATURAN_TANDA.items() if not a.get("waktu") and k != "kustom")]))
 
 
 def _fungsi(nama: str, ket: str, props: dict, wajib: list[str]) -> dict:

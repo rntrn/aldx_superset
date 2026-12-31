@@ -72,6 +72,9 @@ services:
               "--maxmemory", "${REDIS_MEM_MB:-512}mb", "--maxmemory-policy", "allkeys-lru",
               "--save", "", "--appendonly", "no"]
     mem_limit: ${REDIS_MEM_LIMIT:-640m}
+    user: "999:1000"
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
     ports:
       # Bawaan hanya komputer ini. Mode multi-node: CLUSTER_BIND=0.0.0.0 (lihat docs/11).
       - "${CLUSTER_BIND:-127.0.0.1}:6379:6379"
@@ -93,6 +96,9 @@ services:
               "--maxmemory", "${ANTREAN_MEM_MB:-256}mb", "--maxmemory-policy", "noeviction",
               "--appendonly", "yes", "--appendfsync", "everysec", "--save", ""]
     mem_limit: ${ANTREAN_MEM_LIMIT:-384m}
+    user: "999:1000"
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
     volumes:
       - sps_antrean:/data
     ports:
@@ -120,6 +126,9 @@ services:
       POSTGRES_PASSWORD: ${METADB_PASSWORD}
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
     mem_limit: ${METADB_MEM:-512m}
+    user: "70:70"
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
     shm_size: 128m
     volumes:
       - sps_metadb_pg:/var/lib/postgresql/data
@@ -170,6 +179,9 @@ services:
       CLICKHOUSE_PASSWORD: ${ENGINE_PASSWORD}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
     mem_limit: ${ENGINE_MEM:-2g}
+    user: "101:101"
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
     ulimits:
       nofile: {soft: 262144, hard: 262144}
     volumes:
@@ -299,6 +311,16 @@ services:
   gateway:
     image: nginx:${GATEWAY_VERSI:-1.28}-alpine
     container_name: sps_gateway
+    # Tanpa root: master nginx berjalan sebagai pengguna nginx (101), berkas sementara di tmpfs.
+    user: "101:101"
+    command: ["nginx", "-g", "daemon off;"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,uid=101,gid=101
+      - /run:size=1m,uid=101,gid=101
+      - /var/cache/nginx:size=64m,uid=101,gid=101
     ports:
       - "${SUPERSET_PORT}:80"
     volumes:
@@ -309,6 +331,12 @@ services:
     depends_on:
       - superset
     restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --no-check-certificate https://127.0.0.1:80/health || wget -q -O /dev/null http://127.0.0.1:80/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     logging: *log
 
 volumes:

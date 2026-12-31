@@ -397,6 +397,29 @@
       history.replaceState(null, "", `?kanvas=${S.id}`);
     } catch (e) { notif(e.message, true); }
   }
+  async function jadikanDashboard() {
+    const kirim = {...S.k, objek: S.k.objek.map(({elemen, ...o}) => o)};
+    S.k.nama = $("#nama").value.trim() || S.k.nama;
+    if (S.dashId && !confirm("Kanvas ini dibuka dari dashboard #" + S.dashId + ".\nOK = timpa dashboard itu (tata letak bisa sedikit berubah).\nBatal = buat dashboard BARU.")) S.dashId = null;
+    try {
+      const j = await api("/studio-bebas/api/jadikan-dashboard", {kanvas: {...kirim, nama: S.k.nama}, dashboard_id: S.dashId || null});
+      S.dashId = j.id;
+      const cat = (j.catatan || []).length ? " Tidak ikut: " + j.catatan.join("; ") : "";
+      notif(`Dashboard “${j.judul}” dibuat.${cat}`);
+      const a = el("a", "", " Buka dashboard", {href: j.url, target: "_top"}); $("#notif").append(a);
+    } catch (e) { notif(e.message, true); }
+  }
+  async function bukaDashboard(id) {
+    try {
+      const j = await api(`/studio-bebas/api/dari-dashboard/${id}`);
+      muat(j.kanvas || j, null, {}); S.dashId = Number(id); tandaiKotor();
+      if (j.catatan && j.catatan.length) notif("Tidak ikut: " + j.catatan.join("; "));
+    } catch (e) { notif(e.message, true); }
+  }
+  async function daftarDashboard() {
+    try { const d = await api("/studio/api/dashboard"), s = $("#bukaDash");
+      d.forEach(x => s.append(new Option(x.judul, String(x.id)))); } catch (e) { /* tanpa izin: daftar kosong */ }
+  }
   async function segarkanDaftar() {
     const d = await api("/studio-bebas/api/kanvas"), s = $("#buka");
     s.replaceChildren(new Option("Buka kanvas tersimpan…", ""));
@@ -438,6 +461,9 @@
     $("#terapkanVar").addEventListener("click", terapkanVar);
     [["Laut yang tenang", "Penjualan hasil laut: tenang seperti laut, dari pantai Jawa sampai Timur."], ["Kopi hangat", "Cerita kopi nusantara: dari Jawa yang hangat sampai Timur."], ["Laporan resmi", "Laporan keuangan resmi triwulan: stabil di Jawa, naik di Timur."]]
       .forEach(([n, t]) => { const b = el("button", "mini", n, {type: "button"}); b.addEventListener("click", () => { $("#cerita").value = t; }); $("#contohCerita").append(b); });
+    $("#jadiDash").addEventListener("click", jadikanDashboard);
+    $("#bukaDash").addEventListener("change", ev => { if (ev.target.value) { if (S.kotor && !confirm("Buka dashboard di kanvas? Perubahan yang belum disimpan akan hilang.")) { ev.target.value = ""; return; } bukaDashboard(ev.target.value); ev.target.value = ""; } });
+    daftarDashboard();
     $("#simpan").addEventListener("click", simpan); $("#batal").addEventListener("click", urungkan);
     $("#nama").addEventListener("change", () => ubah(() => { S.k.nama = $("#nama").value.trim() || "Kanvas tanpa judul"; }));
     $("#buka").addEventListener("change", ev => { if (ev.target.value) { if (S.kotor && !confirm("Buka kanvas lain? Perubahan yang belum disimpan akan hilang.")) { ev.target.value = S.id || ""; return; } bukaId(ev.target.value); } });

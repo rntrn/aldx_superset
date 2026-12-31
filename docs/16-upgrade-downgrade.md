@@ -165,7 +165,7 @@ Isi cache hilang (chart pertama setelahnya sedikit lebih lambat). Pengguna mungk
 powershell -ExecutionPolicy Bypass -File scripts\uji.ps1
 ```
 Uji otomatis memeriksa: semua container sehat, koneksi metadb/engine/Redis, backgrounder,
-query Studio (23 jenis chart), ekstrak (buat-segarkan-hapus), ramalan, dan izin halaman.
+query Studio (33 jenis chart), ekstrak (buat-segarkan-hapus), ramalan, dan izin halaman.
 Lalu lakukan uji manual singkat dari [pengujian/skenario-uji.md](pengujian/skenario-uji.md)
 (bagian "Uji asap", ±15 menit).
 
@@ -182,3 +182,12 @@ rusak saat Superset berubah ([pengujian §1b](pengujian/README.md#1b-uji-tampila
 | Mingguan | `scripts\cadangkan.ps1 -Engine`; salin folder `backup\` ke NAS |
 | Bulanan | `docker compose pull` + `docker compose up -d` (patch dalam seri), `scripts\uji.ps1` |
 | Per 6–12 bulan | evaluasi naik versi PostgreSQL/ClickHouse LTS & Superset (di server uji dulu) |
+
+
+## Pindah ke server baru (W40)
+
+1. Di server lama: `powershell -ExecutionPolicy Bypass -File scripts\siapkan-pindah.ps1` (cadangan penuh metadb + engine, terenkripsi, dan daftar `backup\PINDAH-DAFTAR.txt`).
+2. Salin ke server baru: folder proyek (tanpa `.git`, termasuk `.env` dan `server\tls`), cadangan terbaru, dan **kunci cadangan lewat flashdisk** (terpisah dari cadangan).
+3. Di server baru: pasang Docker, `scripts\terapkan-server.ps1`, lalu `scripts\cadangkan.ps1 -Pulihkan ...` dan `-PulihkanEngine ...`.
+4. Cek **Pusat Kendali › Status** dan **Kesiapan produksi**; arahkan alamat/DNS; sambung ulang ALDs/ALDm bila alamat berubah.
+Target blueprint: pindah 30 menit dengan kehilangan data sesedikit mungkin (data sejak cadangan terakhir). Belum diukur di mesin kedua.

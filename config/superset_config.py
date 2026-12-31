@@ -386,3 +386,7 @@ TALISMAN_CONFIG = {
 # diatur dari halaman Pusat Kendali Server (/pusat-kendali/) dan disimpan di
 # database. Daftar lengkap & nilai bawaan: config/sps_server/skema.py
 sps_server_konfig.terapkan_ke_config(globals())
+
+# Batas permintaan umum per alamat IP. Bawaan Superset (50/detik) terlalu ketat bagi kantor yang keluar lewat satu alamat (NAT/proxy):
+# satu halaman dashboard bisa memuat puluhan permintaan. Login tetap punya batas sendiri (sps_batas_login, sps_kunci).
+RATELIMIT_APPLICATION = os.environ.get("SPS_BATAS_PERMINTAAN", "300 per second")

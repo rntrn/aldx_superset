@@ -54,7 +54,7 @@ def jawaban_menunggu(kid: int, judul: str, jenis: str):
 
 def gerbang_berkas(user, isi: bytes, nama: str, sandi: str | None, isian: dict, aplikasi: str, perangkat: str):
     """Untuk impor .aldx: kembalikan balasan 202 bila harus menunggu, None bila boleh langsung."""
-    if not data.perlu_persetujuan(user):
+    if not data.perlu_persetujuan_berkas(user):
         return None
     from sps_berkas import paket
     _, manifest, _, _ = paket._buka_zip(isi, sandi)        # berkas rusak/sandi salah ditolak sekarang juga

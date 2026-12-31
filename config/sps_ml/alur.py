@@ -41,7 +41,27 @@ MODEL = {  # nama: (label, tugas yang didukung)
 KLASTER = {"kmeans": "k-means", "gmm": "Campuran Gauss (GMM)", "hirarki": "Hierarki (bertingkat)",
            "birch": "BIRCH (data besar)", "dbscan": "DBSCAN (jumlah kelompok otomatis)"}
 ANOMALI = {"isolasi": "Isolation Forest", "lof": "Kepadatan lokal (LOF)", "svm": "SVM satu kelas", "elips": "Selubung elips"}
-JENIS = ("data", "kolom", "bersihkan", "bagi", "model", "evaluasi", "prediksi", "klaster", "anomali")
+JELAJAH = {"pca": "Proyeksi PCA", "tsne": "Proyeksi t-SNE", "mds": "Proyeksi MDS", "korelasi": "Matriks korelasi",
+           "peringkat": "Peringkat fitur (terhadap target)", "asosiasi": "Aturan asosiasi",
+           "distribusi": "Distribusi (histogram)", "topik": "Topik teks (kata dan tema)",
+           "violin": "Violin (sebaran per kelompok)", "mosaik": "Mosaik dan sieve (dua kolom kategori)",
+           "dendrogram": "Dendrogram (pohon kemiripan baris)", "nomogram": "Pengaruh fitur (setara nomogram)",
+           "sentimen": "Sentimen teks (kamus)", "deret": "Deret waktu ARIMA dan ramalan"}
+KATA_POSITIF = set("""baik bagus puas senang suka cepat mudah lancar terbaik hebat mantap sukses membantu ramah jelas lengkap
+    good great excellent happy fast easy love best nice thanks terima kasih berhasil sesuai tepat nyaman murah aman""".split())
+KATA_NEGATIF = set("""buruk jelek lambat susah sulit rusak gagal kecewa lelet mahal lama salah error masalah keluhan marah kesal
+    bad slow poor terrible hate broken fail failed wrong bug macet hilang tidak_puas ribet bingung telat""".split())
+KATA_HENTI = set("""yang dan di ke dari untuk dengan pada ini itu atau dalam adalah sebagai oleh akan tidak ada juga karena sudah telah
+    bagi para serta dapat dalam atas bahwa saat sebuah suatu kami kita anda mereka dia ia nya per sd s d the of and to for in""".split())
+JENIS = ("data", "kolom", "bersihkan", "bagi", "model", "evaluasi", "prediksi", "klaster", "anomali", "jelajah")
+# Kisi kecil untuk "Setel otomatis" (validasi silang 3 lipat pada paling banyak MAKS_SETEL baris latih)
+MAKS_SETEL = 5_000
+KISI = {"pohon": {"max_depth": [3, 5, 8, 12]}, "hutan": {"max_depth": [6, 12, 20], "min_samples_leaf": [1, 3]},
+        "ekstra": {"max_depth": [6, 12, 20], "min_samples_leaf": [1, 3]},
+        "boosting": {"max_depth": [3, 6], "learning_rate": [0.05, 0.1, 0.2]}, "knn": {"n_neighbors": [3, 7, 15, 25]},
+        "svm": {"C": [0.5, 1, 4]}, "saraf": {"hidden_layer_sizes": [(32,), (64,), (128,)], "alpha": [0.0001, 0.01]},
+        "linear": {"C": [0.1, 1, 10], "alpha": [0.1, 1, 10]}, "adaboost": {"learning_rate": [0.3, 1.0]},
+        "lasso": {"alpha": [0.001, 0.01, 0.1]}, "elastis": {"alpha": [0.001, 0.01, 0.1]}}
 
 
 def _angka(v, bawaan, kecil, besar):
@@ -206,6 +226,43 @@ def _estimator(nama: str, tugas: str, a: dict):
     raise Salah("Model tidak dikenal.")
 
 
+def _setel(pipa, nama: str, tugas: str, xl, yl):
+    """Cari setelan terbaik dari kisi kecil (validasi silang 3 lipat); kembalikan (pipa terlatih, setelan)."""
+    from sklearn.model_selection import GridSearchCV
+
+    kisi = {}
+    estimator = pipa.named_steps["model"]
+    for k, v in KISI[nama].items():
+        if k in estimator.get_params():
+            kisi[f"model__{k}"] = v
+    if not kisi:
+        pipa.fit(xl, yl)
+        return pipa, None
+    if len(xl) > MAKS_SETEL:
+        xs = xl.sample(MAKS_SETEL, random_state=BENIH)
+        ys = yl.loc[xs.index]
+    else:
+        xs, ys = xl, yl
+    cari = GridSearchCV(pipa, kisi, cv=3, n_jobs=1, refit=False,
+                        scoring="accuracy" if tugas == "klasifikasi" else "r2", error_score="raise").fit(xs, ys)
+    terbaik = {k.split("__", 1)[1]: (list(v) if isinstance(v, tuple) else v) for k, v in cari.best_params_.items()}
+    pipa.set_params(**cari.best_params_)
+    pipa.fit(xl, yl)
+    return pipa, {"terbaik": terbaik, "dicoba": int(len(cari.cv_results_["params"])),
+                  "skor_cv": _bulat(cari.best_score_), "baris": int(len(xs))}
+
+
+def _aturan_pohon(pipa) -> str:
+    """Aturan jika-maka dari pohon keputusan (padanan 'Tree Viewer' di Orange), dipotong agar tetap terbaca."""
+    from sklearn.tree import export_text
+    try:
+        nama = [str(x).split("__", 1)[-1] for x in pipa.named_steps["siap"].get_feature_names_out()]
+        teks = export_text(pipa.named_steps["model"], feature_names=nama, max_depth=4, decimals=2)
+    except Exception:  # noqa: BLE001 - tampilan tambahan; kegagalannya tidak boleh menggagalkan alur
+        return ""
+    return teks if len(teks) <= 6000 else teks[:6000] + "\n… (dipotong)"
+
+
 def _tugas(y: pd.Series, pilihan: str) -> str:
     if pilihan in ("klasifikasi", "regresi"):
         if pilihan == "regresi" and not pd.api.types.is_numeric_dtype(y):
@@ -283,14 +340,36 @@ def _terawasi(node_model: list, rantai: dict, df: pd.DataFrame, evaluasi: str | 
             xl, yl = xl.iloc[:MAKS_SVM], yl.iloc[:MAKS_SVM]
         pipa = Pipeline([("siap", _penyiap(x, bersih, nama in ("svm", "knn", "linear", "saraf", "sgd", "lasso", "elastis", "huber"))),
                          ("model", _estimator(nama, tugas, n["atur"]))])
-        pipa.fit(xl, yl)
+        setelan = None
+        if n["atur"].get("setel") and nama in KISI:
+            pipa, setelan = _setel(pipa, nama, tugas, xl, yl)
+        else:
+            pipa.fit(xl, yl)
         butir = {"id": n["id"], "nama": MODEL[nama][0], "algoritme": nama, "metrik": _nilai(tugas, pipa, x_uji, y_uji, kelas)}
+        if setelan:
+            butir["setelan"] = setelan
+        if nama == "pohon":
+            butir["aturan"] = _aturan_pohon(pipa)
         if len(xl) < len(x_latih):
             butir["catatan"] = f"Dilatih dengan {MAKS_SVM:,} baris pertama (SVM lambat untuk data besar).".replace(",", ".")
         if lipat >= 2:
             nilai = cross_val_score(pipa, xl, yl, cv=lipat, scoring="accuracy" if tugas == "klasifikasi" else "r2")
             butir["metrik"][f"CV {utama}"] = _bulat(nilai.mean())
             butir["cv_simpang"] = _bulat(nilai.std())
+        ulang, loo = _angka(bagi.get("ulang"), 0, 0, 30), bool(bagi.get("loo"))
+        if ulang >= 2:                            # bagi acak berulang: rata-rata dan sebaran nilai uji
+            from sklearn.model_selection import ShuffleSplit
+            nilai = cross_val_score(pipa, xl, yl, cv=ShuffleSplit(n_splits=ulang, test_size=porsi, random_state=BENIH),
+                                    scoring="accuracy" if tugas == "klasifikasi" else "r2")
+            butir["metrik"][f"Ulang {utama}"] = _bulat(nilai.mean())
+            butir["ulang_simpang"] = _bulat(nilai.std())
+        if loo:
+            from sklearn.model_selection import LeaveOneOut
+            if len(xl) > 300:
+                butir["catatan"] = (butir.get("catatan", "") + " Leave-one-out dilewati: baris latih lebih dari 300.").strip()
+            else:
+                nilai = cross_val_score(pipa, xl, yl, cv=LeaveOneOut(), scoring="accuracy" if tugas == "klasifikasi" else "neg_mean_absolute_error")
+                butir["metrik"]["LOO akurasi" if tugas == "klasifikasi" else "LOO MAE"] = _bulat(nilai.mean() if tugas == "klasifikasi" else -nilai.mean())
         if tugas == "klasifikasi":
             tebak = pipa.predict(x_uji)
             butir["matriks"] = m.confusion_matrix(y_uji, tebak, labels=kelas).tolist()
@@ -301,6 +380,19 @@ def _terawasi(node_model: list, rantai: dict, df: pd.DataFrame, evaluasi: str | 
                 ambil = np.unique(np.linspace(0, len(fpr) - 1, min(len(fpr), 60)).astype(int))
                 butir["roc"] = [[_bulat(fpr[i]), _bulat(tpr[i])] for i in ambil]
                 butir["positif"] = str(positif)
+                urut = np.argsort(-prob)
+                nyata = (np.asarray(y_uji == positif)[urut]).astype(float)
+                dasar_pos = float(nyata.mean()) or 1e-9
+                butir["lift"] = []
+                for q in range(1, 11):
+                    k = max(1, int(round(len(nyata) * q / 10)))
+                    butir["lift"].append([q * 10, _bulat(nyata[:k].mean() / dasar_pos), _bulat(100 * nyata[:k].sum() / (nyata.sum() or 1))])
+                from sklearn.calibration import calibration_curve
+                try:
+                    yt, yp = calibration_curve(np.asarray(y_uji == positif).astype(int), prob, n_bins=8, strategy="quantile")
+                    butir["kalibrasi"] = [[_bulat(a), _bulat(b)] for a, b in zip(yp, yt)]
+                except ValueError:
+                    pass
         hasil.append(butir)
         latih_ulang[n["id"]] = pipa
 
@@ -445,6 +537,556 @@ def _tanpa_target(n: dict, rantai: dict, df: pd.DataFrame) -> tuple[dict, pd.Dat
     return ringkas, hasil, _penilai(df[fitur], nilai)
 
 
+def _warna_titik(y: pd.Series | None) -> np.ndarray | None:
+    """Nomor kelompok warna untuk target: kategori apa adanya (maks 12), angka dibagi 4 kuartil."""
+    if y is None:
+        return None
+    if pd.api.types.is_numeric_dtype(y) and y.nunique() > MAKS_KELAS:
+        return pd.qcut(y.rank(method="first"), 4, labels=False).fillna(0).astype(int).to_numpy()
+    kode = pd.Series(y.astype(str)).map({v: i for i, v in enumerate(y.astype(str).value_counts().index[:12])})
+    return kode.fillna(11).astype(int).to_numpy()
+
+
+def _jelajah(n: dict, rantai: dict, df: pd.DataFrame) -> dict:
+    """Kotak 'Jelajahi data' (padanan widget visualisasi Orange): proyeksi 2D, korelasi, peringkat fitur, aturan asosiasi."""
+    kolom = (rantai.get("kolom") or {}).get("atur", {})
+    target = str(kolom.get("target") or "")
+    pilih = kolom.get("fitur") or n["atur"].get("fitur") or []
+    fitur = [f for f in pilih if f in df.columns and f != target][:MAKS_FITUR] or \
+        [c for c in df.columns if c != target][:MAKS_FITUR]
+    cara = n["atur"].get("cara") if n["atur"].get("cara") in JELAJAH else "pca"
+    if len(df) < 20:
+        raise Salah("Butuh minimal 20 baris.")
+    keluar = {"jenis": "jelajah", "id": n["id"], "cara": cara, "judul": JELAJAH[cara], "fitur": fitur, "baris": len(df), "peringatan": []}
+    bersih = (rantai.get("bersihkan") or {}).get("atur", {})
+    y = df[target] if target in df.columns else None
+    if cara == "korelasi":
+        angka = [f for f in fitur if pd.api.types.is_numeric_dtype(df[f])][:30]
+        if len(angka) < 2:
+            raise Salah("Matriks korelasi butuh minimal dua kolom angka.")
+        r = df[angka].corr().fillna(0)
+        keluar["korelasi"] = {"kolom": angka, "nilai": [[_bulat(v) for v in b] for b in r.to_numpy()]}
+        pasang = [(angka[i], angka[j], float(r.iat[i, j])) for i in range(len(angka)) for j in range(i + 1, len(angka))]
+        pasang.sort(key=lambda t: -abs(t[2]))
+        keluar["tabel"] = tabel(pd.DataFrame([(a, b, round(v, 3), "kuat" if abs(v) >= 0.7 else "sedang" if abs(v) >= 0.4 else "lemah")
+                                              for a, b, v in pasang[:15]], columns=["kolom A", "kolom B", "korelasi", "kekuatan"]))
+        if pasang and abs(pasang[0][2]) >= 0.95:
+            keluar["peringatan"].append(f"{pasang[0][0]} dan {pasang[0][1]} nyaris sama (korelasi {pasang[0][2]:.2f}); salah satunya bisa dibuang.")
+        return keluar
+    if cara == "peringkat":
+        return _peringkat(keluar, df, fitur, target, bersih, kolom)
+    if cara == "distribusi":
+        return _distribusi(keluar, df, fitur)
+    if cara == "topik":
+        return _topik(keluar, df, fitur, _angka(n["atur"].get("k"), 4, 2, 8))
+    if cara == "violin":
+        return _violin(keluar, df, fitur, y, target)
+    if cara == "mosaik":
+        return _mosaik(keluar, df, fitur)
+    if cara == "dendrogram":
+        return _dendrogram(keluar, df, fitur, bersih)
+    if cara == "nomogram":
+        return _nomogram(keluar, df, fitur, target, bersih, kolom)
+    if cara == "sentimen":
+        return _sentimen(keluar, df, fitur)
+    if cara == "deret":
+        return _deret(keluar, df, fitur)
+    if cara == "asosiasi":
+        return _asosiasi(keluar, df, fitur, n["atur"])
+    # proyeksi: PCA / t-SNE / MDS
+    siap = _penyiap(df[fitur], bersih, True)
+    z = siap.fit_transform(df[fitur])
+    if z.shape[1] < 2:
+        raise Salah("Proyeksi butuh minimal dua kolom (setelah teks diubah jadi angka).")
+    warna = _warna_titik(y)
+    if cara == "pca":
+        from sklearn.decomposition import PCA
+        k = min(5, z.shape[1])
+        m = PCA(n_components=k, random_state=BENIH).fit(z)
+        titik = m.transform(z)[:, :2]
+        keluar["varians"] = [_bulat(100 * v) for v in m.explained_variance_ratio_]
+        nama = [str(x).split("__", 1)[-1] for x in siap.get_feature_names_out()]
+        bobot = pd.DataFrame(m.components_[:2].T, index=nama, columns=["PC1", "PC2"])
+        urut = bobot.reindex(bobot.abs().max(axis=1).sort_values(ascending=False).index).head(10).round(3)
+        keluar["tabel"] = tabel(urut.reset_index().rename(columns={"index": "kolom"}))
+    else:
+        ambil = np.random.default_rng(BENIH).choice(len(z), min(len(z), 1500 if cara == "tsne" else 400), replace=False)
+        z = z[ambil]
+        warna = warna[ambil] if warna is not None else None
+        if cara == "tsne":
+            from sklearn.manifold import TSNE
+            titik = TSNE(n_components=2, perplexity=max(5, min(30, (len(z) - 1) // 3)), init="pca", random_state=BENIH).fit_transform(z)
+        else:
+            from sklearn.manifold import MDS
+            titik = MDS(n_components=2, n_init=1, max_iter=200, random_state=BENIH, normalized_stress="auto").fit_transform(z)
+        keluar["catatan"] = f"Dihitung dari {len(z)} baris contoh (acak, tetap) supaya cepat. Jarak antar titik, bukan sumbunya, yang bermakna."
+    if warna is None:
+        warna = np.zeros(len(titik), dtype=int)
+    ambil = np.random.default_rng(BENIH).choice(len(titik), min(len(titik), 800), replace=False)
+    keluar["sebar"] = [[_bulat(titik[i, 0]), _bulat(titik[i, 1]), int(warna[i] if len(warna) == len(titik) else 0)] for i in ambil]
+    keluar["warna_target"] = target if y is not None else ""
+    return keluar
+
+
+def _distribusi(keluar: dict, df: pd.DataFrame, fitur: list[str]) -> dict:
+    """Histogram tiap kolom angka (sampai 8) dan frekuensi kolom kategori (sampai 4): padanan 'Distributions' di Orange."""
+    angka = [f for f in fitur if pd.api.types.is_numeric_dtype(df[f]) and df[f].notna().sum() >= 5][:8]
+    kategori = [f for f in fitur if f not in angka and 1 < df[f].nunique() <= 40][:4]
+    if not angka and not kategori:
+        raise Salah("Pilih minimal satu kolom angka atau kolom kategori yang nilainya tidak terlalu banyak.")
+    hasil = []
+    for f in angka:
+        v = df[f].dropna().astype(float).to_numpy()
+        jumlah, batas = np.histogram(v, bins=min(20, max(5, int(np.sqrt(len(v))))))
+        hasil.append({"kolom": f, "jenis": "angka", "batas": [_bulat(b) for b in batas], "jumlah": [int(c) for c in jumlah],
+                      "rata": _bulat(v.mean()), "median": _bulat(np.median(v)), "simpangan": _bulat(v.std()),
+                      "kosong": int(df[f].isna().sum())})
+    for f in kategori:
+        hitung = df[f].astype(str).value_counts().head(12)
+        hasil.append({"kolom": f, "jenis": "kategori", "batas": [str(k) for k in hitung.index], "jumlah": [int(c) for c in hitung.to_numpy()],
+                      "kosong": int(df[f].isna().sum())})
+    keluar["histogram"] = hasil
+    miring = [h["kolom"] for h in hasil if h["jenis"] == "angka" and h["rata"] and abs(h["rata"] - h["median"]) > 0.5 * (h["simpangan"] or 1)]
+    if miring:
+        keluar["peringatan"].append(f"Rata-rata jauh dari median pada {', '.join(miring[:4])}: sebarannya miring atau ada pencilan.")
+    return keluar
+
+
+def _topik(keluar: dict, df: pd.DataFrame, fitur: list[str], k: int) -> dict:
+    """Kata paling sering dan tema tersembunyi (LDA) dari kolom teks, mis. uraian atau keterangan."""
+    from sklearn.decomposition import LatentDirichletAllocation
+    from sklearn.feature_extraction.text import CountVectorizer
+
+    teks = [f for f in fitur if not pd.api.types.is_numeric_dtype(df[f])]
+    teks = sorted(teks, key=lambda f: -float(df[f].dropna().astype(str).str.len().mean() or 0))[:1]
+    if not teks or float(df[teks[0]].dropna().astype(str).str.len().mean() or 0) < 8:
+        raise Salah("Butuh kolom teks yang berisi kalimat atau frasa (mis. uraian, keterangan) di antara kolom yang dipilih.")
+    dok = df[teks[0]].dropna().astype(str)
+    dok = dok[dok.str.strip() != ""]
+    if len(dok) < 30:
+        raise Salah("Butuh minimal 30 baris teks yang terisi.")
+    dok = dok.head(20_000)
+    cv = CountVectorizer(max_features=2000, min_df=2, max_df=0.9, stop_words=sorted(KATA_HENTI), lowercase=True,
+                         token_pattern=r"(?u)\b[^\W\d_]{3,}\b")
+    try:
+        x = cv.fit_transform(dok)
+    except ValueError:
+        raise Salah("Teks terlalu sedikit variasinya untuk dicari temanya.") from None
+    kata = np.array(cv.get_feature_names_out())
+    if len(kata) < 10:
+        raise Salah("Teks terlalu sedikit variasinya untuk dicari temanya.")
+    total = np.asarray(x.sum(axis=0)).ravel()
+    urut = np.argsort(-total)[:15]
+    lda = LatentDirichletAllocation(n_components=k, max_iter=12, learning_method="batch", random_state=BENIH).fit(x)
+    dominan = lda.transform(x).argmax(axis=1)
+    baris = [(f"Tema {i + 1}", ", ".join(kata[np.argsort(-lda.components_[i])[:8]]), int((dominan == i).sum())) for i in range(k)]
+    keluar["tabel"] = tabel(pd.DataFrame(baris, columns=["tema", "kata utama", "jumlah baris"]))
+    keluar["batang"] = [{"kolom": str(kata[i]), "persen": round(100 * float(total[i]) / float(total[urut[0]]), 1)} for i in urut]
+    keluar["catatan"] = f"Kolom teks: {teks[0]} ({len(dok)} baris). Tema dicari tanpa label oleh model LDA; namai sendiri setelah membaca kata utamanya."
+    return keluar
+
+
+def _violin(keluar: dict, df: pd.DataFrame, fitur: list[str], y: pd.Series | None, target: str) -> dict:
+    """Bentuk sebaran tiap kolom angka (sampai 4), dipisah menurut kategori target bila ada: padanan 'Violin Plot'."""
+    angka = [f for f in fitur if pd.api.types.is_numeric_dtype(df[f]) and df[f].nunique() > 5][:4]
+    if not angka:
+        raise Salah("Violin butuh minimal satu kolom angka yang nilainya beragam.")
+    kelompok = [("semua", pd.Series(True, index=df.index))]
+    if y is not None and not pd.api.types.is_numeric_dtype(y) and 2 <= y.nunique() <= 6:
+        kelompok = [(str(k), y.astype(str) == str(k)) for k in y.astype(str).value_counts().index]
+    hasil = []
+    for f in angka:
+        v = df[f].dropna().astype(float)
+        lo, hi = float(v.quantile(0.01)), float(v.quantile(0.99))
+        batas = np.linspace(lo, hi if hi > lo else lo + 1, 25)
+        butir = []
+        for nama, mask in kelompok:
+            x = df.loc[mask, f].dropna().astype(float).clip(lo, batas[-1]).to_numpy()
+            if len(x) < 5:
+                continue
+            h, _ = np.histogram(x, bins=batas)
+            h = np.convolve(h.astype(float), [1, 2, 3, 2, 1], mode="same")
+            butir.append({"nama": nama, "kepadatan": [_bulat(a) for a in h / (h.max() or 1)], "median": _bulat(np.median(x)), "n": int(len(x))})
+        hasil.append({"kolom": f, "batas": [_bulat(b) for b in batas], "kelompok": butir})
+    keluar["violin"] = hasil
+    keluar["warna_target"] = target if len(kelompok) > 1 else ""
+    return keluar
+
+
+def _mosaik(keluar: dict, df: pd.DataFrame, fitur: list[str]) -> dict:
+    """Tabel silang dua kolom kategori: jumlah teramati vs diharapkan, sisaan baku, uji khi-kuadrat."""
+    from scipy.stats import chi2_contingency
+
+    kat = [f for f in fitur if (not pd.api.types.is_numeric_dtype(df[f]) or df[f].nunique() <= 12) and 2 <= df[f].nunique() <= 60][:2]
+    if len(kat) < 2:
+        raise Salah("Mosaik butuh dua kolom kategori (teks atau angka dengan sedikit nilai berbeda).")
+    a, b = kat
+    ta = df[a].astype(str).where(df[a].astype(str).isin(df[a].astype(str).value_counts().head(8).index), "lainnya")
+    tb = df[b].astype(str).where(df[b].astype(str).isin(df[b].astype(str).value_counts().head(8).index), "lainnya")
+    tabel_silang = pd.crosstab(ta, tb)
+    chi2, p, dk, harap = chi2_contingency(tabel_silang.to_numpy())
+    sisa = (tabel_silang.to_numpy() - harap) / np.sqrt(np.where(harap > 0, harap, 1))
+    keluar["silang"] = {"baris_nama": a, "kolom_nama": b, "baris": [str(x) for x in tabel_silang.index], "kolom": [str(x) for x in tabel_silang.columns],
+                        "amati": tabel_silang.to_numpy().tolist(), "harap": [[_bulat(v) for v in r] for r in harap],
+                        "sisa": [[_bulat(v) for v in r] for r in sisa], "chi2": _bulat(chi2), "p": float(f"{p:.4g}"), "dk": int(dk)}
+    keluar["catatan"] = ("Kedua kolom saling berkaitan (p < 0,05)." if p < 0.05 else "Tidak ada bukti kaitan kedua kolom (p ≥ 0,05).") + \
+        " Sel merah = lebih banyak dari dugaan, biru = lebih sedikit."
+    return keluar
+
+
+def _dendrogram(keluar: dict, df: pd.DataFrame, fitur: list[str], bersih: dict) -> dict:
+    """Pohon pengelompokan bertingkat atas sampai 40 baris (padanan 'Hierarchical Clustering')."""
+    from scipy.cluster.hierarchy import dendrogram, linkage
+
+    ambil = np.random.default_rng(BENIH).choice(len(df), min(len(df), 40), replace=False)
+    sub = df.iloc[np.sort(ambil)]
+    z = _penyiap(sub[fitur], bersih, True).fit_transform(sub[fitur])
+    if z.shape[1] < 1 or len(z) < 5:
+        raise Salah("Dendrogram butuh minimal 5 baris dan satu kolom.")
+    nama_kol = next((f for f in fitur if not pd.api.types.is_numeric_dtype(df[f])), None)
+    label = [str(v)[:14] for v in (sub[nama_kol] if nama_kol else sub.index)]
+    d = dendrogram(linkage(z, "ward"), no_plot=True, labels=label)
+    keluar["dendro"] = {"x": [[_bulat(v) for v in r] for r in d["icoord"]], "y": [[_bulat(v) for v in r] for r in d["dcoord"]], "label": d["ivl"]}
+    keluar["catatan"] = f"Dihitung dari {len(sub)} baris contoh (acak, tetap), jarak Ward. Cabang pendek = baris yang mirip."
+    return keluar
+
+
+def _nomogram(keluar: dict, df: pd.DataFrame, fitur: list[str], target: str, bersih: dict, kolom: dict) -> dict:
+    """Pengaruh tiap fitur pada model logistik biner dalam skala poin 0-100 (versi sederhana dari 'Nomogram')."""
+    from sklearn.linear_model import LogisticRegression
+
+    if target not in df.columns:
+        raise Salah("Pilih kolom target (dua kategori) di kotak 'Pilih kolom'.")
+    data = df.dropna(subset=[target])
+    y = data[target].astype(str)
+    if y.nunique() != 2:
+        raise Salah(f"Nomogram butuh target dengan tepat dua kategori (sekarang {y.nunique()}).")
+    siap = _penyiap(data[fitur], bersih, True)
+    z = siap.fit_transform(data[fitur])
+    nama = [str(x).split("__", 1)[-1] for x in siap.get_feature_names_out()]
+    m = LogisticRegression(max_iter=500).fit(z, y)
+    positif = str(m.classes_[1])
+    rentang: dict[str, list[float]] = {f: [] for f in fitur}
+    for j, kz in enumerate(nama):
+        asal = max((f for f in fitur if kz == f or kz.startswith(f + "_")), key=len, default=None)
+        if asal:
+            lo, hi = (float(np.clip(z[:, j].min(), -3, 3)), float(np.clip(z[:, j].max(), -3, 3)))
+            rentang[asal] += [m.coef_[0][j] * lo, m.coef_[0][j] * hi]
+    span = {f: (max(v) - min(v) if v else 0.0) for f, v in rentang.items()}
+    puncak = max(span.values()) or 1.0
+    urut = sorted(span.items(), key=lambda t: -t[1])
+    keluar["tabel"] = tabel(pd.DataFrame([(i + 1, f, round(100 * s / puncak, 1)) for i, (f, s) in enumerate(urut)],
+                                         columns=["peringkat", "kolom", f"poin pengaruh pada '{positif}' (0-100)"]))
+    keluar["batang"] = [{"kolom": f, "persen": round(100 * s / puncak, 1)} for f, s in urut[:15]]
+    keluar["catatan"] = f"Model logistik untuk peluang '{positif}'. Poin besar = nilai kolom itu paling menggeser peluang."
+    return keluar
+
+
+def _sentimen(keluar: dict, df: pd.DataFrame, fitur: list[str]) -> dict:
+    """Nada teks lewat kamus kata positif/negatif sederhana (Indonesia + Inggris): kasar, bukan pemahaman bahasa."""
+    import re
+
+    teks = [f for f in fitur if not pd.api.types.is_numeric_dtype(df[f])]
+    teks = sorted(teks, key=lambda f: -float(df[f].dropna().astype(str).str.len().mean() or 0))[:1]
+    if not teks:
+        raise Salah("Butuh kolom teks (uraian, keluhan, komentar) di antara kolom yang dipilih.")
+    dok = df[teks[0]].dropna().astype(str)
+    if len(dok) < 20:
+        raise Salah("Butuh minimal 20 baris teks yang terisi.")
+    skor = []
+    for t in dok:
+        kata = re.findall(r"[^\W\d_]+", t.lower())
+        skor.append(sum(k in KATA_POSITIF for k in kata) - sum(k in KATA_NEGATIF for k in kata))
+    s = pd.Series(skor, index=dok.index)
+    nada = np.where(s > 0, "positif", np.where(s < 0, "negatif", "netral"))
+    hitung = pd.Series(nada).value_counts()
+    keluar["tabel"] = tabel(pd.DataFrame([(k, int(hitung.get(k, 0)), round(100 * hitung.get(k, 0) / len(dok), 1)) for k in ("positif", "netral", "negatif")],
+                                         columns=["nada", "jumlah baris", "%"]))
+    contoh = pd.DataFrame({"teks": dok.str.slice(0, 90), "skor": s}).sort_values("skor")
+    keluar["batang"] = [{"kolom": k, "persen": round(100 * hitung.get(k, 0) / len(dok), 1)} for k in ("positif", "netral", "negatif")]
+    keluar["catatan"] = f"Kolom teks: {teks[0]}. Penilaian dari kamus kata, tidak memahami sindiran atau negasi; pakai sebagai gambaran kasar. Paling negatif: " + \
+        " | ".join(contoh["teks"].head(2)) + ". Paling positif: " + " | ".join(contoh["teks"].tail(2)) + "."
+    return keluar
+
+
+def _selisih(v: np.ndarray, d: int) -> np.ndarray:
+    for _ in range(d):
+        v = np.diff(v)
+    return v
+
+
+def _polinom(koef: np.ndarray, musim_koef: np.ndarray, m: int, tanda: float) -> np.ndarray:
+    """Polinom lag penuh [1, c1, c2, ...] = (1 + tanda*Σ koef B^i)(1 + tanda*Σ musim B^(m j)); tanda -1 untuk AR, +1 untuk MA."""
+    a = np.r_[1.0, tanda * koef] if len(koef) else np.array([1.0])
+    if len(musim_koef) and m:
+        b = np.zeros(len(musim_koef) * m + 1)
+        b[0] = 1.0
+        for j, v in enumerate(musim_koef, 1):
+            b[j * m] = tanda * v
+        a = np.convolve(a, b)
+    return a
+
+
+def _pecah(par: np.ndarray, orde: tuple[int, int, int, int], konstan: bool):
+    p, q, bp, bq = orde
+    phi, theta = par[:p], par[p:p + q]
+    musim_ar, musim_ma = par[p + q:p + q + bp], par[p + q + bp:p + q + bp + bq]
+    c = float(par[p + q + bp + bq]) if konstan else 0.0
+    return phi, theta, musim_ar, musim_ma, c
+
+
+def _sisa_css(par: np.ndarray, w: np.ndarray, orde: tuple[int, int, int, int], m: int, konstan: bool) -> np.ndarray:
+    """Galat satu langkah SARMA (jumlah kuadrat bersyarat, galat awal nol) lewat penyaring linear."""
+    from scipy.signal import lfilter
+
+    phi, theta, sar, sma, c = _pecah(par, orde, konstan)
+    ar, ma = _polinom(phi, sar, m, -1.0), _polinom(theta, sma, m, 1.0)
+    return lfilter(ar, ma, w - c)[max(len(ar), len(ma)) - 1:]
+
+
+def _sah(par: np.ndarray, orde: tuple[int, int, int, int], m: int) -> bool:
+    """Stasioner dan terbalikkan: semua akar polinom AR dan MA (lag penuh) di luar lingkaran satuan."""
+    phi, theta, sar, sma, _ = _pecah(par, orde, False)
+    for poli in (_polinom(phi, sar, m, -1.0), _polinom(theta, sma, m, 1.0)):
+        if len(poli) > 1:
+            akar = np.roots(poli[::-1])
+            if len(akar) and np.abs(akar).min() <= 1.001:
+                return False
+    return True
+
+
+def _cocok_arima(w: np.ndarray, orde: tuple[int, int, int, int], m: int, konstan: bool):
+    from scipy.optimize import minimize
+
+    n_par = sum(orde) + (1 if konstan else 0)
+    x0 = np.zeros(n_par)
+    if konstan:
+        x0[-1] = float(w.mean())
+    if sum(orde) == 0:
+        return x0, float(((w - (x0[-1] if konstan else 0.0)) ** 2).sum())
+    f = lambda a: float((_sisa_css(a, w, orde, m, konstan) ** 2).sum()) if _sah(a, orde, m) else 1e18  # noqa: E731
+    r = minimize(f, x0, method="Nelder-Mead", options={"maxiter": 300 * n_par, "xatol": 1e-4, "fatol": 1e-6})
+    return None if r.fun >= 1e17 else (r.x, float(r.fun))
+
+
+def _pilih_d(v: np.ndarray) -> int:
+    """Banyaknya selisih: tambah selisih selama deret masih punya tren kuat atau autokorelasi lag-1 > 0,9."""
+    d, cur = 0, v
+    while d < 2 and len(cur) > 20:
+        r1 = float(np.corrcoef(cur[:-1], cur[1:])[0, 1]) if cur.std() > 0 else 0.0
+        tren = abs(float(np.corrcoef(np.arange(len(cur)), cur)[0, 1])) if cur.std() > 0 else 0.0
+        if r1 > 0.9 or tren > 0.6:
+            cur, d = np.diff(cur), d + 1
+        else:
+            break
+    return d
+
+
+def _pilih_musim(v: np.ndarray) -> int:
+    """Periode musiman bila autokorelasi (tren linear dibuang) punya puncak jelas pada periode itu; 0 bila tidak ada."""
+    x = v - np.polyval(np.polyfit(np.arange(len(v)), v, 1), np.arange(len(v)))
+    if x.std() == 0:
+        return 0
+    terbaik, nilai = 0, 0.4
+    for m in (4, 7, 12, 24, 52):
+        if len(x) < 3 * m:
+            continue
+        ac = lambda k: float(np.corrcoef(x[:-k], x[k:])[0, 1])   # noqa: E731
+        r = ac(m)
+        if r > nilai and r > ac(m - 1) + 0.03 and r > ac(m + 1) + 0.03:
+            terbaik, nilai = m, r
+    return terbaik
+
+
+def _deret(keluar: dict, df: pd.DataFrame, fitur: list[str]) -> dict:
+    """SARIMA(p,d,q)(P,D,Q)m: selisih musiman D dan biasa d dipilih otomatis; orde AR/MA biasa (<=2) dan musiman (<=1)
+    dipilih dengan AIC; parameter diduga dengan jumlah kuadrat bersyarat (scipy). Ramalan 12 titik, pita 95% dari bobot psi,
+    uji Ljung-Box pada sisa. Tanpa periode musiman terdeteksi, modelnya ARIMA(p,d,q) biasa (p,q sampai 3)."""
+    from scipy.stats import chi2
+
+    angka = [f for f in fitur if pd.api.types.is_numeric_dtype(df[f])]
+    if not angka:
+        raise Salah("Deret waktu butuh kolom angka (nilai tiap periode, berurutan menurut baris).")
+    f = angka[0]
+    v = df[f].dropna().astype(float).to_numpy()
+    if len(v) < 30:
+        raise Salah("Butuh minimal 30 titik berurutan.")
+    m = _pilih_musim(v)
+    dasar = v[m:] - v[:-m] if m else v
+    d = _pilih_d(dasar)
+    w = _selisih(dasar, d)
+    konstan = d <= 1
+    maks_pq, kisi_musim = (2, [(a, b) for a in (0, 1) for b in (0, 1)]) if m else (3, [(0, 0)])
+    terbaik = None
+    for p in range(maks_pq + 1):
+        for q in range(maks_pq + 1):
+            for bp, bq in kisi_musim:
+                orde = (p, q, bp, bq)
+                r = _cocok_arima(w, orde, m, konstan)
+                if r is None:
+                    continue
+                par, rss = r
+                n = len(w) - max(p + bp * m, q + bq * m)
+                if n < 15:
+                    continue
+                aic = n * np.log((rss / n) or 1e-12) + 2 * (sum(orde) + (1 if konstan else 0) + 1)
+                if terbaik is None or aic < terbaik[0]:
+                    terbaik = (aic, orde, par, rss, n)
+    if terbaik is None:
+        raise Salah("Model ARIMA tidak ditemukan untuk deret ini.")
+    aic, orde, par, rss, n = terbaik
+    p, q, bp, bq = orde
+    phi, theta, sar, sma, c = _pecah(par, orde, konstan)
+    ar_lag = _polinom(phi, sar, m, -1.0)
+    ma_lag = _polinom(theta, sma, m, 1.0)
+    phi_f, theta_f = -ar_lag[1:], ma_lag[1:]
+    sigma = float(np.sqrt(rss / n))
+    z = w - c                                                # c = rata-rata (atau drift) yang diduga: model pada simpangan darinya
+    e_list = list(np.zeros(len(z)))
+    for t in range(len(z)):                                  # galat historis penuh (suku MA saat meramal)
+        ar = sum(phi_f[i] * z[t - 1 - i] for i in range(len(phi_f)) if t - 1 - i >= 0)
+        ma = sum(theta_f[j] * e_list[t - 1 - j] for j in range(len(theta_f)) if t - 1 - j >= 0)
+        e_list[t] = z[t] - ar - ma
+    sisa = np.array(e_list[max(len(ar_lag), len(ma_lag)) - 1:])
+    w_list, ramal_w = list(z), []
+    for _ in range(12):
+        nxt = sum(phi_f[i] * w_list[-1 - i] for i in range(len(phi_f)) if len(w_list) > i) \
+            + sum(theta_f[j] * e_list[-1 - j] for j in range(len(theta_f)) if len(e_list) > j)
+        w_list.append(nxt)
+        e_list.append(0.0)
+        ramal_w.append(nxt + c)
+    hasil = np.array(ramal_w)
+    for tingkat in range(d, 0, -1):
+        hasil = _selisih(dasar, tingkat - 1)[-1] + np.cumsum(hasil)
+    if m:
+        riwayat_v = list(v)
+        for x in hasil:
+            riwayat_v.append(float(x) + riwayat_v[-m])
+        hasil = np.array(riwayat_v[len(v):])
+    ar_penuh = ar_lag
+    for _ in range(d):
+        ar_penuh = np.convolve(ar_penuh, [1.0, -1.0])
+    if m:
+        ar_penuh = np.convolve(ar_penuh, np.r_[1.0, np.zeros(m - 1), -1.0])
+    psi = [1.0]
+    for j in range(1, 12):
+        suku = (theta_f[j - 1] if j <= len(theta_f) else 0.0) - sum(ar_penuh[i] * psi[j - i] for i in range(1, min(j, len(ar_penuh) - 1) + 1))
+        psi.append(suku)
+    lebar = [1.96 * sigma * float(np.sqrt(sum(x * x for x in psi[:h + 1]))) for h in range(12)]
+    lag = min(12, max(4, len(sisa) // 5))
+    ac = [float(np.corrcoef(sisa[:-k], sisa[k:])[0, 1]) if sisa.std() > 0 else 0.0 for k in range(1, lag + 1)]
+    q_lb = len(sisa) * (len(sisa) + 2) * sum(a * a / (len(sisa) - k - 1) for k, a in enumerate(ac))
+    p_lb = float(1 - chi2.cdf(q_lb, max(1, lag - sum(orde))))
+    keluar["deret"] = {"kolom": f, "aktual": [_bulat(a) for a in v[-80:]], "ramalan": [_bulat(a) for a in hasil],
+                       "bawah": [_bulat(a - b) for a, b in zip(hasil, lebar)], "atas": [_bulat(a + b) for a, b in zip(hasil, lebar)],
+                       "p": p, "d": d, "q": q, "P": bp, "Q": bq, "D": 1 if m else 0, "musim": m, "aic": _bulat(aic),
+                       "ljung_box_p": round(p_lb, 3)}
+    keluar["tabel"] = tabel(pd.DataFrame([("AR (p)", p), ("Selisih (d)", d), ("MA (q)", q), ("AR musiman (P)", bp), ("Selisih musiman (D)", 1 if m else 0),
+                                          ("MA musiman (Q)", bq), ("Periode musiman", m or "tidak ada"), ("AIC", _bulat(aic)),
+                                          ("Simpangan galat", _bulat(sigma)), ("Ljung-Box p (sisa)", round(p_lb, 3))],
+                                         columns=["ukuran", "nilai"]))
+    nama_model = f"ARIMA({p},{d},{q})" + (f"({bp},1,{bq}){m}" if m else "")
+    keluar["catatan"] = (f"Kolom {f}: model {nama_model} pilihan AIC, baris dianggap berurutan menurut waktu. Pita = perkiraan 95%. "
+                         + ("Sisa model tampak acak (Ljung-Box p ≥ 0,05)." if p_lb >= 0.05 else
+                            "Sisa model masih berpola (Ljung-Box p < 0,05): ramalan kurang dapat diandalkan."))
+    return keluar
+
+
+def _peringkat(keluar: dict, df: pd.DataFrame, fitur: list[str], target: str, bersih: dict, kolom: dict) -> dict:
+    """Peringkat fitur lewat informasi bersama (mutual information): menangkap hubungan tak linear."""
+    from sklearn.feature_selection import mutual_info_classif, mutual_info_regression
+
+    if target not in df.columns:
+        raise Salah("Peringkat fitur butuh target: pilih kolom target di kotak 'Pilih kolom'.")
+    data = df.dropna(subset=[target])
+    if len(data) < 30:
+        raise Salah("Butuh minimal 30 baris yang targetnya terisi.")
+    tugas = _tugas(data[target], kolom.get("tugas"))
+    siap = _penyiap(data[fitur], bersih, True)
+    z = siap.fit_transform(data[fitur])
+    nama = [str(x) for x in siap.get_feature_names_out()]
+    ukur = data[target].astype(str) if tugas == "klasifikasi" else data[target].astype(float)
+    if len(z) > 20_000:
+        ambil = np.random.default_rng(BENIH).choice(len(z), 20_000, replace=False)
+        z, ukur = z[ambil], ukur.iloc[ambil]
+    skor = (mutual_info_classif if tugas == "klasifikasi" else mutual_info_regression)(z, ukur, random_state=BENIH)
+    total: dict[str, float] = {f: 0.0 for f in fitur}
+    for kolom_z, v in zip(nama, skor):
+        sisa = kolom_z.split("__", 1)[-1]
+        asal = max((f for f in fitur if sisa == f or sisa.startswith(f + "_")), key=len, default=None)
+        if asal:
+            total[asal] = max(total[asal], float(v))          # kolom teks: nilai terbaik di antara kategorinya
+    puncak = max(total.values()) or 1.0
+    urut = sorted(total.items(), key=lambda t: -t[1])
+    keluar["tabel"] = tabel(pd.DataFrame([(i + 1, f, round(v, 4), round(100 * v / puncak, 1)) for i, (f, v) in enumerate(urut)],
+                                         columns=["peringkat", "kolom", "informasi bersama", "% dari terbaik"]))
+    keluar["batang"] = [{"kolom": f, "persen": round(100 * v / puncak, 1)} for f, v in urut[:15]]
+    keluar["tugas"] = tugas
+    keluar["target"] = target
+    if urut and urut[0][1] > 0 and urut[0][1] > 4 * (urut[1][1] if len(urut) > 1 else 0) and tugas == "klasifikasi":
+        keluar["peringatan"].append(f"{urut[0][0]} jauh di atas yang lain: periksa apakah kolom ini sebenarnya berisi jawabannya.")
+    return keluar
+
+
+def _asosiasi(keluar: dict, df: pd.DataFrame, fitur: list[str], atur: dict) -> dict:
+    """Aturan 'jika A dan B maka C' (Apriori sampai 3 butir): dukungan, keyakinan, lift."""
+    dukung = _angka(atur.get("dukungan"), 5, 1, 50) / 100
+    yakin = _angka(atur.get("keyakinan"), 60, 10, 100) / 100
+    butir: dict[str, np.ndarray] = {}
+    for f in fitur:
+        s = df[f]
+        if pd.api.types.is_numeric_dtype(s) and s.nunique() > 12:
+            s = pd.qcut(s.rank(method="first"), 4, labels=["rendah", "sedang-rendah", "sedang-tinggi", "tinggi"]).astype(object)
+        elif s.nunique() > 40:
+            continue
+        s = s.astype(object).where(s.notna(), None)
+        for nilai in s.dropna().unique():
+            butir[f"{f} = {nilai}"] = (s == nilai).to_numpy()
+    n = len(df)
+    sering = {k: v for k, v in butir.items() if v.mean() >= dukung}
+    sering = dict(sorted(sering.items(), key=lambda t: -t[1].mean())[:60])
+    nama = list(sering)
+    if len(nama) < 2:
+        raise Salah("Tidak ada butir yang cukup sering muncul. Turunkan batas dukungan atau pilih kolom kategori.")
+    x = np.stack([sering[k] for k in nama]).astype(np.float32)
+    pasangan = (x @ x.T) / n
+    set_sering: dict[tuple, float] = {(i,): float(x[i].mean()) for i in range(len(nama))}
+    for a in range(len(nama)):
+        for b in range(a + 1, len(nama)):
+            if nama[a].split(" = ", 1)[0] != nama[b].split(" = ", 1)[0] and pasangan[a, b] >= dukung:
+                set_sering[(a, b)] = float(pasangan[a, b])
+    tiga = 0
+    for (a, b) in [k for k in set_sering if len(k) == 2]:
+        for c in range(b + 1, len(nama)):
+            if tiga >= 3000:
+                break
+            if (a, c) in set_sering and (b, c) in set_sering:
+                tiga += 1
+                dukungan = float((x[a] * x[b] * x[c]).mean())
+                if dukungan >= dukung:
+                    set_sering[(a, b, c)] = dukungan
+    aturan = []
+    for isi, d in set_sering.items():
+        if len(isi) < 2:
+            continue
+        for k in isi:                                                  # akibat = satu butir
+            sebab = tuple(i for i in isi if i != k)
+            dasar = set_sering.get(sebab)
+            if not dasar:
+                continue
+            kunci = d / dasar
+            if kunci >= yakin:
+                aturan.append((" DAN ".join(nama[i] for i in sebab), nama[k], d, kunci, kunci / set_sering[(k,)]))
+    if not aturan:
+        raise Salah("Tidak ada aturan yang memenuhi batas. Turunkan batas keyakinan atau dukungan.")
+    aturan.sort(key=lambda t: (-t[4], -t[3]))
+    keluar["tabel"] = tabel(pd.DataFrame([(a, b, round(100 * d, 1), round(100 * k, 1), round(g, 2)) for a, b, d, k, g in aturan[:30]],
+                                         columns=["jika", "maka", "dukungan %", "keyakinan %", "lift"]))
+    keluar["jumlah_aturan"] = len(aturan)
+    keluar["catatan"] = "Lift di atas 1 berarti kedua hal muncul bersama lebih sering daripada kebetulan."
+    return keluar
+
+
 def _penilai(contoh: pd.DataFrame, nilai):
     """Bungkus model terlatih agar bisa menilai potongan data baru: tipe fitur disamakan dengan saat latih."""
     angka = {c: pd.api.types.is_numeric_dtype(contoh[c]) for c in contoh.columns}
@@ -494,6 +1136,13 @@ def jalankan(graf, baca, penilai: dict | None = None) -> dict:
             hasil["tanpa_target"].append(ringkas)
             hasil["csv"] = sps_csv.aman_df(semua).to_csv(index=False)
 
+    hasil["jelajah"] = []
+    for n in node.values():
+        if n["jenis"] == "jelajah":
+            r = _rantai(n["id"], node, induk)
+            if "data" not in r:
+                raise Salah("Kotak 'Jelajahi data' belum tersambung ke Data.")
+            hasil["jelajah"].append(_jelajah(n, r, df))
     model = [n for n in node.values() if n["jenis"] == "model"]
     if len(model) > MAKS_MODEL:
         raise Salah(f"Maksimal {MAKS_MODEL} model dalam satu alur.")
@@ -531,6 +1180,6 @@ def jalankan(graf, baca, penilai: dict | None = None) -> dict:
             hasil["prediksi"] = {"id": pred["id"], "contoh": tabel(data, 50),
                                  "catatan": "Dihitung dengan model terbaik untuk semua baris, termasuk baris latih."}
             hasil["csv"] = sps_csv.aman_df(data).to_csv(index=False)
-    elif not hasil["tanpa_target"]:
+    elif not hasil["tanpa_target"] and not hasil["jelajah"]:
         hasil["hanya_data"] = True
     return hasil

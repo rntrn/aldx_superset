@@ -143,26 +143,40 @@ class JumlahBeda(ValueError):
 
 
 def ganti_rentang(klien, db: str, tabel: str, kolom: str, mulai, potongan: Iterable[pd.DataFrame],
-                  tipe: dict[str, str], jumlah_sumber: int | None = None) -> int:
+                  tipe: dict[str, str], jumlah_sumber: int | None = None, mutu=None) -> int:
     """Ganti SEMUA baris dengan kolom >= mulai (bukan menambah): baris susulan dengan nilai yang sama ikut masuk,
     baris yang berubah atau dihapus di sumber ikut berubah. Tabel baru dibangun di samping lalu ditukar sekaligus;
     gagal atau jumlah tidak cocok = tabel lama tidak berubah."""
     target, baru = f"{db}.{kutip(tabel)}", f"{db}.{kutip(tabel + '__rentang')}"
+    masuk_t = f"{db}.{kutip(tabel + '__rentang_masuk')}"
     k, lit = kutip(kolom), literal_ch(tipe[kolom], mulai)
     klien.perintah(f"DROP TABLE IF EXISTS {baru}")
+    klien.perintah(f"DROP TABLE IF EXISTS {masuk_t}")
     klien.perintah(f"CREATE TABLE {baru} AS {target}")
     masuk = 0
     try:
         klien.perintah(f"INSERT INTO {baru} SELECT * FROM {target} WHERE {k} < {lit} OR {k} IS NULL")
-        for df in potongan:
-            if len(df):
-                klien.sisip_df(baru.replace("`", ""), sesuaikan(df, tipe))
-                masuk += len(df)
-        if jumlah_sumber is not None and masuk != jumlah_sumber:
+        if mutu is None:
+            for df in potongan:
+                if len(df):
+                    klien.sisip_df(baru.replace("`", ""), sesuaikan(df, tipe))
+                    masuk += len(df)
+        else:       # aturan mutu (W22): baris baru ditampung dulu, diperiksa, baru yang lolos digabung ke tabel
+            klien.perintah(f"CREATE TABLE {masuk_t} AS {target}")
+            for df in potongan:
+                if len(df):
+                    klien.sisip_df(masuk_t.replace("`", ""), sesuaikan(df, tipe))
+                    masuk += len(df)
+            if jumlah_sumber is not None and masuk != jumlah_sumber:
+                raise JumlahBeda(f"Rentang sejak {mulai}: sumber {jumlah_sumber} baris, yang masuk {masuk} baris.")
+            mutu(klien, db, tabel + "__rentang_masuk")
+            klien.perintah(f"INSERT INTO {baru} SELECT * FROM {masuk_t}")
+        if mutu is None and jumlah_sumber is not None and masuk != jumlah_sumber:
             raise JumlahBeda(f"Rentang sejak {mulai}: sumber {jumlah_sumber} baris, yang masuk {masuk} baris.")
         klien.perintah(f"EXCHANGE TABLES {target} AND {baru}")
     finally:
         klien.perintah(f"DROP TABLE IF EXISTS {baru}")
+        klien.perintah(f"DROP TABLE IF EXISTS {masuk_t}")
     return masuk
 
 

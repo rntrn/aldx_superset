@@ -54,7 +54,7 @@ docker compose exec -T superset python /app/pythonpath/sps_build_dashboards.py
 docker compose exec -T superset python /app/pythonpath/sps_latihan.py
 
 echo "==> Uji otomatis (sps_uji.py)"
-docker compose exec -T superset python /app/pythonpath/sps_uji.py | tee tests/e2e/uji-otomatis.txt
+docker compose exec -T -e SPS_UJI_RINCI=1 superset python /app/pythonpath/sps_uji.py | tee tests/e2e/uji-otomatis.txt
 grep -qE '^[0-9]+/[0-9]+ lulus$' tests/e2e/uji-otomatis.txt || { echo "::error::sps_uji.py tidak selesai"; exit 1; }
 lulus=$(grep -oE '^[0-9]+/[0-9]+' tests/e2e/uji-otomatis.txt | tail -1)
 [ "${lulus%/*}" = "${lulus#*/}" ] || { echo "::error::uji otomatis $lulus"; grep GAGAL tests/e2e/uji-otomatis.txt || true; exit 1; }

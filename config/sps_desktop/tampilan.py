@@ -92,10 +92,50 @@ def api_terbit():
                 return tunda
             hasil = paket.impor(isi, sandi, {}, "salinan", True)
             jalur.riwayat_berkas(user, isi, hasil, aplikasi, r.perangkat)
+            from sps_desktop import terbitan
+            if tid := terbitan.id_sah(request.headers.get("X-ALDs-Terbitan")):
+                hasil["diperbarui"] = terbitan.ganti(user, tid, hasil)        # W23: terbitan yang sama diganti, bukan digandakan
         except (GalatBerkas, ValueError) as exc:
             return jsonify(error=str(exc)), 400
         sps_audit.catat("desktop", "Unggah dari ALDs", hasil["judul"], {"perangkat": r.perangkat}, oleh=user.username)
     return jsonify(hasil)
+
+
+@bp.route("/api/versi")
+def api_versi():
+    """Versi ALDx terpasang dan versi terbaru yang diketahui (untuk pemberitahuan versi baru di ALDs/ALDm)."""
+    if _penyambung() is None:
+        return jsonify(error=DITOLAK), 403
+    from sps_versi_aplikasi import VERSI, terbaru
+    try:
+        t = terbaru()
+    except Exception:  # noqa: BLE001 - tanpa internet tidak boleh menggagalkan
+        t = {}
+    return jsonify(versi=VERSI, terbaru=t.get("versi") if isinstance(t, dict) else None,
+                   ada_pembaruan=bool(isinstance(t, dict) and t.get("versi") and t.get("versi") != VERSI))
+
+
+@bp.route("/api/metrik")
+def api_metrik():
+    """Metrik resmi yang bisa dipakai ALDs: hanya dari dataset yang boleh dibaca akun yang dipautkan."""
+    from superset import db, security_manager as sm
+    from superset.connectors.sqla.models import SqlaTable
+    from superset.utils.core import override_user
+    s = _penyambung()
+    if s is None:
+        return jsonify(error=DITOLAK), 403
+    _r, user = s
+    import sps_resmi
+    with override_user(user):
+        g._login_user = user
+        hasil = []
+        for m in sps_resmi.daftar_metrik():
+            t = db.session.get(SqlaTable, m["dataset_id"])
+            if t is not None and sm.can_access_datasource(t):
+                hasil.append({"id": m["metrik_id"], "nama": m["nama"], "dataset_id": m["dataset_id"], "dataset": m["dataset"],
+                              "rumus": m["rumus"], "versi": m["versi"], "pemilik": m["pemilik"]})
+        resmi = [i for i in sps_resmi.dataset_resmi()]
+    return jsonify(metrik=hasil, dataset_resmi=resmi)
 
 
 # --- Ambil data ke ALDs -------------------------------------------------------

@@ -13,7 +13,7 @@ import uuid
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, Text, insert, select, update
+from sqlalchemy import Column, DateTime, Float, Integer, MetaData, String, Table, Text, insert, select, update
 
 from sps_ml import alur
 from sps_ml.model import Salah
@@ -31,6 +31,31 @@ TUGAS = Table(
     Column("nama", String(80)), Column("oleh", String(64)), Column("graf", Text), Column("jadwal", String(10)),
     Column("status", String(10)), Column("dataset_id", Integer), Column("tabel", String(160)),
     Column("baris", Integer), Column("ringkas", String(400)), Column("pesan", Text), Column("diperbarui", DateTime))
+
+
+MUTU = Table("sps_ml_mutu", _meta, Column("id", Integer, primary_key=True, autoincrement=True), Column("tugas_id", Integer, index=True),
+             Column("waktu", DateTime), Column("metrik", String(20)), Column("nilai", Float))
+BATAS_TURUN = 0.05          # penurunan mutlak terhadap catatan sebelumnya yang dianggap memburuk (akurasi/R2 skala 0-1)
+
+
+def catat_mutu(tugas_id: int, nama: str, metrik: str, nilai: float, oleh: str) -> str | None:
+    """Catat mutu model tiap latih ulang (W41). Bila turun lebih dari BATAS_TURUN dari catatan sebelumnya: audit + kembalikan peringatan."""
+    import sps_audit
+    with _db().begin() as c:
+        sebelum = c.execute(select(MUTU.c.nilai).where((MUTU.c.tugas_id == tugas_id) & (MUTU.c.metrik == metrik))
+                            .order_by(MUTU.c.id.desc()).limit(1)).scalar()
+        c.execute(insert(MUTU).values(tugas_id=tugas_id, waktu=_kini(), metrik=metrik, nilai=float(nilai)))
+    if sebelum is not None and float(nilai) < float(sebelum) - BATAS_TURUN:
+        pesan = f"Mutu model '{nama}' turun: {metrik} {sebelum:.3f} -> {float(nilai):.3f}. Periksa data terbaru sebelum dipakai."
+        sps_audit.catat("data", "Mutu model turun", nama, {"metrik": metrik, "sebelum": float(sebelum), "sesudah": float(nilai)}, oleh=oleh)
+        return pesan
+    return None
+
+
+def riwayat_mutu(tugas_id: int) -> list[dict]:
+    with _db().connect() as c:
+        return [{"waktu": r["waktu"].isoformat(sep=" ", timespec="minutes"), "metrik": r["metrik"], "nilai": r["nilai"]}
+                for r in c.execute(select(MUTU).where(MUTU.c.tugas_id == tugas_id).order_by(MUTU.c.id)).mappings()]
 
 
 def _kini() -> datetime:
@@ -201,6 +226,12 @@ def proses(nomor: int) -> dict:
     utama = next((f"{k_} {v}" for k_, v in model["metrik"].items() if k_ in ("akurasi", "R2")), "")
     ringkas = f"{model['apa']} dari {asal.table_name}" + (f", {utama}" if utama else "") + (
         f" (dibatasi {MAKS_SKOR} baris)" if baris >= MAKS_SKOR else "")
+    peringatan = None
+    angka = next(((k_, v) for k_, v in model["metrik"].items() if k_ in ("akurasi", "R2") and isinstance(v, (int, float))), None)
+    if angka:
+        peringatan = catat_mutu(nomor, r["nama"], angka[0], angka[1], r["oleh"])
+    if peringatan:
+        ringkas = "PERINGATAN: " + peringatan + " " + ringkas
     ubah(nomor, status="selesai", dataset_id=ds.id, tabel=tabel, baris=baris, ringkas=ringkas[:400], pesan=None,
          diperbarui=_kini())
     sps_audit.catat("data", "Simpan hasil ML sebagai dataset", r["nama"], {"baris": baris, "tabel": tabel}, oleh=r["oleh"])

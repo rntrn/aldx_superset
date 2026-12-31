@@ -40,7 +40,7 @@ izin itu (Analis ke atas biasanya); **Admin** / **Superadmin** = khusus peran te
 
 | Menu | Fungsi | Level | Akses | Bagian tutorial |
 |---|---|---|---|---|
-| **Studio Visual** | **satu-satunya tempat membuat, mencari, mengubah & menghapus chart** (panel *Chart tersimpan*, *Mode lanjutan*); seret-lepas, 23 jenis chart, peta, ramalan, kalkulasi cepat, ambang, simulasi & skenario tersimpan, mini-chart tooltip, susun dashboard (tab, template umum & per bidang, membuka semua dashboard yang boleh diubah) | L2 | semua yang boleh membuat chart | L2 §1–11a |
+| **Studio Visual** | **satu-satunya tempat membuat, mencari, mengubah & menghapus chart** (panel *Chart tersimpan*, *Mode lanjutan*); seret-lepas, 33 jenis chart, peta, ramalan, kalkulasi cepat, ambang, simulasi & skenario tersimpan, mini-chart tooltip, susun dashboard (tab, template umum & per bidang, membuka semua dashboard yang boleh diubah) | L2 | semua yang boleh membuat chart | L2 §1–11a |
 | ~~Daftar chart~~ | dihapus (2026.11.20): mencari, membuka, mengubah, menghapus chart kini di **Studio Visual** › *Chart tersimpan* | L2 | izin | L2 §12e |
 
 ## Dashboard & Story
